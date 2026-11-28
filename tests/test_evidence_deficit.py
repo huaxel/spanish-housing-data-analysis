@@ -11,6 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import export_deficit as ed  # noqa: E402
+import export_proh_households as ep  # noqa: E402
 
 PAGE = ROOT / "evidence/pages/deficit.md"
 QUERIES = dict(re.findall(r"```sql (\w+)\n(.*?)\n```", PAGE.read_text(), re.DOTALL))
@@ -61,6 +62,32 @@ def database():
     con.execute("create schema deficit")
     con.register("fixture", pa.Table.from_pylist(rows, schema=ed.SCHEMA))
     con.execute("create table deficit.comparisons as select * from fixture")
+    con.execute("create schema proh")
+    con.register(
+        "proh_nacional_fixture",
+        pa.Table.from_pylist(
+            [{"anyo": 2026, "hogares": 19759349.0, "tamano_medio": 2.48}],
+            schema=ep.NACIONAL_SCHEMA,
+        ),
+    )
+    con.execute("create table proh.proh_nacional_serie as select * from proh_nacional_fixture")
+    con.register(
+        "proh_ccaa_fixture",
+        pa.Table.from_pylist(
+            [
+                {
+                    "ccaa": "Madrid, Comunidad de",
+                    "hogares_2026": 2749715.0,
+                    "hogares_2040": 3129021.0,
+                    "cambio": 379306.0,
+                    "cambio_pct": 13.79,
+                    "viv_por_hogar_2025": 1.128,
+                }
+            ],
+            schema=ep.CCAA_SCHEMA,
+        ),
+    )
+    con.execute("create table proh.proh_ccaa_resumen as select * from proh_ccaa_fixture")
     yield con
     con.close()
 

@@ -1,5 +1,5 @@
 ---
-title: Nacional
+title: Vivienda en España
 ---
 
 <script>
@@ -8,13 +8,43 @@ title: Nacional
 
 # Precios, stock y población (2007–2025)
 
-**[Lee el reportaje: Más viviendas; más hogares todavía →](/reportaje/)** Una historia interactiva sobre el auge, la caída y las diferencias territoriales, con fuentes y límites a la vista.
+```sql nacional_ultimo
+select anyo,
+       ipv_general,
+       viv_por_hogar,
+       viv_por_1000_hab,
+       eur_m2_libre
+from housing.mart_ccaa_anual
+where ccaa = 'Nacional' and ipv_general is not null
+order by anyo desc
+limit 1
+```
 
-**[Busca tu municipio →](/perfil/)** Población, viviendas, alquiler e ingresos, con años y cobertura explícitos; los datos ausentes no se sustituyen por medias regionales.
+<BigValue data={nacional_ultimo} value=ipv_general title="IPV general (2025 = 100)" fmt="num1" />
+<BigValue data={nacional_ultimo} value=viv_por_hogar title="Viviendas por hogar" fmt="num2" />
+<BigValue data={nacional_ultimo} value=viv_por_1000_hab title="Viviendas / 1.000 hab." fmt="num1" />
+<BigValue data={nacional_ultimo} value=eur_m2_libre title="Valor tasado (€/m²)" fmt="num0" />
 
-**[¿Qué significa el déficit de vivienda? →](/deficit/)** Compara hogares, parque y terminadas sin confundir una resta con viviendas necesarias.
+Último año publicado en la serie nacional: <Value data={nacional_ultimo} column=anyo fmt="0"/>. Las
+tres tarjetas sin año usan ese mismo año; el rango completo y la fuente de cada
+indicador están en la tabla de abajo.
 
-**[Laboratorio de política y registro de afirmaciones →](/politica/)** Evaluación cuasi-experimental de las [zonas tensionadas en Cataluña](/politica/) · [Registro de afirmaciones públicas](/afirmaciones/) · [Microsimulación distributiva ECV 2025](/microsimulacion/).
+## Por dónde empezar
+
+| Si buscas… | Empieza aquí | Qué encontrarás |
+| --- | --- | --- |
+| **La historia completa** | [Reportaje: Más viviendas; más hogares todavía →](/reportaje/) | Auge, caída y brecha territorial (2007–2025), con fuentes y límites a la vista. |
+| **Contrastar el debate público** | [Registro de afirmaciones públicas →](/afirmaciones/) | Ocho cifras habituales contrastadas contra series oficiales y puentes metodológicos. |
+| **Datos de tu localidad** | [Busca tu municipio →](/perfil/) | Población, parque, alquiler e ingresos sin imputar ausencias (o [compara dos](/comparar-municipios/)). |
+
+## Mapa del explorador
+
+| Bloque | Páginas |
+| --- | --- |
+| **Panorama y debate** | [Reportaje](/reportaje/) · [Afirmaciones públicas](/afirmaciones/) · [Qué significa déficit](/deficit/) · [Series nacionales](#el-precio-cae-el-stock-por-habitante-no) |
+| **Territorio** | [Comunidades autónomas](/ccaa/) · [Comparar territorios](/comparar/) · [Tu municipio](/perfil/) · [Comparar municipios](/comparar-municipios/) · [Municipios (detalle)](/municipios/) |
+| **Alquiler, compra y acceso** | [Registro del alquiler](/alquiler/) · [Alquiler e ingresos](/renta-ingresos/) · [Renta municipal](/renta/) · [Escenarios de compra](/compra/) · [Acceso y sobrecarga](/acceso/) · [Vivienda vacía (Censo 2021)](/vacancia/) |
+| **Política, método y apéndices** | [Zonas tensionadas en Cataluña](/politica/) · [Microsimulación ECV 2025](/microsimulacion/) · [Incertidumbre de los modelos](/incertidumbre/) · [Stock físico (Andalucía)](/stock/) · [Sevilla · Censo 2021](/stock-2021/) |
 
 Este recorrido empieza por las tendencias nacionales, baja a las diferencias
 territoriales y termina con lo que los indicadores de stock sí —y no— dicen
@@ -24,15 +54,6 @@ causas ni miden viviendas disponibles para cada hogar.
 **Sigue la historia:** [1. Nacional](#el-precio-cae-el-stock-por-habitante-no) →
 [2. Comunidades autónomas](/ccaa/) y [comparación](/comparar/) →
 [3. Municipios](/municipios/) → [4. Acceso: stock no es disponibilidad](/acceso/).
-
-**Explora una pregunta concreta:** [el registro del alquiler](/alquiler/) ·
-[alquiler municipal](/renta/) ·
-[alquiler frente a ingresos](/renta-ingresos/) ·
-[vivienda vacía, Censo 2021](/vacancia/) ·
-[escenario hipotético de compra](/compra/) ·
-[incertidumbre de los modelos](/incertidumbre/) ·
-[stock físico en Andalucía](/stock/) ·
-[Sevilla con referencia censal 2021](/stock-2021/).
 
 ```sql nacional
 select anyo, viviendas_total, poblacion, pop_source, viv_por_1000_hab,
@@ -281,5 +302,4 @@ Puedes ordenar las columnas y descargar la tabla.
   <Column id=ipv_segunda_mano title="IPV usada (2025 = 100)" fmt="num1"/>
 </DataTable>
 
----
-*Instantánea de datos: 2026-10-09 · cobertura nacional 2007–2025 · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md).*
+<SnapshotFooter coverage="cobertura nacional 2007–2025" doc="docs/methods.md" />

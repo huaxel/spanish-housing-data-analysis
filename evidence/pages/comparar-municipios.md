@@ -291,3 +291,5 @@ hogares antiguos ni deducimos necesidades de construcción de estas cifras.
 
 [Método y cobertura](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/municipal_profile.md#matched-municipality-comparison) ·
 [Fuentes](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/sources.md)
+
+<SnapshotFooter coverage="dos municipios, mismo año y definición, sin imputar ausencias" doc="docs/municipal_profile.md" />

@@ -176,5 +176,4 @@ Puedes ordenar las columnas y descargar la tabla.
   <Column id=ipv_segunda_mano title="IPV usada (2025 = 100)" fmt="num1"/>
 </DataTable>
 
----
-*Instantánea de datos: 2026-10-09 · cobertura por comunidad 2007–2025 · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md).*
+<SnapshotFooter coverage="cobertura por comunidad 2007–2025" doc="docs/methods.md" />

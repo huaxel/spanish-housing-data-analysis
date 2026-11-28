@@ -6,12 +6,92 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 import duckdb  # noqa: E402
 
+from fix_build_meta import DESCRIPTION_WINDOWS, DESCRIPTIONS  # noqa: E402
 from spanish_housing import manifest  # noqa: E402
 from spanish_housing.data_paths import MANIFEST, MARTS_DB, PROCESSED  # noqa: E402
+
+# Routes whose meta description states the national span, not a narrower window.
+FRONT_DOOR_META = ("index.html", "ccaa/index.html", "reportaje/index.html")
+# Pages whose H1/footer state the national span derived from mart_ccaa_anual.
+FRONT_DOOR_FOOTERS = ("index.md", "ccaa.md", "comparar.md")
+
+
+def front_door_span(span: str) -> list[str]:
+    """Front-door prose states the national coverage span; the marts decide it.
+
+    The last published year already renders from the query, so a new year needs
+    no edit there — but the H1, the footers and the meta descriptions are prose,
+    and they drifted silently the last time a year landed.
+    """
+    problems = []
+    index = (ROOT / "evidence/pages/index.md").read_text(encoding="utf-8")
+    for needle in (
+        f"# Precios, stock y población ({span})",
+        f"brecha territorial ({span})",
+        f'coverage="cobertura nacional {span}"',
+    ):
+        if needle not in index:
+            problems.append(f"evidence/pages/index.md: missing {needle!r}")
+    for name in FRONT_DOOR_FOOTERS:
+        lines = (ROOT / "evidence/pages" / name).read_text(encoding="utf-8").splitlines()
+        footers = [line for line in lines if line.startswith("<SnapshotFooter")]
+        if len(footers) != 1:
+            problems.append(f"evidence/pages/{name}: {len(footers)} generated footers")
+        elif span not in footers[0]:
+            problems.append(f"evidence/pages/{name}: footer coverage lacks {span}")
+    problems += [
+        f"fix_build_meta {route}: meta description lacks {span}"
+        for route in FRONT_DOOR_META
+        if span not in DESCRIPTIONS.get(route, "")
+    ]
+    return problems
+
+
+WINDOW_DBS = {"marts": MARTS_DB, "access": PROCESSED / "housing_access.duckdb"}
+
+
+def description_windows() -> list[str]:
+    """Check each narrower-window meta description against the table behind it.
+
+    `front_door_span` covers the national span. Pages whose panel has a shorter
+    window state that window in prose, and nothing used to compare the two, so a
+    refreshed series left the description behind with every check green.
+    """
+    problems = []
+    conns: dict[str, duckdb.DuckDBPyConnection] = {}
+    try:
+        for route, (db, relation, column) in DESCRIPTION_WINDOWS.items():
+            path = WINDOW_DBS.get(db)
+            if path is None:
+                problems.append(f"{route} names unknown database {db!r}")
+                continue
+            if db not in conns:
+                if not path.exists():
+                    problems.append(f"{path.name} missing, so {route} window is unknown")
+                    continue
+                conns[db] = duckdb.connect(str(path), read_only=True)
+            row = (
+                conns[db].execute(f"SELECT MIN({column}), MAX({column}) FROM {relation}").fetchone()
+            )
+            if not row or row[0] is None:
+                problems.append(f"{relation} has no {column}, so {route} window is unknown")
+                continue
+            window = f"{row[0]}\u2013{row[1]}"
+            if window not in DESCRIPTIONS.get(route, ""):
+                problems.append(
+                    f"fix_build_meta {route}: meta description lacks {window} "
+                    f"(the window of {relation})"
+                )
+    finally:
+        for con in conns.values():
+            con.close()
+    return problems
 
 
 def main() -> int:
@@ -510,6 +590,32 @@ def main() -> int:
     ).fetchone()[0]
     assert px01 == 0, "2001 proxy households must be complete (51 provincias)"
     assert (PROCESSED / "coverage.json").exists(), "coverage.json missing"
+    nat = con.execute(
+        "SELECT MIN(anyo), MAX(anyo) FROM mart_ccaa_anual WHERE ccaa = 'Nacional'"
+    ).fetchone()
+    if not nat or nat[0] is None:
+        print("FAIL mart_ccaa_anual: no Nacional row, so the front-door span is unknown")
+        return 1
+    span = f"{nat[0]}–{nat[1]}"
+    stale = front_door_span(span)
+    if stale:
+        for problem in stale:
+            print(f"FAIL {problem}")
+        print(f"front-door prose must state the national span {span}")
+        return 1
+    print(
+        f"front-door coverage: {span} "
+        f"({len(FRONT_DOOR_FOOTERS)} footers, {len(FRONT_DOOR_META)} meta descriptions)"
+    )
+    stale_windows = description_windows()
+    if stale_windows:
+        for problem in stale_windows:
+            print(f"FAIL {problem}")
+        print("narrow-window meta descriptions must state the window of their own panel")
+        return 1
+    print(
+        f"meta description windows: {len(DESCRIPTION_WINDOWS)} checked against their source tables"
+    )
     print("verify OK")
     return 0
 

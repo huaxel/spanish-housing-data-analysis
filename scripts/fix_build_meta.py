@@ -73,8 +73,8 @@ DESCRIPTIONS = {
         "superficies por barrio, con unidades y cobertura espacial explícitas."
     ),
     "vacancia/index.html": (
-        "Vivienda vacía por consumo eléctrico (Censo 2021): mapa municipal "
-        "de la desocupación en España."
+        "Vivienda vacía por consumo eléctrico (Censo 2021): mapa municipal, y por "
+        "qué el 30% no principal no es una cartera disponible."
     ),
     "reportaje/index.html": (
         "Reportaje interactivo: más viviendas; más hogares todavía. "
@@ -97,6 +97,20 @@ DESCRIPTIONS = {
         "Microsimulación distributiva de primera ronda sobre microdatos INE ECV 2025: "
         "Bono Joven, ayudas focalizadas Q1–Q2, tope al alquiler y escudo de esfuerzo 30%."
     ),
+}
+
+
+WINDOW_DATABASES = ("marts", "access")
+
+# Descriptions that state a narrower window than the national span, mapped to the
+# relation that decides it: (database, relation, year column). Prose cannot be
+# trusted to track a data refresh, and these used to be unchecked entirely, so
+# `make verify` compares each stated window to the table behind the page.
+DESCRIPTION_WINDOWS = {
+    "alquiler/index.html": ("marts", "serpavi_municipal", "anyo"),
+    "municipios/index.html": ("marts", "valor_municipal_madrid", "anyo"),
+    "renta/index.html": ("marts", "serpavi_municipal", "anyo"),
+    "renta-ingresos/index.html": ("access", "rent_income", "anyo"),
 }
 
 

@@ -80,5 +80,4 @@ limit 10
 Nota: renta mediana de contratos nuevos/renovados declarados a efectos
 fiscales (fianzas); subalquiler y renovaciones recientes pueden faltar.
 Fuente: `docs/explorations/serpavi.md`.
----
-*Instantánea de datos: 2026-10-09 · SERPAVI 2011–2024, contratos declarados · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md).*
+<SnapshotFooter coverage="SERPAVI 2011–2024, contratos declarados" doc="docs/explorations/serpavi.md" />

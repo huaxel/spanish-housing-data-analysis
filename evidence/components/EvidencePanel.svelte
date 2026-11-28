@@ -20,9 +20,13 @@
     perfil: 'docs/municipal_profile.md',
     deficit: 'docs/deficit_explainer.md',
     alquiler: 'docs/occupancy_catalonia_deposit_balances.md',
-    'comparar-municipios': 'docs/municipal_profile.md#matched-municipality-comparison'
+    'comparar-municipios': 'docs/municipal_profile.md#matched-municipality-comparison',
+    acceso: 'docs/housing_access.md',
+    politica: 'docs/explorations/catalonia_rent_control.md',
+    microsimulacion: 'docs/reproducibility.md',
+    afirmaciones: 'docs/reproducibility.md'
   };
-  $: method = Object.entries(methods).find(([route]) => chart.startsWith(route + '-'))?.[1];
+  $: method = Object.entries(methods).find(([route]) => chart.startsWith(route + '-'))?.[1] ?? 'docs/methods.md';
 
   let rows = [];
   let sql = '';

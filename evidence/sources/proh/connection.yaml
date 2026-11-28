@@ -1,0 +1,4 @@
+name: proh
+type: duckdb
+options:
+  filename: '../../../data/processed/proh_households.duckdb'

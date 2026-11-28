@@ -192,6 +192,11 @@ MODEL_FRESHNESS = [
         "artifacts/vut_seasonal_deposits.json",
         "explorations/vut_seasonal_deposits.py",
     ),
+    (
+        "availability_split",
+        "artifacts/availability_split.json",
+        "explorations/availability_split.py",
+    ),
 ]
 
 
@@ -1428,6 +1433,28 @@ CLAIMS: list[tuple[str, str, str, float, float]] = [
         "SELECT SUM(viviendas) FROM censo2001_2011_viviendas WHERE periodo = 2001",
         20946554.0,
         1.0,
+    ),
+    (
+        "anchor",
+        "muni_all provincia-municipio pairs (municipal grid)",
+        "SELECT COUNT(DISTINCT (cpro, municipio)) FROM muni_all",
+        8136.0,
+        0.5,
+    ),
+    (
+        "anchor",
+        "muni_vlc municipios",
+        "SELECT COUNT(DISTINCT municipio) FROM muni_vlc",
+        266.0,
+        0.5,
+    ),
+    (
+        "anchor",
+        "censo2021 named municipios (Resto aggregates excluded)",
+        "SELECT COUNT(DISTINCT municipio) FROM censo2021_intensidad "
+        "WHERE medida='Viviendas totales' AND municipio NOT ILIKE 'Resto%'",
+        3139.0,
+        0.5,
     ),
     (
         "anchor",
@@ -5997,6 +6024,27 @@ def main() -> int:
         print(f"[{'OK' if ok else 'FAIL'}] censo_vintage: {desc} = {got} (doc: {expected})")
         failures += not ok
     total += 15
+
+    # Non-primary *shares* are already pinned above by censo_vintage; what is new
+    # here is the split and its price association: tourist-let stock moves with
+    # price one way, the rest the other. Correlations are descriptive
+    # cross-sections, never causal or an availability-at-a-price claim.
+    av = _model_output("artifacts/availability_split.json")
+    for desc, path, expected, tol in (
+        ("non-primary share vs price", "correlations.price_vs_total_non_primary", -0.671, 0.005),
+        ("tourist share vs price", "correlations.price_vs_tourist_non_primary", 0.397, 0.005),
+        ("residual share vs price", "correlations.price_vs_residual_non_primary", -0.700, 0.005),
+        ("vacancy persistence 2011-21", "correlations.vacancy_2011_vs_2021", 0.697, 0.005),
+        ("municipal rent vs vacancy", "correlations.municipal_rent_vs_vacancy", -0.442, 0.005),
+        ("municipal rent vs sporadic", "correlations.municipal_rent_vs_sporadic", -0.165, 0.005),
+        ("provinces in cross-section", "province_count", 50, 0),
+        ("municipal pairs", "municipal_n", 2274, 0),
+    ):
+        got = _json_path(av, path)
+        ok = got is not None and abs(got - expected) <= tol
+        print(f"[{'OK' if ok else 'FAIL'}] availability_split: {desc} = {got} (doc: {expected})")
+        failures += not ok
+    total += 8
 
     ratio = _model_output("artifacts/ratio_ccaa.json")
     for desc, path, expected, tol in (

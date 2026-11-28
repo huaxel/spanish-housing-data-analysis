@@ -173,3 +173,15 @@ and mobile-width checks passed. Independent read-only review found no
 important issues. No datasets, estimators, source artifacts or existing
 sidecars were rebuilt, and no dev-service restart, commit, push or deployment
 was performed for this correction. This is not a new full-pipeline reproduction.
+
+## Demographic horizon (PROH, 2026)
+
+The decade-ahead section reads INE's *Proyección de Hogares* (table 54562)
+through `data/processed/proh_households.duckdb`: national households and mean
+household size 2026–2040, plus 2026–2040 change and a 2025
+dwellings-per-household baseline for the 17 CCAA. Because the regions exclude
+Ceuta and Melilla they add up just under the national projection, and the
+exporter fails if they stop doing so. Projected households are INE's
+demographic scenario: not a forecast from this project and not a count of homes
+needed, which is why no page divides the projection by a stock target. Method,
+inputs and caveats: [PROH household projection](explorations/proh_households.md).

@@ -74,6 +74,12 @@
       "sha256": "6abeabe660390182fabd735dad6123d468b0c9f5a72d776832baebd5b7ab47c1",
       "url": "https://servicios.ine.es/wstempus/js/ES/DATOS_TABLA/56940"
     },
+    "data/raw/eurostat_ilc_lvho05q_ES.json": {
+      "accessed": "2026-11-28",
+      "publisher": "Eurostat, EU-SILC",
+      "sha256": "e17adbe8c1ce8b0da846918f095733d99ff93827cb2d1884fe7a36db164f921c",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho05q?lang=EN&geo=ES&unit=PC&freq=A"
+    },
     "data/raw/eurostat_ilc_lvho07b_ES.json": {
       "accessed": "2026-11-28",
       "publisher": "Eurostat, EU-SILC",
@@ -139,6 +145,12 @@
       "publisher": "INE · VTE municipal",
       "sha256": "b8fa618be6e60afe7c87a329a15c0d377ab47cf0216b7b348fbeb6b245513d68",
       "url": null
+    },
+    "data/raw/proh_54562.json": {
+      "accessed": "2026-11-28",
+      "publisher": "INE · Proyección de Hogares (PROH)",
+      "sha256": "90305c603f21b1a86c1007c0d2c9c73ee028e20c51b2fa914b9587a6866fb2f3",
+      "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=54562"
     },
     "data/raw/serpavi_bd.xlsx": {
       "accessed": "2026-11-28",

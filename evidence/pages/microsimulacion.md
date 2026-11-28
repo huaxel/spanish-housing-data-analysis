@@ -124,4 +124,7 @@ order by quintile, scenario_id
 
 Ver también: [Evaluación de zonas tensionadas en Cataluña](/politica/) ·
 [Registro de afirmaciones públicas](/afirmaciones/) ·
-[Acceso y sobrecarga observada](/acceso/).
+[Acceso y sobrecarga observada](/acceso/). La construcción del escenario y las
+huellas de los microdatos están en `docs/reproducibility.md`.
+
+<SnapshotFooter coverage="ECV 2025 (renta 2024), microdatos de hogares en primera ronda estática" doc="docs/reproducibility.md" />

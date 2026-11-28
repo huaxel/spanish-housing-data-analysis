@@ -303,3 +303,5 @@ hipotéticos, no resultados observados de compradores locales.
 
 ---
 *Las fechas de descarga y versiones fijadas se detallan en los paneles de evidencia. Los años de cada indicador se muestran por separado; no constituyen una fotografía del mercado actual.*
+
+<SnapshotFooter coverage="población, parque, alquiler e ingresos por municipio, sin imputar ausencias" doc="docs/municipal_profile.md" />

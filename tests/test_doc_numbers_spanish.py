@@ -37,3 +37,40 @@ def test_comma_thousands_are_not_mistaken_for_fractions():
 def test_current_deficit_results_are_not_allowlisted():
     allowed = {v for v, _ in ad.ALLOW["evidence/pages/deficit.md"]}
     assert not allowed & {607250, 754613, 607.25, 754.613}
+
+
+def test_column_identifiers_and_component_config_are_not_results():
+    """Identifiers and layout props must not look like measurements.
+
+    `por_100k` read as 100000, INE codes in `defaultValue` read as millions,
+    and `height=560`/`startingLong=-3.7` read as values — which is what kept
+    the chart pages out of COVERED_DOCS.
+    """
+    for text in (
+        "y=por_100k",
+        "id=pob_20_34",
+        "y=viv_por_1000_hab",
+        "height=560",
+        'defaultValue="28079"',
+        'defaultValue={["2807904", "2807907"]}',
+        "startingLong=-3.7",
+        "<DataTable data={nacional} rows=20>",
+    ):
+        assert ad.doc_numbers(text) == [], text
+
+
+def test_config_stripping_keeps_prose_numbers():
+    assert [v for v, _, _ in ad.doc_numbers('title="Cayó un 36% en 2013"')] == [36.0, 2013.0]
+
+
+def test_table_ids_and_page_citations_are_not_results():
+    assert ad.doc_numbers("Fuente: [INE, tabla censal 59529](https://ine.es)") == []
+    assert ad.doc_numbers("([metodología censal, páginas 85–86](https://ine.es))") == []
+
+
+def test_chart_config_and_source_codes_are_not_results():
+    """echarts styling and identifier codes must not read as measurements."""
+    assert ad.doc_numbers("color: '#64748b', fontSize: 11") == []
+    # annotation points are styling; the label text itself may still hold a number
+    assert ad.doc_numbers("{ name: 'x', coord: [2000, 300] }") == []
+    assert ad.doc_numbers("Código catastral **41900**, código INE **41091**") == []

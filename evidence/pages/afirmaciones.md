@@ -4,13 +4,33 @@ title: Registro de afirmaciones públicas
 
 # Registro de afirmaciones sobre vivienda en España
 
-El debate público sobre vivienda gira en torno a media docena de cifras que se
+El debate público sobre vivienda gira en torno a unas pocas cifras que se
 repiten sin su definición. Este registro contrasta las ocho afirmaciones más
 habituales directamente contra las series oficiales fijadas en el repositorio y
 muestra **qué definición cambia la respuesta**.
 
 Cada fila enlaza a su página de análisis completo y expone sus fuentes exactas
 en el panel de evidencia.
+
+```sql ledger_resumen
+select (select count(*) from claim_ledger.claims) as n_afirmaciones,
+       (select count(*) from claim_ledger.claim_bridges) as n_puentes,
+       (select count(distinct deep_dive_path) from claim_ledger.claims) as n_paginas
+```
+
+<BigValue data={ledger_resumen} value=n_afirmaciones title="Afirmaciones auditadas" fmt="num0" />
+<BigValue data={ledger_resumen} value=n_puentes title="Puentes metodológicos" fmt="num0" />
+<BigValue data={ledger_resumen} value=n_paginas title="Páginas de análisis enlazadas" fmt="num0" />
+
+```sql ledger_temas
+select 'Todos' as tema, 0 as orden
+union all
+select distinct topic as tema, 1 as orden
+from claim_ledger.claims
+order by orden, tema
+```
+
+<Dropdown data={ledger_temas} name=tema_afirmaciones value=tema title="Filtrar por tema" defaultValue="Todos" />
 
 ## 1. Veredicto por afirmación
 
@@ -22,10 +42,12 @@ select topic as "Tema",
        what_breaks_claim as "Dónde falla o se matiza",
        deep_dive_path as "Análisis"
 from claim_ledger.claims
+where '${inputs.tema_afirmaciones.value}' = 'Todos'
+   or topic = '${inputs.tema_afirmaciones.value}'
 order by claim_id
 ```
 
-<DataTable data={ledger_claims} rows=10 wrapTitles=true>
+<DataTable data={ledger_claims} rows=10 search=true wrapTitles=true>
   <Column id="Tema" />
   <Column id="Afirmación habitual" />
   <Column id="Veredicto" />
@@ -55,10 +77,12 @@ select c.topic as "Tema",
        b.why_it_differs as "Por qué cambia la lectura"
 from claim_ledger.claim_bridges b
 join claim_ledger.claims c on c.claim_id = b.claim_id
+where '${inputs.tema_afirmaciones.value}' = 'Todos'
+   or c.topic = '${inputs.tema_afirmaciones.value}'
 order by b.claim_id, b.definition
 ```
 
-<DataTable data={ledger_bridges} rows=20 wrapTitles=true>
+<DataTable data={ledger_bridges} rows=20 search=true wrapTitles=true>
   <Column id="Tema" />
   <Column id="Definición / especificación" />
   <Column id="Valor" fmt="num2" />
@@ -76,5 +100,8 @@ order by b.claim_id, b.definition
 
 Todas las cifras de esta página se regeneran de forma determinista con
 `uv run python scripts/build_claim_ledger.py` y se verifican contra los marts
-con `scripts/build_claim_ledger.py --check`. Ver también:
+con `scripts/build_claim_ledger.py --check`. El procedimiento de regeneración y
+las huellas que lo respaldan están en `docs/reproducibility.md`. Ver también:
 [Déficit](/deficit/) · [Vacancia 2021](/vacancia/) · [El registro del alquiler](/alquiler/) · [Zonas tensionadas en Cataluña](/politica/) · [Microsimulación ECV](/microsimulacion/).
+
+<SnapshotFooter coverage="cifras regeneradas desde los marts y verificadas por SHA-256" doc="docs/reproducibility.md" />

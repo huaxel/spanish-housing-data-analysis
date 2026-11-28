@@ -247,5 +247,4 @@ cuatro modelos no se han reestimado**.
 
 [Fuente, derivación y verificación](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/uncertainty.md).
 
----
-*Instantánea de datos: 2026-10-09 · cuatro modelos municipales de turismo, Barcelona · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/uncertainty.md).*
+<SnapshotFooter coverage="cuatro modelos municipales de turismo, Barcelona" doc="docs/uncertainty.md" />

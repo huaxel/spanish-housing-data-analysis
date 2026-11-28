@@ -246,5 +246,4 @@ descriptivas, no causales.
   <Column id=pop_source title="Fuente de población"/>
 </DataTable>
 
----
-*Instantánea de datos: 2026-10-09 · cobertura 2007–2025 según el periodo elegido · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md).*
+<SnapshotFooter coverage="cobertura 2007–2025 según el periodo elegido" doc="docs/methods.md" />

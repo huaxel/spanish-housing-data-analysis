@@ -70,6 +70,48 @@ content evidence/build/politica/index.html "build politica"     "Zonas tensionad
 content evidence/build/afirmaciones/index.html "build afirmaciones" "Registro de afirmaciones públicas"
 content evidence/build/microsimulacion/index.html "build microsimulacion" "Microsimulación distributiva"
 
+# Footers are generated from provenance.generated.json, so compare the rendered
+# date with the generation: the pre-migration pages carried hand-written dates and
+# still matched the label alone, so a stale build passed this check.
+snapshot="$(sed -n 's/.*"snapshot_date": "\([^"]*\)".*/\1/p' evidence/components/provenance.generated.json)"
+if [ -z "$snapshot" ]; then
+	echo "FAIL build footer: provenance.generated.json has no snapshot_date"
+	fail=1
+fi
+footer_pages=0
+footer_bad=0
+while IFS= read -r page; do
+	footer_pages=$((footer_pages + 1))
+	dated="$(grep -o 'Instantánea de datos: [0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' "$page" | head -1 | cut -d' ' -f4 || true)"
+	if [ "$dated" != "$snapshot" ]; then
+		echo "FAIL build footer ${page#evidence/build/}: dated '${dated:-missing}', generation is '$snapshot' (stale build? run: make evidence-build)"
+		footer_bad=$((footer_bad + 1))
+		fail=1
+	fi
+done < <(find evidence/build -name index.html | sort)
+if [ "$footer_bad" -eq 0 ]; then
+	echo "OK   build footers dated $snapshot on $footer_pages pages"
+fi
+
+# Panel and footer links point at docs/ files in this repo, so a mistyped or
+# renamed target fails here instead of 404ing on the published site. The count
+# floor stops the check passing vacuously if the footer stops emitting links.
+doc_links=0
+missing_docs=""
+while IFS= read -r target; do
+	doc_links=$((doc_links + 1))
+	[ -f "$target" ] || missing_docs="$missing_docs $target"
+done < <(grep -rho --include=index.html 'blob/main/docs[^"#]*\.md' evidence/build | sed 's|blob/main/||' | sort -u)
+if [ "$doc_links" -lt 10 ]; then
+	echo "FAIL build doc links: found $doc_links distinct targets, expected at least 10 (footers gone?)"
+	fail=1
+elif [ -n "$missing_docs" ]; then
+	echo "FAIL build doc links missing:$missing_docs"
+	fail=1
+else
+	echo "OK   build panel and footer doc links resolve ($doc_links targets)"
+fi
+
 if ! tailscale serve status 2>/dev/null | grep -q 'tcp://.*:3000'; then
 	echo "FAIL tailscale: no TCP :3000 proxy configured"; fail=1
 else

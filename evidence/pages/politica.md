@@ -204,3 +204,5 @@ precios de mercado.
 - **Estado de revisión:** módulo cuasi-experimental de trabajo; requiere lectura
   independiente antes de incorporarse a la síntesis principal. Ver
   [nota metodológica completa](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/explorations/catalonia_rent_control.md).
+
+<SnapshotFooter coverage="registro catalán de fianzas y contratos, por ola trimestral" doc="docs/explorations/catalonia_rent_control.md" />

@@ -271,6 +271,58 @@ incompleta. No mezcla municipios con provincias ni convierte un saldo
 provincial en un problema de cada localidad. Puedes ordenar y descargar
 las tablas para revisar el reparto sin elegir solo los casos extremos.
 
+## Horizonte demográfico (PROH, INE)
+
+Las comparaciones anteriores miran hacia atrás. Para ver qué proyecta la
+demografía hacia delante, el INE publica la **Proyección de Hogares (PROH)**
+hasta 2040. No es una previsión de este proyecto ni un cálculo de viviendas
+necesarias: muestra cuántos hogares resultarían si se mantuvieran las hipótesis
+demográficas del INE.
+
+```sql proh_nacional
+select anyo, hogares, tamano_medio
+from proh.proh_nacional_serie
+order by anyo
+```
+
+<LineChart echartsOptions={ajusteGrafico()}
+  data={proh_nacional}
+  x=anyo
+  xFmt="0"
+  xAxisTitle="Año"
+  y=hogares
+  yFmt="num0"
+  yScale=true
+  title="Hogares proyectados en España (PROH, INE)"
+/>
+
+<EvidencePanel data={proh_nacional} chart="deficit-proh-nacional"
+  columns={["anyo", "hogares", "tamano_medio"]}
+  files={["data/raw/proh_54562.json"]}
+  definition="Serie anual de hogares proyectados y tamaño medio del hogar según la Proyección de Hogares (PROH) del INE."
+  coverage="Total nacional, proyección demográfica oficial del INE (2026–2040). No es una previsión de mercado ni un objetivo de construcción." />
+
+```sql proh_ccaa
+select ccaa, hogares_2026, hogares_2040, cambio, cambio_pct, viv_por_hogar_2025
+from proh.proh_ccaa_resumen
+order by cambio desc, ccaa
+```
+
+<BarChart echartsOptions={ajusteGrafico()}
+  data={proh_ccaa}
+  x=ccaa
+  y=cambio
+  yFmt="num0"
+  swapXY=true
+  title="Aumento proyectado de hogares por comunidad autónoma (PROH, 2026–2040)"
+/>
+
+<EvidencePanel data={proh_ccaa} chart="deficit-proh-ccaa"
+  columns={["ccaa", "hogares_2026", "hogares_2040", "cambio", "cambio_pct", "viv_por_hogar_2025"]}
+  files={["data/raw/proh_54562.json"]}
+  definition="Cambio acumulado de hogares proyectados por comunidad autónoma (PROH) junto a la ratio observada de viviendas por hogar."
+  coverage="Diecisiete comunidades autónomas (2026–2040, INE PROH) emparejadas con el stock residencial observado de 2025." />
+
 ## Lo que ninguna resta resuelve
 
 - Los hogares que no llegan a formarse no aparecen en el aumento de hogares.
@@ -288,3 +340,5 @@ las tablas para revisar el reparto sin elegir solo los casos extremos.
 
 ---
 *Las fechas de descarga y versiones fijadas se detallan en los paneles de evidencia. Se conserva la versión fijada de las fuentes; este explorador no actualiza ni pronostica el mercado.*
+
+<SnapshotFooter coverage="hogares, parque y viviendas terminadas; la PROH del INE es escenario, no objetivo" doc="docs/deficit_explainer.md" />

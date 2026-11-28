@@ -4,9 +4,11 @@ Source: INE jaxi CSV
 https://www.ine.es/jaxi/files/_px/csv_bd/t20/e244/viviendas/p07/nal02.csv
 Columns (tab-separated): Total Nacional | Comunidades y Ciudades Autónomas |
 Provincias | Tipo de vivienda | Periodo | Total
-2021 census dwellings: TODO — pin the 2021 table once located (see
-scripts/ine_discover.py); the MIVAU parque series already embeds the 2021
-rebase, so the 2021 join works without this file.
+2021 provincial totals are pinned separately by scripts/fetch_censo2021.py (INE
+jaxi viewer tpx=59521, exported through the public viewer; see the Censo row in
+docs/sources.md), loaded as the `censo2021_viviendas` mart and used as an audit
+anchor by scripts/audit_claims.py. This script therefore stays the 2001/2011
+static-CSV anchor only, and nothing here needs the 2021 export.
 """
 
 from __future__ import annotations

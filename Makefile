@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch geo build analysis analysis-serial inference deficit profile-income rental-registers chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify clean
+.PHONY: sync test lint fetch geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify clean
 
 sync:
 	uv sync --group dev
@@ -130,6 +130,7 @@ verify:
 	uv run python explorations/vut_rent_overlap.py --check
 	uv run python scripts/fetch_catalonia_occupancy.py --check
 	uv run python scripts/export_rental_registers.py --check
+	uv run python scripts/export_proh_households.py --check
 	uv run python scripts/build_claim_ledger.py --check
 	uv run python scripts/export_chart_provenance.py --check
 
@@ -181,6 +182,9 @@ profile-income:
 rental-registers:
 	uv run python scripts/export_rental_registers.py
 
+proh-households:
+	uv run python scripts/export_proh_households.py
+
 deficit:
 	uv run python scripts/export_deficit.py
 
@@ -206,6 +210,7 @@ evidence-dev:
 	uv run python scripts/export_deficit.py
 	uv run python scripts/export_profile_income.py
 	uv run python scripts/export_rental_registers.py
+	uv run python scripts/export_proh_households.py
 	uv run python scripts/export_chart_provenance.py
 	cd evidence && npm run dev
 
@@ -223,6 +228,7 @@ evidence-build:
 	uv run python scripts/export_deficit.py
 	uv run python scripts/export_profile_income.py
 	uv run python scripts/export_rental_registers.py
+	uv run python scripts/export_proh_households.py
 	uv run python scripts/export_chart_provenance.py
 	uv run python explorations/catalonia_rent_control.py
 	uv run python scripts/build_ecv_microsim.py

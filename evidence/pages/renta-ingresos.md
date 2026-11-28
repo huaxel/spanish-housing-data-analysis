@@ -237,5 +237,4 @@ Fuente: SERPAVI (MIVAU) y ADRH (INE), construido por
 semántica aceptada y documentada en `docs/housing_access.md`. El indicador se
 mantiene en 2015–2023: la renta ADRH de 2024 aún no se ha incorporado al cruce.
 
----
-*Proxy de mercado de firma, 2015–2023 · SERPAVI + ADRH · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md).*
+<SnapshotFooter coverage="proxy de mercado de firma 2015–2023 · SERPAVI + ADRH" doc="docs/housing_access.md" />

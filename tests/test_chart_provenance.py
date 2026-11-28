@@ -118,22 +118,67 @@ def test_generated_metadata_is_exact_and_check_is_readonly(tmp_path, monkeypatch
         ep.main()
 
 
-def test_every_key_chart_has_an_adjacent_panel_bound_to_its_actual_query():
-    counts = []
-    for route in ("reportaje", "perfil", "deficit", "comparar-municipios"):
-        text = (ROOT / f"evidence/pages/{route}.md").read_text()
-        charts = re.findall(r"<(?:LineChart|BarChart|AreaMap)\b.*?/>", text, re.S)
-        paired = re.findall(
-            r"<(?:LineChart|BarChart|AreaMap)\b.*?/>\s*(<EvidencePanel\b.*?/>)",
-            text,
-            re.S,
+CHART = r"<(?:LineChart|BarChart|AreaMap|ScatterPlot|Histogram)\b.*?/>"
+
+
+def panel_pages():
+    """Pages that adopted provenance panels, keyed by route stem."""
+    return {
+        page.stem: page.read_text()
+        for page in sorted(ep.PAGES.glob("*.md"))
+        if "<EvidencePanel" in page.read_text()
+    }
+
+
+def test_every_chart_on_a_panel_page_has_an_adjacent_panel_bound_to_its_actual_query():
+    # The invariant follows panel adoption instead of a fixed route list: a page
+    # that ships one panel owes a bound panel for each of its charts, so adding
+    # a chart to a panel page cannot ship unexplained.
+    pages = panel_pages()
+    assert {"reportaje", "perfil", "deficit", "alquiler"} <= set(pages)
+    total = 0
+    for route, text in pages.items():
+        charts = re.findall(CHART, text, re.S)
+        paired = re.findall(CHART + r"\s*(<EvidencePanel\b.*?/>)", text, re.S)
+        assert len(charts) == len(paired), (
+            f"{route}: {len(charts)} charts but {len(paired)} panels directly after a chart"
         )
-        assert len(charts) == len(paired)
         for chart, panel in zip(charts, paired, strict=True):
             assert re.search(r"data=\{(\w+)\}", chart)[1] == re.search(r"data=\{(\w+)\}", panel)[1]
-        counts.append(len(charts))
-    assert counts == [9, 3, 2, 1]
+        total += len(charts)
+    # Floor, not an exact count: guards the regex itself against silently matching
+    # nothing, while a new chart or page needs no edit here.
+    assert total >= 20
     assert ep.OUTPUT.read_text() == ep.generate()
+
+
+def test_every_panel_route_has_a_methods_doc():
+    # EvidencePanel links "Método e implementación" from a route->doc map. A route
+    # missing there used to render a .../blob/main/undefined link on the page; a
+    # mistyped target renders a link that 404s. Check the coverage and the files.
+    component = (ROOT / "evidence/components/EvidencePanel.svelte").read_text()
+    block = re.search(r"const methods = \{(.*?)\n  \};", component, re.S)[1]
+    entries = dict(re.findall(r"'?([a-z-]+)'?:\s*'([^']+)'", block))
+    used = {stem for stem, text in panel_pages().items() if f'chart="{stem}-' in text}
+    assert used <= set(entries), f"panel routes without a doc: {sorted(used - set(entries))}"
+    charts = {
+        name
+        for text in panel_pages().values()
+        for name in re.findall(r'chart="([a-z0-9-]+)"', text)
+    }
+    # Resolve exactly as the component does (first prefix match wins): a chart
+    # named off its page's stem would silently fall back to the generic doc.
+    unmatched = sorted(
+        name for name in charts if not any(name.startswith(route + "-") for route in entries)
+    )
+    assert not unmatched, f"charts that fall back to a generic doc: {unmatched}"
+    fallback = re.search(r"\?\? '([^']+)'", component)[1]
+    unresolved = sorted(
+        target
+        for target in set(entries.values()) | {fallback}
+        if not (ROOT / target.split("#")[0]).is_file()
+    )
+    assert not unresolved, f"methods links that are not files in the repo: {unresolved}"
 
 
 def run_js(body):

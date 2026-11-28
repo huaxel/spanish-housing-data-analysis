@@ -175,7 +175,16 @@ Three subtleties, all load-bearing:
   the Evidence template hardcodes `<html lang="en">` and is regenerated
   on every build, so the script repairs it to `es` and injects per-route
   meta descriptions post-build (idempotent; fails loudly if the build
-  layout changes out from under it).
+  layout changes out from under it). Page `<title>`, `og:title` and
+  `twitter:title` come from each page's frontmatter `title:`, which
+  Evidence also renders as a visible `h1.title` directly above the
+  authored `#` heading — so every page carries two `h1`s. That is
+  template behaviour, kept as a deliberate kicker-plus-title layout;
+  what the frontmatter title may not be is a data-series label, which
+  is why the landing page once shipped `title: Nacional` (the
+  `mart_ccaa_anual` series name) as its tab, search and social title.
+  `tests/test_evidence_sources.py` fails if any page title is the
+  series label again.
 - `worker.js` serves WASM cache-first from `caches.default`, filled via
   `waitUntil`. Keys are the hashed build paths, so a dependency bump
   fills new keys and can never serve stale bytes within a pinned version.
@@ -186,9 +195,34 @@ Three subtleties, all load-bearing:
   (~2 MB gzip), near-identical across routes — Evidence architecture, not
   fixable from here. `DataTable` already scrolls horizontally
   (`overflow-x: auto`), so wide tables need no responsive treatment.
-- On any data refresh, update the `Instantánea de datos` footer date in
-  every `evidence/pages/*.md` to the new manifest snapshot date before
-  rebuilding — the footers are static text, not wired to the manifest.
+- Snapshot footers are generated, not hand-edited: pages end with
+  `<SnapshotFooter coverage="…" doc="docs/…" />`, which reads
+  `snapshot_date` from `evidence/components/provenance.generated.json`
+  (written by `scripts/export_chart_provenance.py`). A data refresh needs
+  no footer edit; new pages should use the component rather than writing
+  the date into prose. The year *span* still lives in prose — the index
+  H1 and table sentence, the `coverage` props of the three front-door
+  footers (`index`, `ccaa`, `comparar`), and three route meta
+  descriptions in `scripts/fix_build_meta.py`. `make verify` derives the
+  national span from `mart_ccaa_anual` and fails if any of them
+  disagrees (`verify_data.front_door_span`); `tests/test_build_meta.py`
+  fails if the copies disagree with each other, which needs no built
+  data. A new year therefore needs those strings edited in the same
+  commit that lands the data. Narrower windows are checked the same way:
+  every meta description that states a year range either states the
+  national span or names its source table in
+  `fix_build_meta.DESCRIPTION_WINDOWS`, and `make verify` compares the
+  stated window to that table's span (`verify_data.description_windows`).
+  `tests/test_build_meta.py` fails when a new year-bearing description
+  declares no table, so this cannot be skipped by omission, and when
+  the stated window disagrees with that page's own footer, so a
+  partial edit cannot pass either.
+- Footer targets are checked, not just present: `tests/test_evidence_sources.py`
+  requires each page's footer `doc` to be a real file that the page body
+  cites, with `docs/methods.md` the only generic default.
+  `scripts/smoke_dashboard.sh` compares each built footer's date with
+  `provenance.generated.json` and resolves every `docs/…` link in the
+  build, so a stale prerender or a renamed doc fails the health check.
 - Latest deploy **2026-10-27**: source commit `ab7c653` published the chart
   evidence panels and `/comparar-municipios/` to the existing Worker.
   Cloudflare version `eac9ecbe-1dfb-4796-b784-f69af212b47a` supersedes

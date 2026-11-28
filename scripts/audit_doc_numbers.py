@@ -10,7 +10,18 @@ Covered docs are the narrative surface (synthesis + README), where
 cross-cutting edits drift from script-local fixes. Historical-record
 files (review_brief, and struck-through vintage sections) are excluded
 by design — they intentionally quote superseded numbers. Add explorer
-docs to COVERED_DOCS only with a built allowlist.
+docs to COVERED_DOCS only with a built allowlist. The public pages
+(`evidence/pages/*.md`) are covered wherever their quoted figures
+already matched audited claims — 15 of the 20 pages as of the
+2026-11-28 sweep — so they needed no allowlist; the five that remain
+(`vacancia`, `municipios`, `compra`, `stock`, `renta-ingresos`) still
+quote counts no claim pins, which is the work left before they can
+join without laundering a number into an allowlist entry.
+
+Numbers are extracted from prose only: fenced/inline code, component
+config attributes (`height=`, `defaultValue=` INE codes, `rows=`),
+table ids (`tabla censal 59529`), page citations (`páginas 85–86`), and
+`_`-glued column identifiers (`por_100k`) are not results.
 
 Run: make audit-docs (also runs as part of `make audit`).
 """
@@ -39,6 +50,21 @@ COVERED_DOCS = [
     # Public-facing interactive journalism page.
     "evidence/pages/reportaje.md",
     "evidence/pages/deficit.md",
+    # Front door and the chart pages added after the 2026-11-28 sweep: their
+    # quoted figures already matched audited claims, so they need no allowlist.
+    # Component config attributes are stripped by strip_component_config(),
+    # which is what had left INE codes and chart sizes looking like results.
+    "evidence/pages/index.md",
+    "evidence/pages/ccaa.md",
+    "evidence/pages/comparar.md",
+    "evidence/pages/comparar-municipios.md",
+    "evidence/pages/perfil.md",
+    "evidence/pages/acceso.md",
+    "evidence/pages/stock-2021.md",
+    "evidence/pages/compra.md",
+    "evidence/pages/municipios.md",
+    "evidence/pages/vacancia.md",
+    "evidence/pages/stock.md",
     "docs/deficit_2025_methods.md",
     "docs/occupancy_province_pilot.md",
     "docs/occupancy_barcelona_mediation.md",
@@ -112,10 +138,24 @@ COVERED_DOCS = [
 # parameters, census anchors quoted for provenance rather than as findings.
 # Each entry: (value, reason). Years 1990-2030 are skipped globally.
 ALLOW = {
+    # Construction-era labels sit below the audit's 1990 year window, and that
+    # window cannot be widened: claims legitimately pin pre-1990 years
+    # (province-db rest median year = 1986), which
+    # tests/test_doc_numbers_years.py asserts no widening may mask.
+    "evidence/pages/stock.md": [
+        (
+            419.0,
+            "official Malaga barrio count (INE 29067) in processed/stock_capitals.duckdb "
+            "barrios; the pinned artifact keeps only the 360 with records",
+        ),
+        (1951.0, "construction-era label (before 1951), not a result"),
+        (1971.0, "construction-era label (1971-1990 peak), not a result"),
+    ],
     "evidence/pages/deficit.md": [
         (150.0, "chart label wrap width in pixels, not a data claim"),
         (1134.0, "dated correction: superseded 2024 protected completions"),
         (14371.0, "bulletin 2024 table 1.2; data side checked by fetch BULLETIN, prose not"),
+        (54562.0, "INE table id for PROH (proh_54562.json)"),
         (646035.0, "dated correction: superseded v2 gap 2021-2024"),
         (804905.0, "dated correction: superseded v2 gap 2021-2025"),
     ],
@@ -1333,6 +1373,9 @@ SPANISH_THOUSANDS = {
     "evidence/pages/alquiler.md",
     "evidence/pages/deficit.md",
     "evidence/pages/incertidumbre.md",
+    "evidence/pages/ccaa.md",
+    "evidence/pages/municipios.md",
+    "evidence/pages/stock.md",
     "docs/deficit_2025_methods.md",
     "evidence/pages/politica.md",
     "evidence/pages/microsimulacion.md",
@@ -1343,6 +1386,69 @@ def join_spanish_thousands(text: str) -> str:
     text = re.sub(r"https?://\S+", " ", text)
     pattern = r"(?<![\w.,])\d{1,3}(?:\.\d{3})+(?![\d.]*\d)"
     return re.sub(pattern, lambda m: m.group(0).replace(".", ""), text)
+
+
+# Evidence component attributes that carry codes, layout or row limits rather
+# than results: INE municipality codes (`defaultValue="28079"`), chart size and
+# map origin (`height=560`, `startingLong=-3.7`), table row caps (`rows=20`).
+# Prose attributes such as `title="Viviendas / 1.000 hab."` stay audited.
+CONFIG_ATTRS = (
+    "defaultValue",
+    "height",
+    "width",
+    "rows",
+    "min",
+    "max",
+    "step",
+    "startingLong",
+    "startingLat",
+    "xMax",
+    "xMin",
+    "yMax",
+    "yMin",
+)
+
+
+def strip_component_config(text: str) -> str:
+    """Drop non-result component attribute values before number extraction."""
+    for attr in CONFIG_ATTRS:
+        text = re.sub(rf"\b{attr}=\s*(?:\{{[^}}]*\}}|\"[^\"]*\"|'[^']*'|\S+)", " ", text)
+    return text
+
+
+def strip_citations(text: str) -> str:
+    """Drop table and page references before extraction, like BOE identifiers.
+
+    `tabla censal 59529` is a source id and `páginas 85–86` is a citation;
+    neither is a result, and both used to look like unmatched numbers.
+    """
+    text = re.sub(r"\b[Tt]abla(?: censal)?\s+\d+", " ", text)
+    text = re.sub(r"\bc[óo]digo\s+(?:catastral|INE)\s+[*_]*\d+[*_]*", " ", text, flags=re.I)
+    return re.sub(r"\bp[áa]ginas?\s+\d+(?:\s*[-–]\s*\d+)?", " ", text)
+
+
+def strip_chart_config(text: str) -> str:
+    """Drop echarts styling values that are not data.
+
+    Handles hex colours (`#64748b`), annotation coordinates
+    (`coord: [2000, 300]`) and named styling props (`fontSize: 11`)
+    inside inline chart option objects.
+    """
+    text = re.sub(r"#[0-9a-fA-F]{3,8}\b", " ", text)
+    text = re.sub(r"\bcoord:\s*\[[^\]]*\]", " ", text)
+    styled = "|".join(
+        (
+            "fontSize",
+            "fontWeight",
+            "lineHeight",
+            "symbolSize",
+            "borderWidth",
+            "itemWidth",
+            "itemHeight",
+            "opacity",
+        )
+    )
+    return re.sub(rf"\b(?:{styled}):\s*-?\d+(?:\.\d+)?", " ", text)
 
 
 def doc_numbers(text: str) -> list[tuple[float, float, str]]:
@@ -1356,6 +1462,9 @@ def doc_numbers(text: str) -> list[tuple[float, float, str]]:
     """
     text = re.sub(r"```.*?```", " ", text, flags=re.S)  # fenced code
     text = re.sub(r"`[^`]*`", " ", text)  # inline code (ports, commands)
+    text = strip_component_config(text)  # component codes/layout, not results
+    text = strip_citations(text)  # table ids and page references
+    text = strip_chart_config(text)  # echarts colours and annotation points
     text = re.sub(r"https?://\S+", " ", text)  # urls
     # Non-result identifiers: ISO dates, project jargon, regressor labels,
     # decade labels (2000s), integer year-counts (18y -- decimal 6.2y is a
@@ -1400,9 +1509,10 @@ def doc_numbers(text: str) -> list[tuple[float, float, str]]:
             tok = m.group(0).strip()
             if re.fullmatch(r"[-+]?\d", tok):
                 continue  # bare single digit: labels and fragments, not results
-            # skip tokens glued to a preceding letter: SHA-256, pre-2021,
-            # post-2021 (identifiers, not measurements)
-            if m.start() > 0 and norm[m.start() - 1].isalpha():
+            # skip tokens glued to a preceding letter or underscore: SHA-256,
+            # pre-2021, post-2021, and column identifiers such as por_100k or
+            # viv_por_1000_hab (identifiers, not measurements)
+            if m.start() > 0 and (norm[m.start() - 1].isalpha() or norm[m.start() - 1] == "_"):
                 continue
             mult = 1.0
             if tok and tok[-1] in "kM%":

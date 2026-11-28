@@ -342,3 +342,5 @@ La hipótesis de escasez de oferta utilizable se debilitaría si, en las mismas 
 
 ---
 *Las fechas de descarga y versiones fijadas se detallan en los paneles de evidencia. Las comunidades y provincias no son unidades intercambiables; cada cifra conserva su geografía, año y fuente.*
+
+<SnapshotFooter coverage="series nacionales y autonómicas; cada cifra conserva su año y su fuente" doc="docs/sources.md" />

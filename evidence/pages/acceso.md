@@ -2,6 +2,10 @@
 title: Acceso a la vivienda
 ---
 
+<script>
+  import { ajusteGrafico } from '../../components/chartOptions.js';
+</script>
+
 # Stock no es acceso
 
 ¿Dónde se estrecha el acceso, qué hogares soportan el coste y qué parte del
@@ -159,6 +163,21 @@ select * from ${sobrecarga_acceso} where breakdown = 'income'
 
 ### Por quintil de ingresos
 
+<BarChart echartsOptions={ajusteGrafico()}
+  data={sobrecarga_ingresos}
+  x=group_label
+  y=rate_pct
+  yFmt="num1"
+  yAxisTitle="% personas sobrecargadas"
+  title="Sobrecarga del coste de vivienda por quintil de ingresos (%)"
+/>
+
+<EvidencePanel data={sobrecarga_ingresos} chart="acceso-sobrecarga-quintil"
+  columns={["group_label", "survey_year", "rate_pct", "status"]}
+  files={["data/raw/eurostat_ilc_lvho07b_ES.json"]}
+  definition="Porcentaje de personas que viven en hogares cuyos costes totales de vivienda, netos de ayudas, superan el 40% de la renta disponible equivalente, por quintil de ingresos."
+  coverage="Eurostat EU-SILC (ilc_lvho07b), España, último año de encuesta publicado en el panel. La etiqueta de quintil es la de Eurostat; no es el esfuerzo DIBA ni el porcentaje de hogares sobrecargados." />
+
 <DataTable data={sobrecarga_ingresos} rows=6>
   <Column id=group_label title="Quintil (etiqueta Eurostat)"/>
   <Column id=survey_year title="Encuesta" fmt="0"/>
@@ -283,6 +302,21 @@ select * from ${hacinamiento_acceso} where breakdown = 'quant_inc'
 ```
 
 ### Hacinamiento por quintil de ingresos
+
+<BarChart echartsOptions={ajusteGrafico()}
+  data={hacinamiento_quintil}
+  x=group_label
+  y=rate_pct
+  yFmt="num1"
+  yAxisTitle="% personas hacinadas"
+  title="Hacinamiento por quintil de ingresos (%)"
+/>
+
+<EvidencePanel data={hacinamiento_quintil} chart="acceso-hacinamiento-quintil"
+  columns={["group_label", "survey_year", "rate_pct", "status"]}
+  files={["data/raw/eurostat_ilc_lvho05q_ES.json"]}
+  definition="Porcentaje de personas que viven en viviendas hacinadas según el criterio Eurostat de habitaciones disponibles frente a las necesarias, por quintil de ingresos."
+  coverage="Eurostat EU-SILC (ilc_lvho05q), España, último año de encuesta publicado en el panel. Mide habitabilidad declarada en encuesta, no vivienda disponible ni demanda insatisfecha." />
 
 <DataTable data={hacinamiento_quintil} rows=6>
   <Column id=group_label title="Quintil (etiqueta Eurostat)"/>
@@ -870,5 +904,4 @@ Hasta disponer de fuentes comparables, estas preguntas quedan abiertas.
 
 [Registro de afirmaciones y cobertura](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/housing_access.md).
 
----
-*Instantánea de datos: 2026-10-09 · ECV 2025 (renta 2024), Censo 2021, paneles 2021–2025 según el indicador · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/housing_access.md).*
+<SnapshotFooter coverage="ECV 2025 (renta 2024), Censo 2021, paneles 2021–2025 según el indicador" doc="docs/housing_access.md" />

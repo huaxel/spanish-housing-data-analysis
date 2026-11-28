@@ -177,5 +177,4 @@ order by periodo
 
 Detalle reproducible: [saldos y stock por año](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/occupancy_catalonia_deposit_balances.md).
 
----
-*Instantánea de datos: 2026-11-28 · SERPAVI 2011–2024, fianzas INCASÒL 2019–2026 · [fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/occupancy_availability.md).*
+<SnapshotFooter coverage="SERPAVI 2011–2024, fianzas INCASÒL 2019–2026" doc="docs/occupancy_catalonia_deposit_balances.md" />
