@@ -81,6 +81,7 @@ INDEPENDENT = [
     "explorations/occupancy_catalonia.py",
     "explorations/vut_stock.py",
     "explorations/vut_rent_overlap.py",
+    "explorations/availability_split.py",
 ]
 
 # Stage 2: consumers of stage-1 artifacts.

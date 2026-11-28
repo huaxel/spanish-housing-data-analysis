@@ -186,7 +186,7 @@ def build() -> dict:
             "Non-primary is a census use classification; 2021 vacancy is measured by "
             "electricity consumption, 2011 by census declaration. Census sporadic use "
             "is a second-home category, not tourist-registered stock: the municipal "
-            "tourist-vs-rent test lives in artifacts/vut_rent_overlap.json "
+            "tourist-vs-rent test lives in the vut_rent_overlap artifact "
             "(levels_2024 Spearman +0.206, n=2,555) and is already claimed there."
         ),
         "_meta": ols.model_meta(__file__, ["data/processed/marts.duckdb"]),
