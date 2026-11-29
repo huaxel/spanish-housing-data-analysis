@@ -532,6 +532,42 @@ controls the *effect* test's size reaches 10% at a true zero effect, against a
 nominal 5% — an over-rejecting effect test is the failure mode this project
 exists to avoid.
 
+**Does a better variance estimator fix it?** Partly, and the way it fails is the
+interesting part. The review brief asked whether a variance estimated *between*
+cells — each cell as a cluster, `G/(G-1) · Σ w²(att_i − est)²` — would remove the
+scaling. Three cohorts, 20 controls each, so there are six cells to estimate it
+from:
+
+| Design | Cell SE vs true | Between-cell SE vs true | Block SE vs true | Coverage (cell / between / block) |
+| --- | --- | --- | --- | --- |
+| constant effect | −20.9% | **−25.4%** | −8.9% | 87% / 84% / 92% |
+| effects differ (−3%, −6%, −9%) | −20.9% | **+0.4%** | +41.1% | 87% / 94% / 99% |
+
+The between-cell estimator is not a better default: with a constant effect it is
+*worse* than the cell SE, because the cells barely differ and their dispersion is
+the within-cell noise again, not the shared component. Where it does work it is
+exact — when the cohorts genuinely differ, the dispersion it measures is real, and
+it lands within half a per cent. The cluster bootstrap is the mirror image:
+decent under a constant effect (−8.9%), badly conservative when effects differ
+(+41.1%), because it cannot tell heterogeneity from noise either.
+
+So the answer to the brief is: no single variance estimator is right, because the
+question "is the dispersion between cells error or signal?" is not answerable from
+the data. What is defensible is to report both and quote the **wider** interval
+whenever they disagree materially, which is the price of not knowing — on the
+register that means the market bootstrap (1.07 pp) over the between-cell figure
+(0.75 pp) over the cell SE (0.55 pp). `se_between_cells` is reported alongside
+`se` and `block_se` for exactly that comparison, and only when there are at least
+four cells: with two it is the half-difference between them rather than a
+variance, which on the annual outcomes would have produced a pre-trend t of −4.14
+for SERPAVI against the pooled −1.37. That artefact is why the guard exists.
+
+One more thing fell out. With three cohorts the gate priced by the bootstrap
+fires on 7.0% of flat panels rather than 10.0%, and the four-cohort design on
+11.5% — so part of the excess in the headline row is a two-cohort artefact of
+this generator rather than a property of the test. On the evidence available the
+honest summary of the gate is: 7–13% depending on design, against a nominal 5%.
+
 What this means outside the note. The national register's control pools are
 hundreds of markets, an order of magnitude past the 20 that already break the
 formula, so its cell SE will be badly optimistic — which is why the register

@@ -226,6 +226,25 @@ def test_att_gt_skips_undersized_cells_explicitly():
     assert res["skipped"], "skips must be reported, not dropped"
 
 
+def test_between_cell_variance_is_withheld_below_four_cells():
+    # With two cells the cluster-robust form is their half-difference, which
+    # reads as a variance and is not one: on the annual outcomes it would have
+    # turned SERPAVI's pooled placebo t of -1.37 into -4.14.
+    cells = [
+        {"att": 0.10, "se": 0.01, "n_treated": 4},
+        {"att": 0.14, "se": 0.01, "n_treated": 4},
+    ]
+    two = did._weighted(cells)
+    assert two["se_between_cells"] is None
+    four = did._weighted(cells * 2)
+    assert four["se_between_cells"] is not None
+    assert four["t_between_cells"] is not None
+    # It is the dispersion of the cells around the weighted mean, so collapsing
+    # the dispersion leaves nothing to report rather than a zero-width interval.
+    tight = did._weighted([{**c, "att": 0.12} for c in cells * 2])
+    assert tight["se_between_cells"] is None
+
+
 def test_att_gt_reports_missing_base_year():
     obs = [(c, y, v) for c, y, v in _synthetic_panel()[0] if y != 2022]
     treated = _synthetic_panel()[1]

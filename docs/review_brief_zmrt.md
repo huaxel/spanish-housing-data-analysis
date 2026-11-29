@@ -35,13 +35,15 @@ direction: four times the control pool drives the cell SE to −19,4% of the tru
 SD and the effect test's size to 10% at a true zero effect, so the defect scales
 with the pool and the national register (hundreds of controls per cell) is the
 worst case, not the best. If any of those numbers is itself wrong, that is the
-finding. The open question this brief would most like answered is the residual
-7% — one window per cohort still over-rejects — and whether an aggregate variance
-estimated *between* cells (a cluster-robust variance over the cells themselves,
-or a two-way cluster on market and base period) would remove the scaling that
-makes the cell SE −29,3% of the truth at four cohorts. A noiseless control arm
-does not, so the sharing is in the treated arm and the base period, not the
-controls.
+finding. The between-cell variance was the obvious candidate and is now measured: it is
+worse than the cell SE under a constant effect (−25,4%) and exact under genuine
+heterogeneity (+0,4%), while the cluster bootstrap is the mirror image (−8,9% /
++41,1%). Since nothing in the data says which regime a given panel is in, both are
+reported and the wider interval is quoted. What remains open is smaller and
+sharper: why the gate still sits at 7% with the bootstrap pricing and three
+cohorts, and whether a two-way cluster on market and base period beats both
+one-way forms. A noiseless control arm does not help, so the sharing is in the
+treated arm and the base period, not the controls.
 
 ## Verdict requested
 

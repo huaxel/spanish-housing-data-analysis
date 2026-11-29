@@ -112,6 +112,8 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
         "pool20",
         "pool20_noiseless_controls",
         "pool20_four_cohorts",
+        "pool20_three_cohorts",
+        "hetero_three_cohorts",
         "four_regions",
     }
     headline = results["headline"]
@@ -158,6 +160,25 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     assert cohorts["se_bias_cell"] == -0.293
     assert cohorts["se_bias_block"] == -0.066
     assert cohorts["pretrend_reject"] == 0.11
+
+    # The brief's question: does a between-cell variance remove the scaling? No
+    # single estimator is right, because whether cell dispersion is error or
+    # signal is unanswerable from the data. Constant effect: between-cell is the
+    # worst of the three. Genuine heterogeneity: between-cell is exact and the
+    # cluster bootstrap is 41% conservative.
+    flat = results["pool20_three_cohorts"]
+    assert flat["se_bias_between"] == -0.254
+    assert flat["se_bias_block"] == -0.089
+    hetero = results["hetero_three_cohorts"]
+    assert hetero["se_bias_between"] == 0.004
+    assert hetero["se_bias_block"] == 0.411
+    assert hetero["coverage_between"] == 0.94
+    # Its estimand is cohort-time weighted (3, 2 and 1 post cells at -3, -6, -9%),
+    # which the near-zero bias confirms.
+    assert hetero["bias"] == pytest.approx(0.00083, abs=1e-5)
+    # With three cohorts the block-priced gate is close to nominal, so part of
+    # the headline's excess is a two-cohort artefact of the generator.
+    assert flat["pretrend_reject_block"] == 0.07
 
     # A design below the cluster floor can never produce an estimate label.
     assert results["four_regions"]["mean_block_se"] is None

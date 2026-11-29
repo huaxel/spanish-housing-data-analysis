@@ -161,7 +161,20 @@ the bootstrap converges on the truth only as their number grows. At 20 controls
 the *effect* test's own size reaches 10% at a true zero effect, which is the
 failure mode the project exists to avoid. (The pooled placebo statistic adds one
 piece: gating on one window per cohort instead of two nested ones drops 10% to
-7%.) Threshold left at 1,96 — moving it after seeing this would be exactly the
+7%, and with three cohorts the block-priced gate sits at 7%.)
+
+The brief's open question — would a variance estimated *between* cells fix it? —
+is now answered, and the answer is that no single variance estimator is right,
+because whether cell dispersion is error or signal cannot be read off the data.
+With a constant effect the between-cell form is the worst of the three (−25,4% of
+the true SD against the cell's −20,9%); with genuinely different cohort effects it
+is exact (+0,4%, coverage 94%) while the cluster bootstrap becomes 41%
+conservative. `se_between_cells` is therefore reported next to `se` and
+`block_se` (only when there are at least four cells — with two it is a
+half-difference, which on the annual outcomes would have turned SERPAVI's placebo
+t of −1,37 into −4,14), and the wider interval is the one to quote. On the
+register that ordering is cell 0,55 pp < between-cell 0,75 pp < bootstrap
+1,07 pp, so the bootstrap stays the headline. Threshold left at 1,96 — moving it after seeing this would be exactly the
 post-hoc standard the pre-registration exists to prevent. Below the cluster floor the rule
 cannot reach a verdict at all (four regions: 265/300 `DIRECTIONAL_ONLY`), which
 is the honest answer to thin information and worth knowing before the fetch.

@@ -56,6 +56,7 @@ def panel(
     control_per: int = 5,
     cohort_years: tuple[int, ...] = COHORTS,
     control_noise: bool = True,
+    tau_by_cohort: dict[int, float] | None = None,
     unit_sd: float = 0.05,
     time_sd: float = 0.02,
     idio_sd: float = 0.03,
@@ -75,9 +76,10 @@ def panel(
             code = f"{region}{j:03d}"
             treated[code] = g
             unit = rng.gauss(0, unit_sd)
+            own = tau_by_cohort[g] if tau_by_cohort and g in tau_by_cohort else tau
             for y in YEARS:
                 v = unit + time_sd * (y - 2019) + rng.gauss(0, idio_sd)
-                obs.append((code, y, v + (tau if y >= g else 0.0)))
+                obs.append((code, y, v + (own if y >= g else 0.0)))
         for j in range(treated_per, treated_per + control_per):
             code = f"{region}{j:03d}"
             unit = rng.gauss(0, unit_sd)
@@ -107,6 +109,7 @@ def run_design(
     control_per: int = 5,
     cohort_years: tuple[int, ...] = COHORTS,
     control_noise: bool = True,
+    tau_by_cohort: dict[int, float] | None = None,
 ) -> dict:
     """One true effect, `sims` independent panels.
 
@@ -121,6 +124,9 @@ def run_design(
     block_se: list[float] = []
     cover_cell = 0
     cover_block = 0
+    between_se: list[float] = []
+    cover_between = 0
+    pretrend_reject_between = 0
     pretrend_reject = 0
     pretrend_reject_block = 0
     block_gate_seen = 0
@@ -136,6 +142,7 @@ def run_design(
             control_per=control_per,
             cohort_years=cohort_years,
             control_noise=control_noise,
+            tau_by_cohort=tau_by_cohort,
         )
         res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=boot_reps)
         overall = res.get("overall") or {}
@@ -149,6 +156,14 @@ def run_design(
             cell_se.append(se)
             if abs(att - tau) <= 1.96 * se:
                 cover_cell += 1
+        between = overall.get("se_between_cells")
+        if between:
+            between_se.append(between)
+            if abs(att - tau) <= 1.96 * between:
+                cover_between += 1
+        pre_between = (res.get("pretrend") or {}).get("t_between_cells")
+        if pre_between is not None and abs(pre_between) > 1.96:
+            pretrend_reject_between += 1
         bse = overall.get("block_se")
         if bse:
             block_se.append(bse)
@@ -185,6 +200,7 @@ def run_design(
     mean_se = statistics.fmean(cell_se) if cell_se else None
     mean_bse = statistics.fmean(block_se) if block_se else None
     true_sd = statistics.stdev(atts) if len(atts) > 1 else None
+    mean_between = statistics.fmean(between_se) if between_se else None
     return {
         "tau": tau,
         "sims": n,
@@ -197,6 +213,12 @@ def run_design(
         # where the bootstrap refuses has no block interval to cover anything.
         "se_bias_cell": round(mean_se / true_sd - 1, 3) if mean_se and true_sd else None,
         "se_bias_block": round(mean_bse / true_sd - 1, 3) if mean_bse and true_sd else None,
+        "mean_between_se": round(mean_between, 6) if mean_between else None,
+        "se_bias_between": round(mean_between / true_sd - 1, 3)
+        if mean_between and true_sd
+        else None,
+        "pretrend_reject_between": (round(pretrend_reject_between / n, 3) if n else None),
+        "coverage_between": round(cover_between / len(between_se), 3) if between_se else None,
         "coverage_cell": round(cover_cell / len(cell_se), 3) if cell_se else None,
         "coverage_block": round(cover_block / len(block_se), 3) if block_se else None,
         "pretrend_reject": round(pretrend_reject / n, 3) if n else None,
@@ -246,6 +268,29 @@ def main() -> None:
         "pool20_noiseless_controls": run_design(0.0, sims=200, control_per=20, control_noise=False),
         "pool20_four_cohorts": run_design(
             0.0, sims=200, control_per=20, cohort_years=(2021, 2022, 2023, 2024)
+        ),
+        # The review brief's open question: would a variance estimated *between*
+        # cells remove the scaling? With a constant effect the cells barely
+        # differ, so it tracks the within-cell figure instead of correcting it.
+        # With genuinely different effects it should price the heterogeneity —
+        # which is a different job, and this pair is how the two are told apart.
+        # The review brief asked whether a variance estimated *between* cells
+        # removes the scaling. It needs at least four cells to be a variance at
+        # all (below that it is a half-difference), so these two rows use three
+        # cohorts and price both of its jobs: with a constant effect the cells
+        # barely differ, and with genuinely different effects it should price the
+        # heterogeneity. The estimand of the heterogeneous row is cohort-time
+        # weighted: cohorts contribute 3, 2 and 1 post cells at -3%, -6% and -9%,
+        # so 6 cells average to -5.0% — the `bias` field confirms it.
+        "pool20_three_cohorts": run_design(
+            0.0, sims=200, control_per=20, cohort_years=(2022, 2023, 2024)
+        ),
+        "hetero_three_cohorts": run_design(
+            -0.05,
+            sims=200,
+            control_per=20,
+            cohort_years=(2022, 2023, 2024),
+            tau_by_cohort={2022: -0.03, 2023: -0.06, 2024: -0.09},
         ),
         # Four regions is below the bootstrap's floor: the rule should refuse to
         # reach a verdict at all rather than detect something. This row prices

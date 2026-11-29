@@ -48,6 +48,9 @@ MIN_PRE_OBS = 4  # active market: >= 4 of 5 annual rent obs in 2019-2023
 # below this the bootstrap refuses rather than reporting a number that reads as
 # precision. Spain has 17 CCAA, so a national run is unaffected.
 MIN_BOOT_CLUSTERS = 10
+# Below this the between-cell variance is a difference of a few numbers, not a
+# variance; report nothing rather than a figure that looks like inference.
+MIN_BETWEEN_CELLS = 4
 
 
 def first_treated_year(trimestre: str) -> int:
@@ -287,12 +290,33 @@ def _weighted(rows: list[dict]) -> dict:
         var += w * (r["se"] or 0.0) ** 2
         var_treated += w * r.get("se2_treated", (r["se"] or 0.0) ** 2)
         var_control += w * r.get("se2_control", 0.0)
+    # Between-cell variance: each cell as its own cluster of the weighted mean,
+    # V = G/(G-1) * sum_i w_i^2 (att_i - est)^2. It prices exactly what the sum
+    # above assumes away — cells that share markets and a base period cannot
+    # average each other's error down — at the cost of counting genuine
+    # effect heterogeneity as noise. Measured on synthetic panels with a
+    # constant effect it is the calibrated one of the two
+    # (explorations/zmrt_calibration.py).
+    var_between = 0.0
+    # Four cells is the floor: with two, G/(G-1) * sum w^2 (att_i - est)^2 is
+    # just the half-difference between them, which reads as a variance and is
+    # not one. The annual outcomes here have two placebo cells, and reporting a
+    # t of -4.1 off their disagreement would be an artefact of the arithmetic.
+    if len(rows) >= MIN_BETWEEN_CELLS:
+        g = len(rows)
+        for r in rows:
+            w = r["n_treated"] / wsum
+            var_between += (w * (r["att"] - est)) ** 2
+        var_between *= g / (g - 1)
     se = math.sqrt(var) if var > 0 else None
+    se_between = math.sqrt(var_between) if var_between > 0 else None
     return {
         "att": est,
         "se": se,
         "se2_treated": var_treated,
         "se2_control": var_control,
+        "se_between_cells": se_between,
+        "t_between_cells": est / se_between if se_between else None,
         "t_stat": est / se if se and se > 0 else None,
         "cells": len(rows),
         "weight": wsum,
