@@ -286,26 +286,28 @@ project root. If the database is missing, run `make gates` first.
 
 After `make build` (marts), restart the service
 (`systemctl --user restart housing-evidence`) or run
-`cd evidence && npm run sources` to refresh the dashboard data.
+`cd evidence-dev && npm run sources` to refresh the dashboard data.
 Page edits hot-reload without a restart, but **new files under
 `evidence/static/` do not** — Evidence snapshots static assets at
 startup, so `make geo` (or any new static file) needs a service
 restart before the dev server serves it.
-`make evidence-dev` and `make evidence-build` refuse to run while port
-3000 is busy or the service is active (both regenerate the same
-`.evidence/template/` directory); stop the service first, then restart it
-after the build. Override only if you know why with `ALLOW=1`.
+`make evidence-dev` refuses while port 3000 is busy or the service is active,
+because a second dev server would collide on the port; stop the service first
+or override with `ALLOW=1`. `make evidence-build` does not need the service
+stopped — the build owns `evidence/.evidence/template/` and the served app owns
+`evidence-dev/.evidence/template/` — but it takes its own lock, so two
+concurrent builds still cannot run.
 To preview the static build: `cd evidence && npm run preview`.
 For remote access, explicitly opt in with
-`cd evidence && npm run dev -- --host 0.0.0.0` (no authentication; trusted
-networks only).
+`make evidence-dev-scaffold && cd evidence-dev && npm run dev -- --host 0.0.0.0`
+(no authentication; trusted networks only).
 
 ### Tailnet-only access
 
 Keep dev bound to localhost and forward a dedicated Tailscale TCP port:
 
 ```bash
-cd evidence && npm run dev -- --host 127.0.0.1
+make evidence-dev-scaffold && cd evidence-dev && npm run dev -- --host 127.0.0.1
 # in another terminal:
 tailscale serve --bg --tcp=3000 tcp://127.0.0.1:3000
 # open http://<tailscale-ip>:3000/ from a device in the tailnet
@@ -333,6 +335,17 @@ localhost; Tailscale forwards tailnet port 3000 to it. Useful commands:
 `journalctl --user -u housing-evidence -f`,
 `systemctl --user restart housing-evidence` (e.g. after rebuilding marts).
 Disable with `systemctl --user disable --now housing-evidence`.
+
+It serves `evidence-dev/`, not `evidence/`: Evidence hardcodes
+`.evidence/template` relative to the app directory
+(`node_modules/@evidence-dev/evidence/cli.js:33`) with no override, so a dev
+server and a build in one directory overwrite each other's template. The
+scaffold is a symlink farm over `evidence/{pages,components,sources,static}`
+at the same depth (so `sources/*/connection.yaml` still resolves
+`../../../data/...`) with its own `.evidence/`; `make evidence-dev-scaffold`
+rebuilds it and the unit runs that as `ExecStartPre`. Because the two
+directories are now separate, `make evidence-build` no longer needs the
+dashboard stopped — each side only locks against a second copy of itself.
 
 ### Resolved startup blocker
 
