@@ -75,6 +75,7 @@ Two rules keep it a service rather than an opinion column:
 | "27.716 contratos, −19,7%, el peor dato desde 2010" | idealista/news | `PARTIAL` (2/3) |
 | "108.057 contratos en 2025, −35,6% vs 2021, la cifra más baja desde 2009" | El Liberal, citing ON Economía | `SUPPORTED` (5/5) |
 | "1T2026: 28.079 contratos, +331, +1,2%" | El Liberal | `PARTIAL` (3/4) |
+| "precio −4,67% en Cataluña y −8,9% en Barcelona; temporada +52%" | EFE | `SUPPORTED` (2/2) |
 
 What that pass actually established:
 
@@ -148,6 +149,8 @@ one source — the Incasòl deposit register, which this repo pins
 | ZMRT zones −3,7% (140 municipios) | −3,655% |
 | Barcelona city −6,4% | −6,378% |
 | 27.716 contracts in 1T2025, −19,7% | 27.748, −19,56% |
+| Province of Barcelona −21,59%, 20.259 contracts | −21,58%, 20.259 |
+| Seasonal contracts 2.242 → 3.417 (+52%) | 2.242 → 3.417 (+52,4%) |
 
 So the argument is not about arithmetic, and an audit that stopped at "both
 sides are right" would be useless. Three things sit behind the numbers:
@@ -161,7 +164,18 @@ sides are right" would be useless. Three things sit behind the numbers:
    year-on-year trend. The fall is not purely an artefact — 4T2024 is 1,6%
    below 4T2023 — yet "gives back part of a rise" and "rents are falling" are
    different sentences, and a year later the same register shows −4,7% yoy.
-3. **One superlative is wrong.** "El peor dato desde verano de 2010" does not
+3. **The seasonal series is the one the register can settle outright.** The
+   agency wire's figures reproduce exactly — 2.242 seasonal contracts in 1T2024
+   and 3.417 in 1T2025, +52,4% against a stated +52% — and so does the rent pair
+   (−4,70% against −4,67% in Catalonia, −8,91% against −8,9% in Barcelona city).
+   That matters because the seasonal channel is where the causal argument lives:
+   if the cap pushed lets into temporary contracts, this column is the evidence,
+   and it is pinned.
+4. **One number cannot be checked at all, and it is the government's.** The
+   3.112 "contratos vigentes" the wire reports from the Generalitat are a stock;
+   this register counts new deposits, so it holds no equivalent. That is the
+   number the official reading rests on, and the audit can only say so.
+5. **One superlative is wrong.** "El peor dato desde verano de 2010" does not
    hold: 2024Q3 already had fewer contracts (27.098), and 2020Q2 fewer still.
    It is the worst *first quarter* in the series. The claim's own side wins the
    arithmetic and overreaches in the adjective.

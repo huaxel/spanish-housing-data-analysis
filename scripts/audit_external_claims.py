@@ -102,6 +102,14 @@ def _cat_contracts(q: str) -> str:
     return f"(select sum(contractes) from '{CAT}' where quarter_label='{q}')"
 
 
+def _cat_prov_contracts(prov: str, q: str) -> str:
+    return f"(select sum(contractes) from '{CAT}' where provincia='{prov}' and quarter_label='{q}')"
+
+
+def _cat_seasonal(q: str) -> str:
+    return f"(select sum(temporada_contractes) from '{CAT}' where quarter_label='{q}')"
+
+
 def _cat_year(year: int, column: str = "contractes") -> str:
     return f"(select sum({column}) from '{CAT}' where anyo={year})"
 
@@ -856,6 +864,89 @@ RECORDS: tuple[Record, ...] = (
             "desde 2024Q2. La noticia describe un repunte como si fuera una caída.",
             "El contraste cuenta los trimestres desde 2024Q2 por encima de 1T2026: cero, "
             "que es la forma numérica de decir «el mejor desde 2024Q2».",
+        ),
+    ),
+    Record(
+        id="efe-precios-contratos-1t2025",
+        source="EFE, 2025-06-17 (citing Incasòl deposits and the Generalitat)",
+        url=(
+            "https://efe.com/cataluna/2025-06-17/"
+            "precio-alquiler-cae-cataluna-se-disparan-contratos-temporada/"
+        ),
+        quote=(
+            "Barcelona (EFE).- El precio medio del alquiler en Cataluña cayó un 4,67 % con "
+            "respecto a un año antes en los contratos firmados de enero a marzo de 2025, y "
+            "en Barcelona ciudad retrocedió un 8,9 %"
+        ),
+        proposition=(
+            "1T2024→1T2025: la renta media de los contratos nuevos cae un 4,67% en Cataluña "
+            "y un 8,9% en la ciudad de Barcelona, según las fianzas del Incasòl."
+        ),
+        checks=(
+            Check(
+                "renta Cataluña 1T2024→1T2025 %", _cat_rent("1=1", "2024Q1", "2025Q1"), -4.67, 0.15
+            ),
+            Check(
+                "renta Barcelona ciudad 1T2024→1T2025 %",
+                _cat_rent("codi = '08019'", "2024Q1", "2025Q1"),
+                -8.9,
+                0.15,
+            ),
+        ),
+        contrast_checks=(
+            # The same paragraph's contract counts, which is where this agency
+            # wire and the regional series part company by tens, not hundreds:
+            # both sides of the debate quote the same deposits.
+            Check("contratos Cataluña 1T2024", _cat_contracts("2024Q1"), 34503, 60),
+            Check("contratos Cataluña 1T2025", _cat_contracts("2025Q1"), 27716, 60),
+            Check(
+                "contratos Cataluña 1T2024→1T2025 %",
+                _cat_contracts_change("2024Q1", "2025Q1"),
+                -19.67,
+                0.2,
+            ),
+            Check(
+                "contratos provincia de Barcelona 1T2025",
+                _cat_prov_contracts("Barcelona", "2025Q1"),
+                20259,
+                60,
+            ),
+            Check(
+                "contratos provincia de Barcelona 1T2024→1T2025 %",
+                (
+                    f"select 100.0 * {_cat_prov_contracts('Barcelona', '2025Q1')}"
+                    f" / {_cat_prov_contracts('Barcelona', '2024Q1')} - 100.0"
+                ),
+                -21.59,
+                0.2,
+            ),
+            # The seasonal series has its own column here, which is why this
+            # claim is auditable at all rather than merely quotable.
+            Check("temporada 1T2024", _cat_seasonal("2024Q1"), 2242, 60),
+            Check("temporada 1T2025", _cat_seasonal("2025Q1"), 3417, 60),
+            Check(
+                "temporada 1T2024→1T2025 %",
+                (f"select 100.0 * {_cat_seasonal('2025Q1')} / {_cat_seasonal('2024Q1')} - 100.0"),
+                52.0,
+                0.5,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Las dos rentas reproducen: −4,70% frente a −4,67% en Cataluña y −8,91% frente a "
+            "−8,9% en Barcelona ciudad. La diferencia de 0,03 pp es redondeo de la nota, no "
+            "una discrepancia de serie.",
+            "Los recuentos también, con las ocho y las treinta y dos unidades de diferencia "
+            "que ya aparecen en las otras notas de esta serie: 34.495 frente a 34.503, "
+            "27.748 frente a 27.716, y −21,58% frente a −21,59% en la provincia de Barcelona. "
+            "La supresión de municipios pequeños explica el desfase y no la lectura.",
+            "El dato de temporada es el que esta serie no podía contrastar en las notas "
+            "anteriores y aquí sí: 2.242 y 3.417 son exactos, y +52,4% frente al +52% "
+            "declarado.",
+            "Los 3.112 contratos «vigentes» que la nota atribuye a la Generalitat no son "
+            "comprobables con este registro: los depósitos son flujos de contratos nuevos, no "
+            "un parque en vigor. Es la única cifra de la pieza que este repo no puede decidir, "
+            "y es justo la que sostiene la lectura oficial.",
         ),
     ),
     Record(
