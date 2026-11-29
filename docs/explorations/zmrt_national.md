@@ -178,20 +178,27 @@ terrain design earned, and a target for the national run's extra power.
 
 Audit status, in two halves that are easy to confuse. The *artifact* is gated:
 `zmrt_national` and `zmrt_calibration` both sit in `scripts/audit_claims.py`'s
-freshness list (48/48), and six register figures are pinned as claims (the
-group-time ATT, the TWFE, the market count and the balanced variants). The
-calibration numbers are pinned by `tests/test_zmrt_calibration.py` instead — a
-test that fails when the artifact moves, which protects the same thing from the
-other side. The *document* is not gated: `docs/explorations/zmrt_national.md`
-is excluded from `make audit-docs` for the reasons in
-`scripts/audit_doc_numbers.py`, so a wrong figure in this prose passes every
-gate until a reviewer reads it. The size of the job is measured rather than
-guessed: the gate's own number extractor returns **447 numeric tokens** for this
-file, and putting it under `COVERED_DOCS` means pinning or allowlisting them one
-at a time. An earlier version of this paragraph claimed 122 tokens with 39
-unmatched — a number borrowed from a review rather than computed, which is
-exactly the failure the gate exists to catch. Until that work is done, treat
-prose here as reviewer-checked, not gate-checked.
+freshness list (48/48), the register figures are pinned as claims (1283/1283 hold
+across the ledger), and the calibration numbers are pinned by
+`tests/test_zmrt_calibration.py` — a test that fails when the artifact moves,
+which protects the same thing from the other side. Four of the register readings
+are also on the *public* claim ledger, as reconciliation bridges on
+`C6_catalonia_rent_cap`.
+
+The *document* is only partly gated. It is still outside `make audit-docs`:
+measured with that gate's own extractor, this note carries **820 numeric tokens
+(376 distinct) and 742 of them match no claim in its own group**, so covering it
+means pinning or allowlisting them one at a time — and an allowlist spanning a
+whole document checks nothing. What exists instead is a deliberately narrower
+contract, `tests/test_zmrt_national_doc.py`: **35 figures the arguments here turn
+on** are resolved from the artifacts and required to appear in the prose, so an
+artifact that moves, or a sentence edited to a different number, fails a gate
+rather than waiting for a reviewer to notice — 35 of the 376 distinct values this
+file contains, chosen because they are the ones an argument depends on.
+Everything else remains reviewer-checked, and every limit above
+is a measured number rather than a plausible one — an earlier version of this
+paragraph claimed 122 tokens with 39 unmatched, borrowed from a review instead of
+computed, which is exactly the failure the gate exists to catch.
 
 Read (revised same session, after adding pre-period placebo cells): the
 within-CCAA specification is the defensible one, and the pre-trend test says
