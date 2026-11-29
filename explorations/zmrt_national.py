@@ -1526,6 +1526,99 @@ def register_sensitivity(pack: dict) -> dict:
     }
 
 
+def estimate_persistence() -> dict:
+    """How persistent is a register market's rent, really?
+
+    The calibration has to make the transitory component of its synthetic rents
+    persistent, because the register's are, and until now that parameter was a
+    guess (AR(1) at 0.8). This estimates it from the data the register check
+    already uses: log rents, two-way within transformed (market and quarter), so
+    what is left is the transitory component the covariance argument is about.
+
+    The window stops at the last pre-treatment quarter. Including treated quarters
+    would fold the cap into the residual and report the persistence of a series
+    the estimator is trying to explain, which is the wrong object.
+
+    Two-way demeaning is by alternating market and quarter means rather than a
+    dummy-variable regression: the panel is unbalanced, and three passes are
+    enough for the residual to be orthogonal to both (the transformation is a
+    projection).
+    """
+    path = PROCESSED / "catalonia_rent_control.parquet"
+    if not path.exists():
+        return {"error": "register not built"}
+    rows = pq.read_table(path).to_pylist()
+    qidx: dict[str, int] = {}
+    for r in rows:
+        qidx.setdefault(r["quarter_label"], int(r["quarter_idx"]))
+    pre = {qidx[f"{y}Q{q}"] for y in range(2019, 2024) for q in (1, 2, 3, 4) if f"{y}Q{q}" in qidx}
+    base = qidx.get("2024Q1")
+    if base is not None:
+        pre.add(base)
+
+    y: dict[tuple[str, int], float] = {}
+    for r in rows:
+        v = r["lloguer_eur"]
+        qi = int(r["quarter_idx"])
+        if v is None or v <= 0 or qi not in pre:
+            continue
+        y[(r["codi"], qi)] = math.log(v)
+    if not y:
+        return {"error": "no pre-treatment observations"}
+
+    markets = sorted({c for c, _ in y})
+    quarters = sorted({t for _, t in y})
+    resid = dict(y)
+    for _ in range(3):
+        by_market: dict[str, list[float]] = defaultdict(list)
+        for (c, _t), v in resid.items():
+            by_market[c].append(v)
+        mean_m = {c: sum(v) / len(v) for c, v in by_market.items()}
+        resid = {(c, t): v - mean_m[c] for (c, t), v in resid.items()}
+        by_quarter: dict[int, list[float]] = defaultdict(list)
+        for (_c, t), v in resid.items():
+            by_quarter[t].append(v)
+        mean_q = {t: sum(v) / len(v) for t, v in by_quarter.items()}
+        resid = {(c, t): v - mean_q[t] for (c, t), v in resid.items()}
+
+    # Lag-one autocorrelation over consecutive quarters a market actually reports.
+    num = den = 0.0
+    pairs = 0
+    per_market: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    for (c, t), v in resid.items():
+        nxt = resid.get((c, t + 1))
+        if nxt is None:
+            continue
+        per_market[c].append((v, nxt))
+        num += v * nxt
+        den += v * v
+        pairs += 1
+    if not den:
+        return {"error": "no consecutive pairs"}
+    rho = num / den
+    # Market-clustered SE on the slope of eps_t on eps_{t-1} through the origin.
+    scores: dict[str, float] = {}
+    for c, obs in per_market.items():
+        scores[c] = sum(x * (u - rho * x) for x, u in obs)
+    groups = len(scores)
+    var = 0.0
+    if groups > 1 and den:
+        var = (groups / (groups - 1)) * sum(v * v for v in scores.values()) / (den * den)
+    return {
+        "rho_quarterly": round(rho, 3),
+        "se": round(math.sqrt(var), 3) if var > 0 else None,
+        "pairs": pairs,
+        "markets": len(markets),
+        "quarters": len(quarters),
+        "window": "2019Q1-2024Q1, log rent, market and quarter effects removed",
+        "note": (
+            "the calibration's synthetic markets use this AR(1) coefficient; at "
+            "0.8 the rho = 1/2 derivation covers 88.5% instead of 94.0% at the "
+            "register's shape, so the value matters"
+        ),
+    }
+
+
 def run_register_outcome() -> dict:
     """Same group-time ATT on the Incasòl deposit register, at quarter grain.
 
@@ -1628,6 +1721,9 @@ def run() -> dict:
     return {
         **outcomes,
         "register_quarterly": run_register_outcome(),
+        # The calibration has to assume how persistent a market's rent is. This is
+        # the estimate rather than the assumption.
+        "persistence": estimate_persistence(),
         "n_treated_register": len(treated),
         "verdict": verdict(outcomes),
     }

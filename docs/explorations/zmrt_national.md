@@ -707,11 +707,22 @@ seven quarters weight that shared base heavily, which is why the register's shap
 is where it bites — the annual designs are nearly unmoved by the same parameter,
 because one-year cells and fewer of them leave the differencing in charge.
 
-So the two legs are not equally robust. On the shape this sample has, and with
-the serial correlation its rents actually have, **the market bootstrap is the
-survivor**: 98.5% coverage, 1.07 pp, t −6.6. The closed form stays as the
-iid-case derivation and as the check that the two agree when the assumption
-holds; it is not quoted as an equal partner on real rents.
+Persistence was the assumption, and it is now estimated rather than assumed. On
+this register — log rents, market and quarter effects removed, 2019Q1–2024Q1,
+6 056 consecutive-quarter pairs across 484 markets — the transitory component has
+a lag-one autocorrelation of **−0.006** (market-clustered SE 0.02). Two-way
+demeaning biases that downwards by roughly 1/T, about 0.05 with twenty-one
+quarters, so the honest reading is "indistinguishable from zero", not "negative".
+
+That inverts the previous paragraph's conclusion, which is worth recording. The
+ranking above holds *conditional on persistence*: at AR(1) 0.8 the bootstrap
+survives (98.5%) and the closed form does not (88.5%). But the register's rents
+are not persistent once the market and quarter effects are out, so the regime
+this sample is actually in is the iid one, where **both legs hold** — 94.0% and
+95.5% — and the closed form is a legitimate equal partner. What the 0.8 row buys
+is the knowledge of which one to trust if that ever changes, and a reason to
+quote the bootstrap first: 1.07 pp, t −6.6, and it is the leg that stays
+calibrated when the assumption fails.
 
 **Persistence, and what it does to the derivation.** Every covariance argument in
 this section is an argument about the transitory component, and until now that
@@ -730,12 +741,19 @@ no-op — differencing removes most of what it adds — and the calibrated ρ cr
 from about 0.65 to 0.75. On the register's sixteen quarterly cells it is not a
 no-op: ρ = ½ falls to 88.5% coverage and 18.8% short of the true SD, while the
 market bootstrap climbs to 98.5%. The prediction was directional and it holds;
-what it costs depends on how long the cells are, which is exactly the sort of
-thing the register's shape is for.
+what it costs depends on how long the cells are, which is exactly what the
+register's shape is for.
 
-The consequence is a ranking rather than a tie: where rents are persistent the
-resampling estimator is the robust one and the closed form is the derivation that
-holds in the idealised case. That is now how the register section reads.
+And 0.8 turns out to be a stress case, not the register's parameter. Estimated
+from the register (`persistence` in `zmrt_national`): log rents with market and
+quarter effects removed have a lag-one autocorrelation of **−0.006** (SE 0.02, 6 056
+pairs, 484 markets), so the transitory component the covariance argument is about
+is white noise once the two effects are out — a fixed-effects panel is persistent
+in its levels and not in its residual. The realistic regime is therefore the iid
+row, where both statistics are calibrated, and the AR(1) 0.8 row is what the
+ranking would be if that changed. Reported this way the table does two jobs: it
+certifies the number for this sample, and it names which estimator to trust
+outside it.
 
 **The cluster route, priced and rejected.** The review's remaining suggestion was
 a wild cluster bootstrap-t, so that a national run with six designating CCAAs
@@ -896,13 +914,12 @@ produce no verdict at all rather than a weak one.
 What this does **not** cover, and the national run must: absent or late
 never-treated controls, markets entering and leaving the panel, anticipation, and
 the outcome measurement itself. Three gaps are worth naming because they are
-invisible in the tables. **Serial correlation is one parameter, not a
-measurement**: the generator can now make its markets persistent, and the
-register's shape is measured at AR(1) 0.8, but nobody has estimated that
-parameter from the register itself. The *ranking* it produces is measured — the
-bootstrap survives persistence and the closed form does not — while the number it
-lands on is assumed, so the level of the variance is still not comparable across
-the two. **The
+invisible in the tables. **The persistence estimate is one number from one
+window**: −0.006 over 2019Q1–2024Q1 after two-way demeaning, which is also the
+window the cap does not touch. A treated window, or a longer one, could differ;
+the generator's AR(1) is also a one-parameter stand-in for whatever the true
+autocovariance looks like. What is measured is the residual's persistence, not
+the levels'. **The
 annual designs still use CCAA blocks**, so their bootstrap figures speak to a
 different instrument than the register's; that one is no longer inherited, it is
 measured twice. And **the calibration runs at `min_controls=5`, below the `10`

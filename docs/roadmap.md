@@ -263,10 +263,14 @@ calibrated ρ moves from about 0,65 to 0,75 and ρ = ½ still covers 95%). On th
 register's sixteen quarterly cells it is not: ρ = ½ — the derivation this all
 rested on — falls to **88,5% coverage** and 18,8% short of the true SD, while the
 market bootstrap climbs to **98,5%**. The derivation's own prediction, since a
-persistent base period is a larger share of a two-period difference. So the two
-legs that agreed under iid noise are not equally robust, and on real rents the
-**resampling estimator is the survivor**: 1,07 pp, t −6,6, while the closed form
-is reported as the iid-case derivation rather than an equal partner.
+persistent base period is a larger share of a two-period difference. Then the parameter itself got
+estimated instead of assumed: on the register — log rents, market and quarter
+effects removed, 2019Q1–2024Q1, 6 056 pairs, 484 markets — the transitory
+component has a lag-one autocorrelation of **−0,006** (SE 0,02), i.e. white noise
+once the two effects are out. So the register sits in the *iid* regime, where
+**both** legs hold (94,0% and 95,5%), and the 0,8 row is a stress case that
+identifies which to trust if that ever changes: the market bootstrap (1,07 pp,
+t −6,6) stays calibrated where the closed form does not.
 
 **And the cluster route, priced and rejected.** The obvious fix for a national run
 with a handful of designating CCAA — a wild cluster bootstrap-t at the CCAA level

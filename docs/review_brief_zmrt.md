@@ -42,10 +42,12 @@ they borrow the national pool (wild coverage 77,5%, size 21,2%). The estimator's
 variation is within-cell, so the cell is the unit. The generator's markets can
 now be persistent too, and at the register's shape that matters: with an AR(1)
 component at 0,8 the ρ = ½ derivation falls to 88,5% coverage while the market
-bootstrap rises to 98,5%, so on real rents the resampling estimator is the one to
-quote. What is still open: estimating that persistence from the register instead
-of assuming it, within-comarca fixed effects, and the matching caliper applied
-market by market. Full disposition table in the same section of the
+bootstrap rises to 98,5%, Estimating the parameter from the register then took
+the sting out of it — the residual after market and quarter effects has a lag-one
+autocorrelation of −0,006 (SE 0,02), so the sample is in the iid regime where both
+legs hold and 0,8 is the stress case that identifies the robust one. What is still
+open: within-comarca fixed effects, and the matching caliper applied market by
+market. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than

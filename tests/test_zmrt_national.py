@@ -916,3 +916,32 @@ def test_matching_placebo_detects_a_diverging_control_group():
     )
     assert res["placebo"] is not None
     assert res["placebo"]["att"] > 0, "treated were rising faster: the placebo must say so"
+
+
+def test_register_persistence_is_estimated_not_assumed():
+    """The last assumed parameter in the variance chain, measured from the data.
+
+    The calibration needs to know how persistent a market's rent is. The estimate
+    takes log rents, removes market and quarter effects by alternating demeaning,
+    and looks at consecutive-quarter pairs in the window the cap does not touch
+    (2019Q1-2024Q1). The residual autocorrelation is -0.006 with a clustered SE of
+    0.02 over 6 056 pairs and 484 markets: white noise, so the register sits in the
+    iid regime where both the derived SE and the market bootstrap are calibrated.
+
+    Two-way demeaning biases lag-one autocorrelation downwards by roughly 1/T, so
+    the estimate should be read as "indistinguishable from zero" rather than
+    negative. The pin below is on the measurement, not on an interpretation.
+    """
+    artifact = ROOT / "artifacts" / "zmrt_national.json"
+    data = json.loads(artifact.read_text())
+    block = data["persistence"]
+    assert block["rho_quarterly"] == -0.006
+    assert block["se"] == 0.02
+    assert block["pairs"] == 6056
+    assert block["markets"] == 484
+    assert block["quarters"] == 21
+    # Near zero is the point: a fixed-effects panel is persistent in levels and
+    # not in its residual, and only the residual is what the covariance argument
+    # is about.
+    assert abs(block["rho_quarterly"]) < 0.05
+    assert abs(block["rho_quarterly"]) <= 2 * block["se"]
