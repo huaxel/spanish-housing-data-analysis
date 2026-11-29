@@ -640,9 +640,20 @@ reported weight the amendment requires, and the rule lands `DIRECTIONAL_ONLY`
 time at the advertised MDE — that measurement is untouched and is what
 `detection_rate` reports — but a statistic is not a verdict. Reading A1 honestly
 therefore means accepting that **this design, at any shape the calibration
-covers, can currently produce no priced verdict at all**; the alternative, pricing
-with an SE that survives the floor, is a second amendment and has to be calibrated
-against the national shape before it is adopted. (1.38× the MDE is detected 94.7% of the time by the test
+covers, can currently produce no priced verdict at all**. That is accepted rather
+than pending: a design whose cohorts are its clusters cannot price its own
+variance, and the rule reports that instead of borrowing an SE from a different
+estimand. What was declined is recorded next to what was adopted — pricing the
+verdict with the market bootstrap, which the register's own battery calibrates at
+95.5% coverage — so the choice can be re-argued from evidence rather than
+rediscovered.
+
+The national run therefore still has an output, and it is worth saying what it
+is: the point estimate, its t, the event study, the whole sensitivity battery,
+and a verdict reading `DIRECTIONAL_ONLY` with the coverage that produced it. The
+label is the least informative object in that package, which is what a
+pre-registered rule is for once it has learned it cannot price the number it
+would have to act on. (1.38× the MDE is detected 94.7% of the time by the test
 and 85.0% by the rule; 3.2× it, 100% and 90.0%.)
 
 **The pre-trend gate fires twice as often as its nominal rate, and repricing it

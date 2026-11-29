@@ -2200,6 +2200,13 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
     direction as the two branches above — an SE for an estimand that moves is not
     a price — and it was written down with the measurement that motivated it
     while the measurement was all there was.
+
+    The consequence is accepted rather than pending: at the twelve-cluster shape
+    of every calibrated design the block SE is refused, so `ESTIMATE_DETECTED`
+    and `ESTIMATE_NULL` are reachable in principle and reached in none of them.
+    A design whose cohorts are its clusters cannot price its own variance, and
+    that is the answer this rule now gives instead of borrowing an SE from a
+    different estimand (`docs/explorations/zmrt_national.md`, amendment A1).
     """
     block = outcomes.get(headline, {})
     if not block or "error" in block:

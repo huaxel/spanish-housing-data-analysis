@@ -70,10 +70,13 @@ lands `DIRECTIONAL_ONLY` whatever the point estimate says, so if it is wrong it 
 wrong in a way that visibly suppresses a result. Re-running the calibration says
 how total that is: `ESTIMATE_DETECTED` is now reached in **none** of the eighteen
 calibrated designs, against 70,7% at the advertised MDE before the amendment. The
-rule has one priced branch and it is closed at every shape measured here. Either
-that is the honest verdict for a design whose cohorts are its clusters, or the
-rule needs an SE that survives the floor — and that second amendment has to be
-calibrated against the national shape before anyone adopts it. The matching caliper
+rule has one priced branch and it is closed at every shape measured here. **That
+is the accepted position, not a pending question** (decision recorded 2026-11): a
+design whose cohorts are its clusters cannot price its own variance, and the rule
+says so rather than borrowing an SE from a different estimand. The rejected
+alternative is on the record too — pricing the verdict with the market bootstrap,
+calibrated at 95,5% coverage at the register's shape — so a future reviewer can
+see what was declined and why, not just that something was. The matching caliper
 applied market by market is in too: controls drawn only from the treated market's
 own bin of two-year pre-growth give −6,68 / −7,04 / −6,34% across bands against
 the cohort-median −5,81 / −6,57 / −6,66%, placebos passing, at the cost of

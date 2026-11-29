@@ -156,8 +156,9 @@ cohorts): bias −0,03 pp, a nominal 95% interval covers 91% of the time, and th
 exactly that size is detected 78,7% of the time. It is not honest for the rule,
 which reached `ESTIMATE_DETECTED` 70,7% of the time there before amendment A1
 (and reaches it never since — every calibrated shape is twelve clusters with one
-cohort per cluster, so the block SE is now refused outright; pricing with an SE
-that survives the floor is the next pre-registration decision, not yet taken),
+cohort per cluster, so the block SE is now refused outright, and that is the
+accepted position: a design whose cohorts are its clusters cannot price its own
+variance, and the market-bootstrap alternative stays on the record as declined),
 because it also has to
 pass the gate. The one number that is not nominal is the pre-trend gate: it fires
 on 10% of genuinely flat panels, twice its 5% rate — and on 15,7% at the
