@@ -179,41 +179,63 @@ one place where the policy's own register exists beside it, so
 `run_register_outcome()` runs the **same** group-time ATT on the quarterly
 Incasòl deposit register (`catalonia_rent_control.parquet`): wave 1 treated
 from 2024Q2 (in force 16 March 2024), wave 2 from 2024Q4, controls are
-not-yet-treated Catalan municipios, base quarter 2024Q1, 2019Q1–2026Q2.
+not-yet-treated Catalan municipios, base quarter 2024Q1, 2019Q1–2026Q2. The
+outcome is log monthly rent, so every figure below is log points converted to
+percent (`att_pct` in the artifact; reading the raw ATT as a percentage
+overstates it by ~0.25 pp at this magnitude).
 
-| Outcome and estimator | ATT | t | treated |
+| Sample and estimator | ATT | t | markets |
 | --- | --- | --- | --- |
 | SERPAVI annual, group-time ATT (the smoke test) | −1.16% | placebo t −1.37 | 271 |
-| Register quarterly, group-time ATT | −7.08% | −12.9 (cell SE) | 254 |
-| Register quarterly, TWFE on the same sample | −5.79% | −8.3 | 254 |
+| Register, all active markets, group-time ATT | −6.83% | −12.9 | 310 |
+| Register, all active markets, TWFE | −5.79% | −8.3 | 310 |
+| Register, balanced over 2023Q1–2026Q2, group-time ATT | −7.56% | −13.4 | 238 |
+| Register, balanced, TWFE | −6.03% | −7.2 | 238 |
 
-Two readings, and both are needed.
+Three readings, all needed.
 
-**An implementation check.** On one sample, this harness's group-time ATT
-(−7.1%) and its plain TWFE (−5.8%) sit in the same family as the repo's
-independently written Catalan designs on the same register (Design A −3.79%,
-Design D −5.30%). They do not agree exactly, and should not: one is a
-cohort-time weighted ATT, the other a single TWFE coefficient that admits
-already-treated comparisons. Agreement in sign and order of magnitude is the
-point — a new estimator that produced a different world would be a bug, not a
-discovery.
+**An implementation check.** On one sample this harness's ATT (−6.8%) and its
+TWFE (−5.8%) sit in the same family as the repo's independently written
+Catalan designs on the same register (Design A −3.79%, Design D −5.30%). They
+do not agree exactly and should not: one is a cohort-time weighted ATT, the
+other a single coefficient that admits already-treated comparisons. Agreement
+in sign and order of magnitude is the point — a new estimator that produced a
+different world would be a bug, not a discovery.
+
+**A composition check, which the estimate survives.** Control cells thin from
+159 markets to about 46 as wave 2 becomes treated, so an unbalanced panel
+could manufacture the trend. Restricting to the 238 markets that report in
+every quarter of the event window makes the estimate *larger*, not smaller
+(−7.56% against −6.83%), and leaves the TWFE essentially unchanged. The
+effect is not a composition artifact.
 
 **An outcome check, which bounds how the national number may be read.** The
-same policy in the same region measures −7.1% on filed contract rents and
+same policy in the same region measures −7.6% on filed contract rents and
 −1.2% on annual SERPAVI reference rents. That gap is not statistical noise; it
-is the measurement. SERPAVI dilutes twice over: annually (a designation in
-March leaves a calendar-year average carrying pre-treatment months) and by
-construction (a mean reference rent per m² is a smoother object than the mean
-of newly filed contracts). So the national SERPAVI estimate is a **lower
-bound** on what the policy did to filed rents, and `DIRECTIONAL_ONLY` in the
-smoke test is a statement about clusters, not about whether anything happened.
+is the measurement. SERPAVI dilutes twice over: annually (a March designation
+leaves a calendar-year average carrying pre-treatment months) and by
+construction (a mean reference rent per m² is smoother than the mean of newly
+filed contracts). The national SERPAVI estimate is therefore a **lower bound**
+on what the policy did to filed rents, and `DIRECTIONAL_ONLY` in the smoke test
+is a statement about clusters, not about whether anything happened.
 
-Two disclosures. The register's horizon profile grows (−4.7% at k = 0, −9.0%
-at k = 4, −12.8% at k = 7), consistent with the repo's Catalan event study, so
-the effect is not a one-quarter blip. And the wave-2 placebo is not flat at
-k = −4 (−5.3%, t −2.1), which the cohort's other placebo cells do not share;
-that is a warning about the 131-municipio October wave specifically, not about
-the 140-municipio March one.
+Two disclosures, and the second is where the composition check earns its
+place.
+
+The horizon profile grows in the unbalanced panel (−4.6% at k = 0 to −12.0% at
+k = 7), consistent with the repo's Catalan event study, so the effect is not a
+one-quarter blip.
+
+The pre-period placebos are the sharper issue. In the unbalanced panel, wave 2
+shows a *negative* pre-trend at k = −4 (−5.2%, t −2.1, on 41 control markets) —
+exactly the shape that would manufacture a negative post estimate. Balanced,
+that cell falls to −1.8% (t −0.9) and the rest of wave 2 sits between −2.8% and
++1.8%. What remains significant is the opposite sign: wave 1 four quarters
+before treatment is +4.7% (t +3.1), i.e. treated markets were rising *faster*
+than controls before the cap. A pre-trend that runs against the result makes
+the −7.6% conservative; a pre-trend that runs with it would be fatal, and that
+is the one the unbalanced panel carried. Reading the pre-trends as "flat" would
+have missed both facts.
 
 ## Pre-registered verdict (fixed before the national run)
 

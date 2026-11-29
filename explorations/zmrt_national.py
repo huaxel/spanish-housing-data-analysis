@@ -731,42 +731,72 @@ def run_register_outcome() -> dict:
             treated[code] = q2_2024
         elif wave == 2:
             treated[code] = q4_2024
-    obs = [(c, qi, v) for (c, qi), v in sorted(panel.items()) if c in active and qi >= pre_q[0]]
-    att = att_gt(
-        obs,
-        treated,
-        min_treated=5,
-        min_controls=10,
-        prefer_same_ccaa=True,
-        pre_periods=4,
-    )
+    # Cell composition changes: as wave 2 becomes treated the control pool
+    # falls from ~160 to ~46 markets, so a balanced panel over the event window
+    # is the honest check that the estimate is not a composition effect.
+    window = [f"{y}Q{q}" for y in range(2023, 2027) for q in (1, 2, 3, 4) if f"{y}Q{q}" in qidx]
+    window_q = {qidx[lab] for lab in window}
+    seen: dict[str, int] = defaultdict(int)
+    for code, qi in panel:
+        if qi in window_q:
+            seen[code] += 1
+    balanced = {c for c, n in seen.items() if n == len(window_q) and c in active}
 
-    # The repo's Catalan designs report TWFE, so compute the same sample's
-    # TWFE coefficient with municipality and quarter FE for comparison.
-    units = [c for c, _, _ in obs]
-    times = [f"{qi}" for _, qi, _ in obs]
-    y_raw = [v for _, _, v in obs]
-    d_raw = [1.0 if (c in treated and qi >= treated[c]) else 0.0 for c, qi, _ in obs]
-    y_dm = two_way_demean(y_raw, units, times)
-    d_dm = two_way_demean(d_raw, units, times)
-    fit = ols.ols_cluster([[v] for v in d_dm], y_dm, units)
-    beta, se = fit["beta"][0], fit["se"][0]
+    def _estimate(units_keep: set[str]) -> dict:
+        obs = [
+            (c, qi, v) for (c, qi), v in sorted(panel.items()) if c in units_keep and qi >= pre_q[0]
+        ]
+        att = att_gt(
+            obs,
+            treated,
+            min_treated=5,
+            min_controls=10,
+            prefer_same_ccaa=True,
+            pre_periods=4,
+        )
+        # The repo's Catalan designs report TWFE, so compute the same sample's
+        # TWFE coefficient with municipality and quarter FE for comparison.
+        units = [c for c, _, _ in obs]
+        times = [f"{qi}" for _, qi, _ in obs]
+        y_raw = [v for _, _, v in obs]
+        d_raw = [1.0 if (c in treated and qi >= treated[c]) else 0.0 for c, qi, _ in obs]
+        y_dm = two_way_demean(y_raw, units, times)
+        d_dm = two_way_demean(d_raw, units, times)
+        fit = ols.ols_cluster([[v] for v in d_dm], y_dm, units)
+        beta, se = fit["beta"][0], fit["se"][0]
+        overall = att.get("overall")
+        return {
+            "n_units": len(units_keep),
+            "n_treated": sum(1 for c in units_keep if c in treated),
+            "att_overall": overall,
+            # The outcome is log rent, so the ATT is log points: report the
+            # percentage explicitly rather than leave it to be misread.
+            "att_pct": (round(100 * (math.exp(overall["att"]) - 1), 2) if overall else None),
+            "placebos": att.get("placebos"),
+            "cells": [
+                {**c, "pct": round(100 * (math.exp(c["att"]) - 1), 2)}
+                for c in att.get("cells") or []
+            ],
+            "twfe": {
+                "beta": round(beta, 6),
+                "pct": round(100 * (math.exp(beta) - 1), 2),
+                "se": round(se, 6),
+                "t": round(beta / se, 2) if se > 1e-12 else None,
+            },
+        }
+
+    full = _estimate(active)
     return {
         "label": "Incasòl register (quarterly)",
         "n_active": len(active),
         "n_treated_active": len(treated),
-        "att_overall": att.get("overall"),
-        "placebos": att.get("placebos"),
-        "cells": att.get("cells"),
-        "twfe": {
-            "beta": round(beta, 6),
-            "pct": round(100 * (math.exp(beta) - 1), 2),
-            "se": round(se, 6),
-            "t": round(beta / se, 2) if se > 1e-12 else None,
-        },
+        **full,
+        "balanced": {**_estimate(balanced), "window": [window[0], window[-1]]},
         "note": (
             "Group-time ATT and TWFE on the same quarterly register sample; "
-            "the modular repo design (catalonia_rent_control.py) reports TWFE."
+            "the modular repo design (catalonia_rent_control.py) reports TWFE. "
+            "`balanced` restricts to markets reporting in every quarter of the "
+            "event window, where the control pool does not thin out."
         ),
     }
 

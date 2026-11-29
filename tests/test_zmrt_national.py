@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import json
 import sys
 from pathlib import Path
@@ -345,6 +347,47 @@ def test_verdict_rule_branches_are_mechanical():
     # No block bootstrap: fall back to the cell t statistic.
     v = did.verdict({"serpavi": _verdict_block(pre_t=1.0, treated_ccaas=3, t_stat=2.5)})
     assert v["verdict"] == "ESTIMATE_DETECTED"
+
+
+REGISTER = (
+    Path(__file__).resolve().parents[1] / "data" / "processed" / "catalonia_rent_control.parquet"
+)
+
+
+@pytest.mark.skipif(not REGISTER.exists(), reason="register not built (make fetch)")
+def test_register_variant_reports_percent_not_log_points():
+    # The ATT is in log points; publishing it as a percentage overstates it.
+    # Every consumer reads att_pct / cells[].pct, and this pins the conversion.
+    out = did.run_register_outcome()
+    overall = out["att_overall"]
+    assert out["att_pct"] == pytest.approx(round(100 * (math.exp(overall["att"]) - 1), 2))
+    for cell in out["cells"]:
+        assert cell["pct"] == pytest.approx(round(100 * (math.exp(cell["att"]) - 1), 2))
+
+
+@pytest.mark.skipif(not REGISTER.exists(), reason="register not built (make fetch)")
+def test_register_estimate_survives_the_balanced_panel():
+    # Thinning controls could manufacture the trend; the balanced panel must
+    # not shrink the effect, and both samples must stay negative.
+    out = did.run_register_outcome()
+    assert out["att_pct"] < 0
+    bal = out["balanced"]
+    assert bal["n_units"] < out["n_units"]
+    assert bal["n_treated"] <= bal["n_units"]
+    assert bal["att_pct"] < 0
+    assert abs(bal["att_pct"]) >= abs(out["att_pct"]) - 1.0
+    # Any balanced pre-period cell that clears 2 sigma must point *up*: a
+    # significant negative pre-trend would manufacture the negative estimate,
+    # while a positive one can only make it conservative.
+    for placebo in bal["placebos"]:
+        if abs(placebo["att"] / placebo["se"]) >= 1.96:
+            assert placebo["att"] > 0
+    # The unbalanced panel's significant negative cell is the composition
+    # artefact the balanced panel must remove.
+    wave2_pre = [p for p in out["placebos"] if p["k"] == -4 and p["n_controls"] < 60]
+    assert wave2_pre and wave2_pre[0]["att"] / wave2_pre[0]["se"] < -1.96
+    bal_pre = [p for p in bal["placebos"] if p["k"] == -4 and p["n_controls"] < 60]
+    assert bal_pre and abs(bal_pre[0]["att"] / bal_pre[0]["se"]) < 1.96
 
 
 def test_register_variant_stays_outside_the_preregistered_verdict():
