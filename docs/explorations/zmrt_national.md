@@ -190,13 +190,15 @@ measured with that gate's own extractor, this note carries **820 numeric tokens
 (376 distinct) and 742 of them match no claim in its own group**, so covering it
 means pinning or allowlisting them one at a time — and an allowlist spanning a
 whole document checks nothing. What exists instead is a deliberately narrower
-contract, `tests/test_zmrt_national_doc.py`: **49 figures the arguments here turn
-on** are resolved from the artifacts and required to appear in the prose, so an
-artifact that moves, or a sentence edited to a different number, fails a gate
-rather than waiting for a reviewer to notice — 49 of the 376 distinct values this
-file contains, chosen because they are the ones an argument depends on. The count
-is asserted against the pin list itself, so the paragraph cannot overstate its
-own coverage.
+contract, `tests/test_zmrt_national_doc.py`: **49 hand-listed figures** — the ones
+an argument depends on, out of the 376 distinct values this file contains — plus
+four tables compared row by row (the spillover battery, the base-quarter battery,
+the matching comparison and the aggregate-SE family), all resolved from the
+artifacts and required to appear in the prose. So an artifact that moves, or a
+sentence edited to a different number, fails a gate rather than waiting for a
+reviewer to notice. The table checks cover the rest of those four tables without
+listing every cell as a claim, and the hand-listed count is asserted against the
+pin list itself, so this paragraph cannot overstate its own coverage.
 Everything else remains reviewer-checked, and every limit above
 is a measured number rather than a plausible one — an earlier version of this
 paragraph claimed 122 tokens with 39 unmatched, borrowed from a review instead of

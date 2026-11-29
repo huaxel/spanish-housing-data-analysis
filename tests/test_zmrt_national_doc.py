@@ -22,6 +22,8 @@ numbers — would look stricter and check less.
 from __future__ import annotations
 
 import json
+import math
+import re
 import sys
 from pathlib import Path
 
@@ -363,6 +365,121 @@ def test_the_pins_are_not_vacuous(note_numbers, artifacts):
         assert step > tol, f"{label}: tolerance {tol} swallows a {step} step"
 
 
+def _table(header_needle: str) -> list[list[str]]:
+    """Cells of the markdown table whose header line contains `header_needle`."""
+    lines = NOTE.read_text(encoding="utf-8").splitlines()
+    for index, line in enumerate(lines):
+        if line.startswith("|") and header_needle in line:
+            rows = []
+            for row in lines[index + 2 :]:  # skip the header and its dashes
+                if not row.startswith("|"):
+                    break
+                rows.append([cell.strip().strip("*") for cell in row.strip().strip("|").split("|")])
+            return rows
+    raise AssertionError(f"no table with header containing {header_needle!r}")
+
+
+def _first_number(cell: str) -> float:
+    match = re.search(r"[−-]?\d+(?:[.,]\d+)?", cell.replace("\u2212", "-"))
+    assert match, f"no number in cell {cell!r}"
+    return float(match.group(0).replace(",", ""))
+
+
+def test_the_spillover_table_matches_the_battery_row_by_row():
+    """Six rows, three numbers each, all resolved from `sensitivity.spillover`.
+
+    Hand-listed claims pin a value; this pins the *table*, so a row that keeps
+    the right estimate under the wrong control pool fails.
+    """
+    block = json.loads(ZMRT.read_text())["register_quarterly"]["sensitivity"]
+    pools = {
+        # The full sample's row calls this the headline; the balanced sample's
+        # row does not, which is the only difference between them.
+        "within CCAA (headline)": "baseline",
+        "within CCAA": "baseline",
+        "same comarca only": "same",
+        "other comarcas only": "outside",
+    }
+    samples = {"all active": "full", "balanced": "balanced"}
+    rows = _table("| Sample | Control pool | ATT | t | thinnest cell |")
+    assert len(rows) == 6
+    seen = set()
+    for row in rows:
+        sample_label, pool_label = row[0], row[1]
+        att, t, thinnest = _first_number(row[2]), _first_number(row[3]), _first_number(row[4])
+        sample, pool = samples[sample_label], pools[pool_label]
+        seen.add((sample, pool))
+        source = block[sample]["spillover"][pool]
+        assert att == pytest.approx(source["pct"], abs=0.005), f"{sample_label} / {pool_label} ATT"
+        assert t == pytest.approx(source["t"], abs=0.005), f"{sample_label} / {pool_label} t"
+        assert thinnest == source["min_controls"], f"{sample_label} / {pool_label} thinnest cell"
+    assert seen == {(s, p) for s in samples.values() for p in pools.values()}
+
+
+def test_the_base_quarter_table_matches_the_battery_row_by_row():
+    """Both columns per sample are `100·(exp(att) − 1)`, including the placebo.
+
+    The artifact stores the post ATT pre-converted as `pct` and the placebo as a
+    raw log point; an earlier version of this table converted the first and not
+    the second, which is what a table-level check catches and a value-level one
+    would not.
+    """
+    block = json.loads(ZMRT.read_text())["register_quarterly"]["sensitivity"]
+    rows = _table("| Base quarter | All active markets | Placebo | Balanced | Placebo |")
+    assert len(rows) == 4
+    for index, row in enumerate(rows, start=1):
+        assert _first_number(row[0]) == index, f"row {index} is labelled {row[0]!r}"
+        for column, sample in ((1, "full"), (3, "balanced")):
+            source = block[sample]["base_period"][str(index)]
+            treat, placebo = row[column], row[column + 1]
+            # ATT and its bootstrap t.
+            assert _first_number(treat) == pytest.approx(source["pct"], abs=0.005)
+            assert _first_number(treat.split("(")[1]) == pytest.approx(source["t_boot"], abs=0.005)
+            assert _first_number(treat) == pytest.approx(
+                100 * (math.exp(source["att"]) - 1), abs=0.006
+            )
+            # The placebo column, which is where the conversion bug lived: the
+            # artifact keeps it as a log point, so the table has to convert it.
+            placebo_pct = 100 * (math.exp(source["placebo"]["att"]) - 1)
+            assert _first_number(placebo) == pytest.approx(placebo_pct, abs=0.006), (
+                f"{sample} g-{index} placebo is not the converted log point"
+            )
+            assert _first_number(placebo.split("(")[1]) == pytest.approx(
+                source["placebo_t_boot"], abs=0.005
+            )
+
+
+def test_the_matching_table_matches_the_artifact_row_by_row():
+    block = json.loads(ZMRT.read_text())["register_quarterly"]["sensitivity"]
+    rows = _table("| Band (log points) | Cohort median | Market by market |")
+    assert [row[0] for row in rows] == ["0.10", "0.20", "0.40"]
+    for row in rows:
+        band = f"{float(row[0]):.1f}"
+        median = block["full"]["matching"][band]
+        market = block["full"]["matching_marketwise"][band]
+        assert _first_number(row[1]) == pytest.approx(median["pct"], abs=0.005)
+        assert _first_number(row[1].split("(")[1]) == pytest.approx(median["t"], abs=0.005)
+        assert _first_number(row[2]) == pytest.approx(market["pct"], abs=0.005)
+        assert _first_number(row[2].split("(")[1]) == pytest.approx(market["t"], abs=0.005)
+        assert _first_number(row[3]) == market["bins"], f"band {row[0]}: bins"
+        assert _first_number(row[4]) == market["treated_dropped"], f"band {row[0]}: dropped markets"
+        assert _first_number(row[5]) == pytest.approx(market["placebo"]["t"], abs=0.005)
+
+
+def test_the_aggregate_se_table_matches_the_artifact_row_by_row():
+    overall = json.loads(ZMRT.read_text())["register_quarterly"]["att_overall"]
+    rows = {row[0]: row for row in _table("| Blocks | Clusters | SE (pp) | t |")}
+    expected = {
+        "shared cohort arm, ρ = ½ (derived)": ("se_shared_arm", "t_shared_arm"),
+        "shared cohort arm, ρ = 1 (bound)": ("se_shared_arm_upper", "t_shared_arm_upper"),
+        "cell SE (ρ = 0)": ("se", "t_stat"),
+    }
+    for label, (se_key, t_key) in expected.items():
+        row = rows[label]
+        assert _first_number(row[2]) == pytest.approx(100 * overall[se_key], abs=0.005), label
+        assert _first_number(row[3]) == pytest.approx(overall[t_key], abs=0.05), label
+
+
 def test_the_note_states_the_number_of_figures_this_file_pins():
     """The count in the prose is part of the contract, not a flourish.
 
@@ -373,7 +490,7 @@ def test_the_note_states_the_number_of_figures_this_file_pins():
     # Wrapped prose, so compare on collapsed whitespace: the claim is about the
     # sentence, not about where the line breaks fall.
     text = " ".join(NOTE.read_text(encoding="utf-8").split())
-    assert f"**{len(CLAIMS)} figures the arguments here turn on**" in text
+    assert f"**{len(CLAIMS)} hand-listed figures**" in text
 
 
 def test_the_note_is_still_the_document_these_pins_describe():
