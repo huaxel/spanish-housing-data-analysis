@@ -132,6 +132,91 @@ class Check:
 
 
 @dataclass(frozen=True)
+class Series:
+    """One pinned source, and the shape of proposition it can settle.
+
+    The protocol's claim is that a housing claim is usually arithmetic on a
+    series this repo already pins. That is only useful to a stranger if they can
+    see *which* series decides *what*, before they bring a claim: a level, a
+    change, a per-day rate, a comparison between places, and which of those a
+    given series refuses. `caveat` is the limit that applies to every claim
+    resting on it, so a record does not have to rediscover it.
+    """
+
+    name: str
+    settles: str
+    cannot: str
+    source: str
+
+
+SOURCES: dict[str, Series] = {
+    "desahucios": Series(
+        name="desahucios",
+        settles=(
+            "levels and shares of CGPJ lanzamientos by province and period, and "
+            "changes between like periods"
+        ),
+        cannot=(
+            "housing-tenure composition (a lanzamiento counts every kind of "
+            "property), court activity days as a denominator, or why they rose"
+        ),
+        source="marts.duckdb:desahucios_provincia",
+    ),
+    "serpavi": Series(
+        name="serpavi",
+        settles=(
+            "mean contractual rent per m2 for provincial aggregates, nominal and "
+            "after IPC, as levels and as rates of change"
+        ),
+        cannot=(
+            "asking prices, tenancy stock in force, or a municipality below the "
+            "provincial aggregate"
+        ),
+        source="marts.duckdb:serpavi_provincial (ALQM2_LV_M_VC)",
+    ),
+    "ipc": Series(
+        name="ipc",
+        settles="the national deflator: turning a nominal series into a real one",
+        cannot="any regional or municipal deflator, and nothing about rents by itself",
+        source="marts.duckdb:ipc_anual (Nacional)",
+    ),
+    "incasol": Series(
+        name="incasol",
+        settles=(
+            "counts of new deposits and contract-weighted mean rent per Catalan "
+            "municipality and quarter, as levels, rates and place comparisons"
+        ),
+        cannot=(
+            "the stock of tenancies in force (only new contracts are deposited), "
+            "or a causal attribution: the counterfactual is the DiD, not this series"
+        ),
+        source="catalonia_rent_control.parquet (deposit register)",
+    ),
+    "zmrt": Series(
+        name="zmrt",
+        settles="which Catalan municipality was a tourist-rental zone in which quarter",
+        cannot=(
+            "national totals until the seven BOE resolutions are fetched, and "
+            "anything about a municipality outside Cataluña"
+        ),
+        source="zmrt_municipios.parquet (ZMRT register)",
+    ),
+    "did": Series(
+        name="did",
+        settles=(
+            "this repo's own counterfactual for the Catalan rent cap: ATT under "
+            "three specifications, with its calibration beside it"
+        ),
+        cannot=(
+            "a verdict of causal significance while one CCAA is treated - the rule "
+            "returns DIRECTIONAL_ONLY - so it is a contrast, never a claim's verdict"
+        ),
+        source="artifacts/zmrt_national.json",
+    ),
+}
+
+
+@dataclass(frozen=True)
 class ArtifactCheck:
     """A pinned measurement that lives in a JSON artifact rather than a mart.
 
@@ -190,6 +275,11 @@ class Record:
     # claim because a nominal asking-price headline is only readable next to
     # the paid-rent series and the deflator; never part of the verdict.
     contrast_checks: tuple[Check | ArtifactCheck, ...] = ()
+    # The pinned series this record rests on, by key in `SOURCES`. Declared so
+    # the decidable surface is finite and checkable: a record cannot quietly
+    # lean on a series the service has not said it covers, and the coverage
+    # report can name who uses what.
+    sources: tuple[str, ...] = ()
     caveats: tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -229,6 +319,7 @@ RECORDS: tuple[Record, ...] = (
             ),
             Check("otros 2025", f"select sum(lanz_otros) from {LANZ} where anyo=2025", 1877),
         ),
+        sources=("desahucios",),
         caveats=(
             "Los subtipos suman exactamente 18.317 + 4.346 + 1.877 = 24.540: el "
             "desglose es exhaustivo en esta fuente, y por eso el 74,6% es una "
@@ -252,6 +343,7 @@ RECORDS: tuple[Record, ...] = (
                 0.5,
             ),
         ),
+        sources=("desahucios",),
         caveats=(
             "El denominador es el año natural (365 días), no días hábiles "
             "judiciales: la media es una tasa de calendario, no de actividad "
@@ -298,6 +390,7 @@ RECORDS: tuple[Record, ...] = (
                 0.15,
             ),
         ),
+        sources=("desahucios",),
         caveats=(
             "El 44,5 usa 90 días de trimestre y el −45,4% compara 1T contra 1T; "
             "ambos son correctos y no comparables con la tasa anual de 67 al día.",
@@ -328,6 +421,7 @@ RECORDS: tuple[Record, ...] = (
                 0.15,
             ),
         ),
+        sources=("desahucios",),
         caveats=(
             "El cuerpo del mismo artículo da 24.540, así que el titular se "
             "contradice con su propia fuente: el error está en el titular, no "
@@ -366,6 +460,7 @@ RECORDS: tuple[Record, ...] = (
                 1,
             ),
         ),
+        sources=("zmrt",),
         caveats=(
             "Internamente inconsistente: 271 sobre 310 es 87,4%, no 89%; el 89% "
             "implica un total de 304, la cifra que citan otras fuentes para abril "
@@ -417,6 +512,7 @@ RECORDS: tuple[Record, ...] = (
                 0.05,
             ),
         ),
+        sources=("serpavi", "ipc"),
         caveats=(
             "Correcto como aritmética de su propio índice: 13,54/6,97 y 1.083/558 dan "
             "ambos 94%. Lo que la frase no dice es qué serie mide.",
@@ -462,6 +558,7 @@ RECORDS: tuple[Record, ...] = (
                 0.05,
             ),
         ),
+        sources=("serpavi", "ipc"),
         caveats=(
             "Segunda medida, no independiente por construcción: la serie pinned "
             "(SERPAVI, media provincial de renta de contrato) da +26,3% nominal y "
@@ -566,6 +663,7 @@ RECORDS: tuple[Record, ...] = (
                 0.005,
             ),
         ),
+        sources=("incasol", "did"),
         caveats=(
             "Las tres magnitudes reproducen desde el registro de fianzas de Incasòl, que "
             "es la fuente que ellas mismas citan: −3,22% / −3,66% / −6,38% frente a "
@@ -626,6 +724,7 @@ RECORDS: tuple[Record, ...] = (
                 0.05,
             ),
         ),
+        sources=("incasol",),
         caveats=(
             "El nivel y la caída reproducen: 27.748 contratos frente a 27.716 declarados "
             "(32 de diferencia, supresión de municipios pequeños) y −19,56% frente a "
@@ -709,6 +808,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         "context_checks": context,
         "contrast_checks": contrasts,
         "unverifiable_reason": record.unverifiable,
+        "sources": list(record.sources),
         "caveats": list(record.caveats),
     }
 
@@ -737,6 +837,35 @@ def _print(result: dict) -> None:
         print(f"    note: {note}")
 
 
+def coverage(results: list[dict]) -> dict[str, dict]:
+    """Which series the service covers, and which claims rest on each.
+
+    The point of the report is the empty `records` list: a declared series no
+    claim uses is a promise, not a capability, and a test refuses to let one
+    stand. Likewise a record that rests on a series the map does not declare is
+    audit against data the service never said it could read.
+    """
+    out = {}
+    for key, series in SOURCES.items():
+        users = [r["id"] for r in results if key in r["sources"]]
+        out[key] = {
+            "source": series.source,
+            "settles": series.settles,
+            "cannot": series.cannot,
+            "claims": users,
+        }
+    return out
+
+
+def _print_coverage(report: dict[str, dict]) -> None:
+    print("decidable surface (what the pinned series can settle):")
+    for key, entry in report.items():
+        print(f"  {key}: {entry['source']}")
+        print(f"    settles: {entry['settles']}")
+        print(f"    cannot:  {entry['cannot']}")
+        print(f"    claims:  {', '.join(entry['claims']) or 'NONE'}")
+
+
 def main() -> int:
     marts = PROCESSED / "marts.duckdb"
     if not marts.exists():
@@ -747,6 +876,10 @@ def main() -> int:
     results = [evaluate(r, con) for r in RECORDS]
     for result in results:
         _print(result)
+
+    report = coverage(results)
+    if "--coverage" in sys.argv[1:]:
+        _print_coverage(report)
 
     counts: dict[str, int] = {}
     for result in results:
@@ -783,10 +916,13 @@ def main() -> int:
                         "a failing context_check does. Contrasts may come from a "
                         "mart (Check) or from a pinned artifact (ArtifactCheck), "
                         "and a contrast that drifts from its artifact is a "
-                        "regression in this repo."
+                        "regression in this repo. `coverage` is the declared "
+                        "decidable surface: each pinned series, what it settles, "
+                        "what it cannot, and the claims resting on it."
                     ),
                 },
                 "records": results,
+                "coverage": report,
             },
             ensure_ascii=False,
             indent=2,

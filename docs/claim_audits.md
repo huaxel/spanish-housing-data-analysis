@@ -161,6 +161,26 @@ sides are right" would be useless. Three things sit behind the numbers:
 That is the pattern worth keeping: a correct number, a defensible baseline, and
 a superlative that a pinned series refuses.
 
+## What the pinned data can decide
+
+`python scripts/audit_external_claims.py --coverage` prints this surface from
+`SOURCES` in the script, which is the authority; the table is a summary, and a
+test fails if a series is declared there and missing here, or declared and used
+by no claim — a series with no claim is a promise, not a capability.
+
+| Series | Settles | Cannot settle |
+| --- | --- | --- |
+| `desahucios` (CGPJ lanzamientos) | levels, shares and like-period changes by province | tenure composition, court-days denominators, causes |
+| `serpavi` (contract rents) | provincial mean rent per m², nominal and IPC-deflated | asking prices, stock in force, a single municipality |
+| `ipc` (national CPI) | deflating a nominal series | any regional or municipal deflator |
+| `incasol` (deposit register) | new-deposit counts and contract-weighted rent by Catalan municipality and quarter | the stock of tenancies in force; causal attribution |
+| `zmrt` (ZMRT register) | which Catalan municipality was a tourist-rental zone in which quarter | national totals until the seven BOE resolutions are fetched |
+| `did` (this repo's own estimate) | the Catalan cap's ATT under three specifications | a causal *verdict* while one CCAA is treated — `DIRECTIONAL_ONLY`, so it is a contrast and never a claim's verdict |
+
+The `cannot` column is the part that makes this a service rather than a
+scoreboard: it is a list of sentences the audit will refuse to grade, chosen
+before the claims arrive.
+
 ## Limits
 
 - Only claims the pinned data can decide. This is not a general fact-checking
@@ -179,5 +199,8 @@ a superlative that a pinned series refuses.
 
 Copy a record in `RECORDS`, quote the sentence, keep URL and access date, and
 add one check per number. Keep `caveats` for what the verdict does not cover.
+Declare the `sources` the record rests on, by key in `SOURCES`; if the series it
+needs is not declared there, the record is auditing data the service never said
+it could read, and the test suite refuses it.
 The artifact lands in `artifacts/external_claims.json` (git-ignored, rebuilt by
 `make audit`).

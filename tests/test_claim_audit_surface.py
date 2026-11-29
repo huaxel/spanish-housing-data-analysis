@@ -1,0 +1,126 @@
+"""The claim audit's declared surface has to match the surface it uses.
+
+A service that says "the pinned series decide it" is worth nothing if the list
+of pinned series can grow, shrink, or go unused without anyone noticing. These
+checks hold `SOURCES` to `RECORDS`: no record may lean on a series the service
+does not declare, no declared series may stand with no claim behind it, and the
+document that advertises the surface may not omit a declared series.
+
+They need no marts: they are structural, and they run on a bare checkout.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+DOC = ROOT / "docs" / "claim_audits.md"
+ROADMAP = ROOT / "docs" / "roadmap.md"
+ARTIFACT = ROOT / "artifacts" / "external_claims.json"
+
+
+def _load():
+    spec = importlib.util.spec_from_file_location(
+        "audit_external_claims_surface", ROOT / "scripts" / "audit_external_claims.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+audit = _load()
+
+
+def test_no_record_leans_on_a_series_the_service_does_not_declare():
+    unknown = {(r.id, key) for r in audit.RECORDS for key in r.sources if key not in audit.SOURCES}
+    assert not unknown, f"records audit undeclared series: {sorted(unknown)}"
+
+
+def test_every_record_declares_what_it_rests_on():
+    undeclared = [r.id for r in audit.RECORDS if not r.sources]
+    assert not undeclared, f"records with no declared source: {undeclared}"
+
+
+def test_no_declared_series_stands_without_a_claim():
+    """A declared series with no claim behind it is a promise, not a capability.
+
+    This is the check that stops the surface being padded: adding a row for a
+    series the audit has never actually used would advertise coverage the
+    service cannot demonstrate.
+    """
+    used = {key for r in audit.RECORDS for key in r.sources}
+    unused = sorted(set(audit.SOURCES) - used)
+    assert not unused, f"declared but unused series: {unused}"
+
+
+def test_each_series_says_what_it_cannot_settle():
+    """The `cannot` column is the load-bearing half of the declaration."""
+    for key, series in audit.SOURCES.items():
+        assert series.settles.strip(), f"{key}: no stated capability"
+        assert series.cannot.strip(), f"{key}: no stated limit"
+        assert series.source.strip(), f"{key}: no pinned source named"
+        # A limit that is shorter than a clause is usually a placeholder.
+        assert len(series.cannot) > 20, f"{key}: limit is not a statement"
+
+
+def test_the_doc_advertises_every_declared_series():
+    text = DOC.read_text(encoding="utf-8")
+    missing = [key for key in audit.SOURCES if f"`{key}`" not in text]
+    assert not missing, f"declared series absent from docs/claim_audits.md: {missing}"
+    # And the command it points at has to exist.
+    assert "--coverage" in text
+    assert "--coverage" in (ROOT / "scripts" / "audit_external_claims.py").read_text(
+        encoding="utf-8"
+    )
+
+
+@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
+def test_the_coverage_report_names_the_claims_resting_on_each_series():
+    report = json.loads(ARTIFACT.read_text(encoding="utf-8"))["coverage"]
+    assert set(report) == set(audit.SOURCES)
+    for key, entry in report.items():
+        assert entry["claims"], f"{key} is declared but no audited claim rests on it"
+        assert entry["cannot"] == audit.SOURCES[key].cannot
+
+
+@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
+def test_the_docs_report_the_verdict_mix_they_actually_produce():
+    """Prose counts drift; the artifact does not.
+
+    `docs/roadmap.md` summarised the audit as "seven published claims — four
+    SUPPORTED, one PARTIAL, two UNVERIFIABLE" two records after that stopped
+    being true. The counts are now derived from the artifact rather than trusted.
+    """
+    records = json.loads(ARTIFACT.read_text(encoding="utf-8"))["records"]
+    counts: dict[str, int] = {}
+    for record in records:
+        counts[record["verdict"]] = counts.get(record["verdict"], 0) + 1
+    assert sum(counts.values()) == len(records)
+
+    # The roadmap spells its counts out, so the check reads them the same way.
+    words = {
+        1: "one",
+        2: "two",
+        3: "three",
+        4: "four",
+        5: "five",
+        6: "six",
+        7: "seven",
+        8: "eight",
+        9: "nine",
+        10: "ten",
+    }
+    roadmap = " ".join(ROADMAP.read_text(encoding="utf-8").split())
+    assert f"audits {words[len(records)]} published claims" in roadmap
+    for verdict, count in counts.items():
+        assert f"{words[count]} `{verdict}`" in roadmap, (
+            f"roadmap does not report {count} {verdict}"
+        )

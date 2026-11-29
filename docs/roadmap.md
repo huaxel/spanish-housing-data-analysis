@@ -43,8 +43,11 @@ advance. Concretely:
    audit already give the machinery to replicate third-party housing claims
    against pinned data. That is the natural follow-on, not a parallel project.
    **First proof landed (2026-11):** `scripts/audit_external_claims.py` runs
-   inside `make audit` and audits seven published claims against the pinned
-   marts — four `SUPPORTED`, one `PARTIAL`, two `UNVERIFIABLE`. Two things it
+   inside `make audit` and audits nine published claims against the pinned
+   marts — five `SUPPORTED`, two `PARTIAL`, two `UNVERIFIABLE` — and declares the
+   surface it can decide (`--coverage`, one row per pinned series: what settles
+   it and what it refuses), so the service can be asked in advance whether a
+   claim is auditable at all. Two things it
    established that arithmetic alone would not:
    - **Denominators.** "45 al día" (1T2026, 90 days) and "67 al día" (2025,
      365 days) are both right and not comparable; a Forbes headline level is
