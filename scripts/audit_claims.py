@@ -3022,6 +3022,43 @@ LEDGER_CLAIMS: list[tuple[str, str, str, str, float, float]] = [
         1.99,
         0.005,
     ),
+    # The rent-cap claim's specification curve, added when the public ledger
+    # started carrying the register check's own estimator. Same register as
+    # Designs A/B/D above, four more readings of it; the bridge's
+    # `why_it_differs` is what a reader uses to choose between them, so these
+    # are pinned to the artifact the note publishes rather than to prose.
+    (
+        "afirmaciones",
+        "rent cap group-time ATT full",
+        "C6_catalonia_rent_cap",
+        "grupo-tiempo ATT(g,t)",
+        -6.83,
+        0.02,
+    ),
+    (
+        "afirmaciones",
+        "rent cap group-time ATT balanced",
+        "C6_catalonia_rent_cap",
+        "muestra equilibrada",
+        -7.56,
+        0.02,
+    ),
+    (
+        "afirmaciones",
+        "rent cap matched market by market",
+        "C6_catalonia_rent_cap",
+        "mercado a mercado",
+        -7.04,
+        0.02,
+    ),
+    (
+        "afirmaciones",
+        "rent cap within-comarca FE",
+        "C6_catalonia_rent_cap",
+        "FE comarca\u00d7trimestre",
+        -5.73,
+        0.02,
+    ),
 ]
 
 # INE rent-update reference index (IRAV): the statutory ceiling for updating an

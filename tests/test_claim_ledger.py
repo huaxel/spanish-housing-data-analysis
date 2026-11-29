@@ -42,6 +42,43 @@ def test_claim_ledger_artifact_integrity():
         assert b["why_it_differs"]
 
 
+def test_the_rent_cap_claim_carries_four_readings_of_one_register():
+    """The public claim reconciles the Catalan designs with the national one.
+
+    C6 used to quote Designs A, B and D from `catalonia_rent_control` only. The
+    same register is now read four more ways — group-time ATT, balanced panel,
+    market-by-market matching, within-comarca FE — so a reader facing "-3.79%"
+    and "-7.56%" can see which specification each belongs to and what it costs.
+    Every row is re-derived from the artifact here, so a rebuilt zmrt run cannot
+    leave the public ledger quoting the previous one.
+    """
+    ledger = ROOT / "artifacts/claim_ledger.json"
+    artifact = ROOT / "artifacts/zmrt_national.json"
+    if not ledger.is_file() or not artifact.is_file():
+        return
+    zmrt = json.loads(artifact.read_text())["register_quarterly"]
+    rows = {
+        b["definition"]: b
+        for b in json.loads(ledger.read_text())["bridges"]
+        if b["claim_id"] == "C6_catalonia_rent_cap"
+    }
+    expected = {
+        "grupo-tiempo ATT(g,t)": zmrt["att_pct"],
+        "muestra equilibrada": zmrt["balanced"]["att_pct"],
+        "mercado a mercado": zmrt["sensitivity"]["full"]["matching_marketwise"]["0.2"]["pct"],
+        "FE comarca": zmrt["twfe_comarca"]["pct"],
+    }
+    for needle, value in expected.items():
+        hits = [b for definition, b in rows.items() if needle in definition]
+        assert len(hits) == 1, f"{needle}: {len(hits)} bridge rows"
+        assert hits[0]["value_num"] == value, f"{needle} is stale against the artifact"
+        assert hits[0]["unit"] == "%"
+    # The matching row has to say what matching cost, not just what it found.
+    matched = next(b for d, b in rows.items() if "mercado a mercado" in d)
+    dropped = zmrt["sensitivity"]["full"]["matching_marketwise"]["0.2"]["treated_dropped"]
+    assert str(dropped) in matched["why_it_differs"]
+
+
 NUMBERS_ES = {5: "cinco", 6: "seis", 7: "siete", 8: "ocho", 9: "nueve", 10: "diez"}
 
 

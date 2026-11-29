@@ -32,6 +32,10 @@ CAT_ARTIFACT = ROOT / "artifacts/catalonia_rent_control.json"
 TOURIST_PANEL = ROOT / "artifacts/panel_tourist.json"
 TOURIST_RENTS = ROOT / "artifacts/tourist_rents.json"
 DEPOSIT_CONTRAST = ROOT / "artifacts/serpavi_deposit_contrast.json"
+# The register check's own specification curve: the same register the Catalan
+# designs above use, estimated with a group-time ATT, matched, and within
+# comarca. Quoting it beside them is the point of a reconciliation bridge.
+ZMRT_NATIONAL = ROOT / "artifacts/zmrt_national.json"
 
 ARTIFACT_OUT = ROOT / "artifacts/claim_ledger.json"
 DUCKDB_OUT = PROCESSED / "claim_ledger.duckdb"
@@ -47,7 +51,7 @@ def query_one(con: duckdb.DuckDBPyConnection, sql: str) -> dict:
 
 
 def build_ledger() -> dict:
-    for p in (MARTS_DB, DEFICIT_DB, CAT_ARTIFACT, DEPOSIT_CONTRAST):
+    for p in (MARTS_DB, DEFICIT_DB, CAT_ARTIFACT, DEPOSIT_CONTRAST, ZMRT_NATIONAL):
         if not p.is_file():
             raise SystemExit(f"Missing required input for claim ledger: {p}")
 
@@ -184,6 +188,14 @@ def build_ledger() -> dict:
     d_con = cat_did[("D_within_comarca", "log_contracts")]
     a_tmp = cat_did[("A_w1_vs_w2", "temporada_share")]
     b_tmp = cat_did[("B_w1_vs_never", "temporada_share")]
+
+    # 6b. The same register under the national design's own estimator. Read from
+    # the artifact rather than recomputed: the ledger reconciles published
+    # numbers, and this is the number the design note publishes.
+    zmrt = json.loads(ZMRT_NATIONAL.read_text())
+    reg = zmrt["register_quarterly"]
+    reg_matched = reg["sensitivity"]["full"]["matching_marketwise"]["0.2"]
+    reg_comarca = reg["twfe_comarca"]
 
     # 7. Barcelona contract stock vs deposit flow (INCASÒL/SERPAVI contrast)
     contrast = json.loads(DEPOSIT_CONTRAST.read_text())
@@ -577,6 +589,55 @@ def build_ledger() -> dict:
             ),
         },
         {
+            "claim_id": "C6_catalonia_rent_cap",
+            "definition": (
+                "Efecto renta contractual · Diseño grupo-tiempo ATT(g,t), registro 2019T1–2024T1"
+            ),
+            "value_num": float(reg["att_pct"]),
+            "unit": "%",
+            "why_it_differs": (
+                "Mismo registro, otro estimador: celdas (año, CCAA) ponderadas por "
+                "cohorte-tiempo, así que el ATT se acerca al de la región que más "
+                "municipios declara en vez de promediar diseños."
+            ),
+        },
+        {
+            "claim_id": "C6_catalonia_rent_cap",
+            "definition": "Efecto renta contractual · Grupo-tiempo, muestra equilibrada",
+            "value_num": float(reg["balanced"]["att_pct"]),
+            "unit": "%",
+            "why_it_differs": (
+                "Restringe a los municipios con todas las celdas post observadas, para "
+                "que el resultado no sea un cambio de composición del panel."
+            ),
+        },
+        {
+            "claim_id": "C6_catalonia_rent_cap",
+            "definition": (
+                "Efecto renta contractual · Grupo-tiempo emparejado mercado a mercado (banda 0,20)"
+            ),
+            "value_num": float(reg_matched["pct"]),
+            "unit": "%",
+            "why_it_differs": (
+                "Cada mercado tratado se compara sólo con controles de su misma banda de "
+                "crecimiento previo a dos años; cuesta "
+                f"{reg_matched['treated_dropped']} mercados tratados sin estrato suficiente."
+            ),
+        },
+        {
+            "claim_id": "C6_catalonia_rent_cap",
+            "definition": (
+                "Efecto renta contractual · FE comarca×trimestre (TWFE sobre el registro)"
+            ),
+            "value_num": float(reg_comarca["pct"]),
+            "unit": "%",
+            "why_it_differs": (
+                "Absorbe shocks locales comarca×trimestre: si el tope empujara las rentas "
+                "de los mercados vecinos, aquí es donde el coeficiente se movería, y no "
+                f"se mueve ({reg_comarca['mixed_comarcas']} comarcas mixtas)."
+            ),
+        },
+        {
             "claim_id": "C8_rentals_disappearing",
             "definition": f"Saldo neto de fianzas (INCASÒL), Barcelona {negative_year}",
             "value_num": float(negative_balance),
@@ -603,6 +664,7 @@ def build_ledger() -> dict:
                     TOURIST_PANEL,
                     TOURIST_RENTS,
                     DEPOSIT_CONTRAST,
+                    ZMRT_NATIONAL,
                 )
             ],
         ),

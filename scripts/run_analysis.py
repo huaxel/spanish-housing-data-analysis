@@ -175,6 +175,13 @@ DEPENDENCIES: list[tuple[str, str, list[str]]] = [
         "explorations/occupancy_catalonia.py",
         ["explorations/vut_seasonal_deposits.py"],
     ),
+    # The public ledger quotes the register check's specification curve, so it
+    # has to run after that artifact rather than beside it.
+    (
+        "artifacts/zmrt_national.json",
+        "explorations/zmrt_national.py",
+        ["scripts/build_claim_ledger.py"],
+    ),
 ]
 
 STAGES = [INSTRUMENT, INDEPENDENT, DEPENDENT, DERIVED, LEDGER]

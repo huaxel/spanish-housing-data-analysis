@@ -68,6 +68,18 @@ advance. Concretely:
    third party being wrong never fails the gate — only a pinned-data
    regression does.
 
+   **The ledger now carries this direction's own curve, not just the claim.**
+   `C6_catalonia_rent_cap` used to reconcile three Catalan designs; it carries
+   eight readings of the same register — those three, plus the design note's
+   group-time ATT (−6,83%), its balanced panel (−7,56%), the market-by-market
+   matching (−7,04%, with the 51 treated markets that band costs named in the
+   bridge text) and the within-comarca FE (−5,73%). Four of those are pinned in
+   `audit_claims.py` against the artifact the note publishes, and a test
+   re-derives them so a rebuilt run cannot leave the public page quoting the
+   previous one. That is what a reconciliation bridge is for: a reader who sees
+   −3,79% and −7,56% on the same claim can tell which specification each
+   belongs to instead of trusting the author's pick.
+
 The three directions below remain the work programme; this revision only
 sharpens what they are for.
 
