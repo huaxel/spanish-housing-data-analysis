@@ -135,6 +135,25 @@ def test_context_check_only_guards_the_pinned_data(con):
     assert r["context_checks"][0]["ok"] is True
 
 
+def test_contrast_checks_print_beside_the_claim_without_moving_the_verdict(con):
+    # The 94% pattern: the claim reproduces, and the paid-rent contrast is the
+    # audit's output. A contrast can never rescue or sink a verdict.
+    supported = _record(
+        (audit.Check("claim", "select sum(v) from t", 30),),
+        contrast_checks=(audit.Check("contrast off", "select sum(v) from t", 99),),
+    )
+    r = audit.evaluate(supported, con)
+    assert r["verdict"] == "SUPPORTED"
+    assert r["contrast_checks"][0]["ok"] is False
+    assert r["contrast_checks"][0]["pinned"] == 30.0
+
+    refuted = _record(
+        (audit.Check("claim", "select sum(v) from t", 99),),
+        contrast_checks=(audit.Check("contrast on", "select sum(v) from t", 30),),
+    )
+    assert audit.evaluate(refuted, con)["verdict"] == "REFUTED"
+
+
 def test_every_record_carries_provenance():
     assert len(audit.RECORDS) >= 4
     ids = [r.id for r in audit.RECORDS]
@@ -162,6 +181,11 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     # The misprinted headline, and the claim the register cannot settle yet.
     assert results["forbes-2025-headline"]["verdict"] == "PARTIAL"
     assert results["zmrt-national-scale"]["verdict"] == "UNVERIFIABLE"
+    # The definitional pair: a portal's asking-price arithmetic reproduces,
+    # the central bank's tax series is not pinnable here.
+    assert results["fotocasa-94pct"]["verdict"] == "SUPPORTED"
+    assert results["fotocasa-94pct"]["contrast_checks"]
+    assert results["bde-rentas-2015-2022"]["verdict"] == "UNVERIFIABLE"
 
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")

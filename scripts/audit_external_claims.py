@@ -24,6 +24,12 @@ Two rules make this a service rather than an opinion column:
    Causal or evaluative phrasing is reproduced in `proposition` and left
    untested unless a check actually addresses it.
 
+A record may also carry `contrast_checks`: pinned measurements that the
+source does *not* assert, but that a reader needs next to it — the paid-rent
+series behind a portal's asking-price headline, the real growth behind a
+nominal one. They never change a verdict; they are this repo's own
+statements, so a mismatch is a regression like any other.
+
 To add a claim: copy a record, quote the sentence verbatim, keep the URL
 and the access date, write the proposition in the source's own terms, and
 give one check per number the sentence asserts. A check whose tolerance
@@ -51,6 +57,28 @@ ACCESSED = "2026-11-29"
 
 LANZ = "desahucios_provincia"
 ZMRT = (PROCESSED / "zmrt_municipios.parquet").as_posix()
+
+# SERPAVI contract rents (EUR/m2, mean) and the national CPI, as the repo
+# already reads them (explorations/serpavi_analysis.py, ipva_rent_index.py).
+RENT = "serpavi_provincial"
+CONTRACT_RENT = "ALQM2_LV_M_VC"
+MEDIAN_RENT = (
+    "select median(valor) from " + RENT + " where anyo={year} and medida='" + CONTRACT_RENT + "'"
+)
+CPI = "select ipc from ipc_anual where territorio='Nacional' and anyo={year}"
+
+
+def _nominal(y0: int, y1: int) -> str:
+    return (
+        f"select 100.0 * ({MEDIAN_RENT.format(year=y1)}) / ({MEDIAN_RENT.format(year=y0)}) - 100.0"
+    )
+
+
+def _real(y0: int, y1: int) -> str:
+    return (
+        f"select 100.0 * (({MEDIAN_RENT.format(year=y1)}) / ({MEDIAN_RENT.format(year=y0)}))"
+        f" / (({CPI.format(year=y1)}) / ({CPI.format(year=y0)})) - 100.0"
+    )
 
 
 @dataclass(frozen=True)
@@ -91,6 +119,10 @@ class Record:
     # building blocks. They must hold, or the register/mart has regressed.
     unverifiable: str | None = None
     context_checks: tuple[Check, ...] = ()
+    # Pinned measurements the source does not assert. Printed beside the
+    # claim because a nominal asking-price headline is only readable next to
+    # the paid-rent series and the deflator; never part of the verdict.
+    contrast_checks: tuple[Check, ...] = ()
     caveats: tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -276,6 +308,103 @@ RECORDS: tuple[Record, ...] = (
             "nacional de esta frase es hoy una promesa del roadmap, no un dato.",
         ),
     ),
+    Record(
+        id="fotocasa-94pct",
+        source="Fotocasa, análisis acumulativo del alquiler (febrero 2025)",
+        url=(
+            "https://www.fotocasa.es/fotocasa-life/alquiler/"
+            "analisis-acumulativo-precio-del-alquiler-en-espana/"
+        ),
+        quote=(
+            "Analizando los incrementos porcentuales acumulados desde 2015, el precio "
+            "medio del metro cuadrado de la vivienda en alquiler ha aumentado un 94% en "
+            "España (de 6,97 euros/m² al mes en febrero de 2015 a 13,54 euros/m² al mes "
+            "en febrero de 2025)."
+        ),
+        proposition=(
+            "El precio medio del alquiler en España subió un 94% entre febrero de 2015 y "
+            "febrero de 2025, de 6,97 a 13,54 euros/m² al mes; para un piso de 80 m², de "
+            "558 a 1.083 euros al mes."
+        ),
+        checks=(
+            Check("94% sobre 6,97 → 13,54", "select 100.0 * 13.54 / 6.97 - 100.0", 94, 0.5),
+            Check("94% sobre 558 → 1.083", "select 100.0 * 1083.0 / 558.0 - 100.0", 94, 0.5),
+        ),
+        contrast_checks=(
+            Check(
+                "SERPAVI renta de contrato 2015→2024, nominal %",
+                _nominal(2015, 2024),
+                41.9844,
+                0.05,
+            ),
+            Check(
+                "SERPAVI renta de contrato 2015→2024, real (IPC) %",
+                _real(2015, 2024),
+                14.999,
+                0.05,
+            ),
+            Check(
+                "IPC nacional 2015→2025 %",
+                f"select 100.0 * ({CPI.format(year=2025)}) / ({CPI.format(year=2015)}) - 100.0",
+                26.7668,
+                0.05,
+            ),
+        ),
+        caveats=(
+            "Correcto como aritmética de su propio índice: 13,54/6,97 y 1.083/558 dan "
+            "ambos 94%. Lo que la frase no dice es qué serie mide.",
+            "Es precio de oferta de portal (lo que se pide), no renta de contrato "
+            "firmado: la serie pinned de rentas de contrato sube 42,0% en 2015–2024, "
+            "menos de la mitad del 94%, y su tramo real es +15,0%.",
+            "Nominal y a diez años: el IPC nacional sube 26,8% en 2015–2025, así que "
+            "una parte del 94% es el nivel general de precios.",
+            "La ventana no coincide: el 94% llega a febrero de 2025; SERPAVI termina "
+            "en 2024, de ahí que el contraste se corte en 2024 y no en 2025.",
+        ),
+    ),
+    Record(
+        id="bde-rentas-2015-2022",
+        source="Banco de España, Documento Ocasional 2432 (2024)",
+        url="https://www.bde.es/f/webbe/SES/Secciones/Publicaciones/PublicacionesSeriadas/DocumentosOcasionales/24/Fich/do2432.pdf",
+        quote=(
+            "la recuperación económica iniciada en 2014 coincidió con un notable "
+            "crecimiento de las rentas por metro cuadrado del alquiler que alcanzó un "
+            "28,5 % en términos acumulados en el territorio fiscal común entre 2015 y "
+            "2022 (un 10,8 % en términos reales)."
+        ),
+        proposition=(
+            "Entre 2015 y 2022 la renta del alquiler por metro cuadrado subió un 28,5% "
+            "nominal y un 10,8% real en el territorio fiscal común."
+        ),
+        unverifiable=(
+            "La serie que lo decide son las rentas declaradas en IRPF (AEAT), que este "
+            "repo no fija. Se puede contrastar con la serie de rentas de contrato "
+            "pinned, no reproducir la suya."
+        ),
+        contrast_checks=(
+            Check(
+                "SERPAVI renta de contrato 2015→2022, nominal %",
+                _nominal(2015, 2022),
+                26.3243,
+                0.05,
+            ),
+            Check(
+                "SERPAVI renta de contrato 2015→2022, real (IPC) %",
+                _real(2015, 2022),
+                8.8677,
+                0.05,
+            ),
+        ),
+        caveats=(
+            "Segunda medida, no independiente por construcción: la serie pinned "
+            "(SERPAVI, media provincial de renta de contrato) da +26,3% nominal y "
+            "+8,9% real en la misma ventana, a unos 2 puntos del 28,5% y del 10,8%. "
+            "No se ha verificado aquí si ambas series comparten fuente primaria.",
+            "Este 28,5% es la cifra que hay que poner al lado del 94% de portal: "
+            "misma pregunta, dos series distintas, y la de contratos firmados sube "
+            "menos de un tercio de lo que sugiere la de oferta.",
+        ),
+    ),
 )
 
 
@@ -319,6 +448,20 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
             }
         )
 
+    contrasts = []
+    for c in record.contrast_checks:
+        got, ok, error = c.run(con)
+        contrasts.append(
+            {
+                "label": c.label,
+                "expected": c.expected,
+                "tol": c.tol,
+                "pinned": None if got is None else round(got, 4),
+                "ok": ok,
+                "error": error,
+            }
+        )
+
     return {
         "id": record.id,
         "source": record.source,
@@ -329,6 +472,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         "checks_passed": f"{passed}/{len(rows)}",
         "checks": rows,
         "context_checks": context,
+        "contrast_checks": contrasts,
         "unverifiable_reason": record.unverifiable,
         "caveats": list(record.caveats),
     }
@@ -345,6 +489,11 @@ def _print(result: dict) -> None:
     for c in result["context_checks"]:
         mark = "ok " if c["ok"] else ("n/a " if c["pinned"] is None else "MISMATCH")
         print(f"    ctx {mark} {c['label']}: {c['expected']} / pinned {c['pinned']}")
+        if c["error"]:
+            print(f"        unavailable: {c['error']}")
+    for c in result["contrast_checks"]:
+        mark = "ok " if c["ok"] else ("n/a " if c["pinned"] is None else "MISMATCH")
+        print(f"    vs  {mark} {c['label']}: pinned {c['pinned']} (expected {c['expected']})")
         if c["error"]:
             print(f"        unavailable: {c['error']}")
     if result["unverifiable_reason"]:
@@ -375,7 +524,7 @@ def main() -> int:
     regressions = [
         f"{r['id']}: {c['label']}"
         for r in results
-        for c in r["context_checks"]
+        for c in (*r["context_checks"], *r["contrast_checks"])
         if c["pinned"] is not None and not c["ok"]
     ]
     if regressions:

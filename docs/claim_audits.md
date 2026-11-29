@@ -25,7 +25,12 @@ someone can check, not a matter of emphasis.
    one decimal gets the rounding it was printed with.
 5. **Record the denominator.** "Al día" is meaningless without 365 vs 90 vs
    working days, and quarterly-vs-quarterly is not annual-vs-annual.
-6. **Separate verdict from implication.** Reproducing an arithmetical figure
+6. **Put the contrast beside it.** A `contrast_check` is a pinned measurement
+   the source does not assert but a reader needs: paid contract rents behind an
+   asking-price headline, real growth behind a nominal one. Contrasts never
+   change a verdict — but they are this repo's own statements, so a mismatch is
+   a regression, not a footnote.
+7. **Separate verdict from implication.** Reproducing an arithmetical figure
    says nothing about whether the situation it describes is good, bad, or
    causal. Verdicts cover the sentence only.
 
@@ -51,6 +56,8 @@ Two rules keep it a service rather than an opinion column:
 | 1T2026: 4.005 lanzamientos, 44,5/día, −45,4% vs 1T2025 | Antena 3 | `SUPPORTED` (3/3) |
 | "Los desahucios caen un 11% en 2025, hasta los 25.540" | Forbes España | `PARTIAL` (1/2) |
 | "310 ámbitos en 4 CCAA … 271 en Cataluña, el 89% del total nacional" | Filtrent, citing BOE-A-2026-9175 | `UNVERIFIABLE` |
+| "el precio medio del alquiler ha aumentado un 94% … de 6,97 a 13,54 €/m²" | Fotocasa | `SUPPORTED` (2/2) |
+| "28,5% acumulado 2015–2022 (10,8% real)" | Banco de España, DO 2432 | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -74,6 +81,34 @@ What that pass actually established:
   counts eviction acts across all property types, which the caveats record on
   every eviction claim regardless of verdict.
 
+### The second pass: a number can be arithmetically right and still wrong as a description
+
+The 94% that everyone repeats is the asking price on a portal, over ten years,
+nominal. It reproduces exactly — 13,54/6,97 = 94,3%. Set beside the paid-rent
+series the same window supports:
+
+| Measure | 2015 → 2024 | Source |
+| --- | --- | --- |
+| Asking price, nominal (to Feb 2025) | +94,3% | Fotocasa index |
+| Contract rent, nominal | +42,0% | SERPAVI, median province |
+| Contract rent, real (IPC-deflated) | +15,0% | SERPAVI + national IPC |
+| National CPI 2015 → 2025 | +26,8% | IPC |
+
+So the headline is 2,2× the increase in rents actually paid, and the real
+increase in paid rents is a sixth of it (15,0% against 94,3%). None of that is a refutation: the
+verdict stays `SUPPORTED` because the sentence is true of the series it uses.
+The contrast is the audit's actual output — "correct about asking prices" and
+"describes the rental market" are different claims, and a headline cannot
+borrow the credibility of the second while measuring the first.
+
+The Banco de España's tax-based series (DO 2432) is the useful counterweight:
++28,5% nominal and +10,8% real for 2015–2022. Our pinned contract-rent series
+gives +26,3% and +8,9% on the same window — about 2 points apart, which is
+close enough to be reassuring and not close enough to be the same series. That
+record stays `UNVERIFIABLE`, because the AEAT microdata behind it is not
+pinned here; the contrast is recorded as corroboration, explicitly not as
+verification.
+
 ## Limits
 
 - Only claims the pinned data can decide. This is not a general fact-checking
@@ -81,6 +116,9 @@ What that pass actually established:
   — it will say so and name what would decide it.
 - Quotes age. Each record carries its access date, and a claim superseded by a
   later publication is a new record, not an edit.
+- The repo's rent marts measure contract rents; portal asking prices have no
+  pinned series here, so a claim about *asking* prices can be checked for
+  internal arithmetic but not reproduced.
 - The verdict is about arithmetic and definitions. Where the interesting
   dispute is causal (does rent control reduce supply?), the audit is silent by
   construction; that question belongs to `docs/explorations/zmrt_national.md`.
