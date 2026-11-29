@@ -663,6 +663,31 @@ def test_the_cohort_median_matching_table_matches_the_artifact_row_by_row():
         _assert_cell(row[5], block["balanced"]["matching"][band]["pct"], 2, f"band {band} balanced")
 
 
+def test_the_pre_fetch_forecast_is_the_arithmetic_it_says_it_is():
+    """The forecast for the national run is a cluster-count calculation.
+
+    It says a draw omits a given region with probability (1 − 1/17)^17 = 36.3%,
+    so a region that designates alone is absent from a third of draws and the
+    coverage floor is not cleared. That claim is checkable arithmetic, not a
+    simulation, and this holds the note to the number.
+    """
+    clusters = 17  # Spain's CCAA
+    omitted = (1 - 1 / clusters) ** clusters
+    # The number in the note is the omission probability, not its complement:
+    # writing 36.3% here first is what the check is for.
+    assert round(100 * omitted, 1) == 35.7
+    assert round(100 * (1 - omitted), 1) == 64.3
+
+    text = " ".join(NOTE.read_text(encoding="utf-8").split())
+    assert "17 CCAA" in text
+    assert "(1 − 1/17)^17 = 35.7%" in text
+    assert "it appears in 64.3% of" in text
+    # The forecast must be attributed to arithmetic rather than to a run.
+    assert "arithmetic on the cluster count, not a simulation result" in text
+    # And it must stay conditional: a balanced national register weakens it.
+    assert "the forecast weakens in proportion" in text
+
+
 def test_the_note_states_the_number_of_figures_this_file_pins():
     """The count in the prose is part of the contract, not a flourish.
 

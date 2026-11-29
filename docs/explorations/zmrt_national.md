@@ -599,7 +599,24 @@ using it was not conservative, it was noisy in a way nobody had priced. The floo
 leaves a design whose clusters are not its cohorts able to price its own variance,
 and refuses one whose clusters double as cohorts — which is the position the
 national register may well be in, since a region that designates alone is a
-cohort of one. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
+cohort of one.
+
+That last clause can be turned into a forecast instead of a worry, because it
+needs only a cluster count. Spain has **17 CCAA**, and a bootstrap draw omits any
+given region with probability `(1 − 1/17)^17 = 35.7%`, i.e. it appears in 64.3% of
+draws. A region that designates alone therefore disappears from 35.7% of draws —
+and if it is the region holding
+most of the treated markets, those draws carry a small fraction of the reported
+weight, well under the 0.90 floor. So the floor is cleared only by draws that keep
+the largest designating region *and* enough of the others: the national run's
+expected verdict is `DIRECTIONAL_ONLY`, whatever the point estimate turns out to
+be. That is arithmetic on the cluster count, not a simulation result, and it is
+the answer before the fetch rather than after it. If the national register turns
+out to have many designating regions of similar size, the forecast weakens in
+proportion — which is exactly what the recorded coverage will show, and why it is
+recorded rather than assumed.
+
+If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
 a statement about what this design cannot see, not about the policy.
 
 ## Calibration: does the instrument measure what it claims? (2026-11)
