@@ -1,0 +1,248 @@
+"""Calibration of the ZMRT estimator and of its pre-registered verdict.
+
+The design note quotes intervals and a five-branch verdict rule fixed before the
+national run. Neither had been *measured*: the rule was argued, the intervals
+were arithmetic. This runs the estimator on synthetic panels whose true effect is
+known, so four things stop being assumptions:
+
+1. **Size of the pre-trend gate.** A flat pre-period must fail the pooled placebo
+   about 5% of the time. If it fails far more often, `NOT_IDENTIFIABLE_PRETREND`
+   is a coin-flip label rather than a diagnosis.
+2. **Coverage of each interval.** The cell SE and the market bootstrap are two
+   different claims about the same estimate; on data with a known ATT, a 95%
+   interval should contain it 95% of the time.
+3. **Power behind `mde_80pct_power`.** The verdict quotes `2.802 x se` as the
+   minimum detectable effect. At that true effect, `ESTIMATE_DETECTED` should
+   fire about 80% of the time.
+4. **Whether the rule's labels are decision-relevant.** A rule that returns
+   `ESTIMATE_DETECTED` for a zero effect is worse than no rule.
+
+Synthetic data only: no fetch, no pinned marts, deterministic seed. Writes
+artifacts/zmrt_calibration.json. Design note: docs/explorations/zmrt_national.md.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import statistics
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import zmrt_national as did  # noqa: E402
+
+from spanish_housing import ols  # noqa: E402
+
+ARTIFACTS = Path(__file__).resolve().parents[1] / "artifacts"
+SEED = 20261129
+SIMS = 300
+BOOT_REPS = 25
+
+# One province per CCAA, so each treated market has a within-region control pool
+# and the CCAA bootstrap clears its floor.
+REGIONS = ["04", "22", "33", "07", "35", "39", "05", "02", "08", "28", "31", "30"]
+COHORTS = (2023, 2024)
+YEARS = range(2019, 2025)
+
+
+def panel(
+    rng: random.Random,
+    tau: float,
+    regions: int = len(REGIONS),
+    treated_per: int = 3,
+    control_per: int = 5,
+    unit_sd: float = 0.05,
+    time_sd: float = 0.02,
+    idio_sd: float = 0.03,
+) -> tuple[list[tuple[str, int, float]], dict[str, int]]:
+    """Staggered cohorts with unit effects, a common trend and iid noise.
+
+    Every treated market gets the same `tau` from its own cohort year onward, so
+    the estimand is exactly `tau`. Controls are never treated, which is the
+    easiest case for the estimator — if calibration fails here it fails
+    everywhere.
+    """
+    obs: list[tuple[str, int, float]] = []
+    treated: dict[str, int] = {}
+    for i, region in enumerate(REGIONS[:regions]):
+        g = COHORTS[i % len(COHORTS)]
+        for j in range(treated_per):
+            code = f"{region}{j:03d}"
+            treated[code] = g
+            unit = rng.gauss(0, unit_sd)
+            for y in YEARS:
+                v = unit + time_sd * (y - 2019) + rng.gauss(0, idio_sd)
+                obs.append((code, y, v + (tau if y >= g else 0.0)))
+        for j in range(treated_per, treated_per + control_per):
+            code = f"{region}{j:03d}"
+            unit = rng.gauss(0, unit_sd)
+            for y in YEARS:
+                obs.append((code, y, unit + time_sd * (y - 2019) + rng.gauss(0, idio_sd)))
+    return obs, treated
+
+
+def _verdict_block(res: dict, treated_ccaas: int) -> dict:
+    """The block `verdict()` reads, built the way `run_outcome` builds it."""
+    return {
+        "n_treated_ccaas": treated_ccaas,
+        "att_gt": {
+            "overall": res.get("overall") or {},
+            "pretrend": res.get("pretrend"),
+            "placebos": res.get("placebos") or [],
+        },
+    }
+
+
+def run_design(
+    tau: float, sims: int = SIMS, boot_reps: int = BOOT_REPS, regions: int = len(REGIONS)
+) -> dict:
+    """One true effect, `sims` independent panels.
+
+    Every design draws from the same seed, so the panels are paired across
+    designs: the noise realisation is held fixed and only tau moves. That is why
+    `bias` and `true_sd` repeat across rows — it is deliberate variance
+    reduction, not a shared computation.
+    """
+    rng = random.Random(SEED)
+    atts: list[float] = []
+    cell_se: list[float] = []
+    block_se: list[float] = []
+    cover_cell = 0
+    cover_block = 0
+    pretrend_reject = 0
+    pretrend_reject_block = 0
+    block_gate_seen = 0
+    single_window_reject = 0
+    single_window_seen = 0
+    labels: dict[str, int] = {}
+    detected = 0
+    for _ in range(sims):
+        obs, treated = panel(rng, tau, regions=regions)
+        res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=boot_reps)
+        overall = res.get("overall") or {}
+        att = overall.get("att")
+        if att is None:
+            labels["NO_DATA"] = labels.get("NO_DATA", 0) + 1
+            continue
+        atts.append(att)
+        se = overall.get("se")
+        if se:
+            cell_se.append(se)
+            if abs(att - tau) <= 1.96 * se:
+                cover_cell += 1
+        bse = overall.get("block_se")
+        if bse:
+            block_se.append(bse)
+            if abs(att - tau) <= 1.96 * bse:
+                cover_block += 1
+            if abs(att / bse) >= 1.96:
+                detected += 1
+        pre = (res.get("pretrend") or {}).get("t_stat")
+        if pre is not None and abs(pre) > 1.96:
+            pretrend_reject += 1
+        # Diagnostic: a cohort's placebo windows nest (t = b-2 is inside t = b-1
+        # reach), so pooling them as independent cells would over-reject even
+        # with a perfect SE. Gate on the last pre-period only to separate the two
+        # explanations.
+        by_g: dict[int, list[dict]] = {}
+        for c in res.get("placebos") or []:
+            by_g.setdefault(c["g"], []).append(c)
+        single = [max(v, key=lambda c: c["k"]) for v in by_g.values()]
+        if single:
+            agg = did._weighted(single)
+            if agg.get("t_stat") is not None:
+                single_window_seen += 1
+                if abs(agg["t_stat"]) > 1.96:
+                    single_window_reject += 1
+        pre_block = overall.get("pretrend_block_t")
+        if pre_block is not None:
+            block_gate_seen += 1
+            if abs(pre_block) > 1.96:
+                pretrend_reject_block += 1
+        n_ccaas = len({did.ccaa_of(c) for c in treated})
+        label = did.verdict({"serpavi": _verdict_block(res, n_ccaas)})["verdict"]
+        labels[label] = labels.get(label, 0) + 1
+    n = len(atts)
+    mean_se = statistics.fmean(cell_se) if cell_se else None
+    mean_bse = statistics.fmean(block_se) if block_se else None
+    return {
+        "tau": tau,
+        "sims": n,
+        "mean_att": round(statistics.fmean(atts), 6) if atts else None,
+        "bias": round(statistics.fmean(atts) - tau, 6) if atts else None,
+        "true_sd": round(statistics.stdev(atts), 6) if len(atts) > 1 else None,
+        "mean_cell_se": round(mean_se, 6) if mean_se else None,
+        "mean_block_se": round(mean_bse, 6) if mean_bse else None,
+        # Divided by the intervals that exist, not by the simulations: a design
+        # where the bootstrap refuses has no block interval to cover anything.
+        "coverage_cell": round(cover_cell / len(cell_se), 3) if cell_se else None,
+        "coverage_block": round(cover_block / len(block_se), 3) if block_se else None,
+        "pretrend_reject": round(pretrend_reject / n, 3) if n else None,
+        "pretrend_reject_block": (
+            round(pretrend_reject_block / block_gate_seen, 3) if block_gate_seen else None
+        ),
+        "pretrend_reject_single_window": (
+            round(single_window_reject / single_window_seen, 3) if single_window_seen else None
+        ),
+        "detection_rate": round(detected / n, 3) if n else None,
+        "claimed_mde": round(2.802 * mean_bse, 6) if mean_bse else None,
+        "tau_over_claimed_mde": round(abs(tau) / (2.802 * mean_bse), 2)
+        if mean_bse and tau
+        else None,
+        "verdicts": dict(sorted(labels.items())),
+        "note": (
+            "coverage_* is the share of 95% intervals containing the true tau; "
+            "pretrend_reject is the false-failure rate of the pooled placebo on a "
+            "flat pre-period priced with the cell SE, and pretrend_reject_block the "
+            "same gate priced with the cluster bootstrap; "
+            "pretrend_reject_single_window applies the gate to the last pre-period "
+            "only, which separates a mispriced SE from the pooled windows being "
+            "nested within a cohort (5% is correct for all three); "
+            "detection_rate is how often the rule reaches "
+            "ESTIMATE_DETECTED, which at tau = 0 is the test's size; "
+            "tau_over_claimed_mde puts the true effect in units of the verdict's "
+            "own 80%-power minimum detectable effect."
+        ),
+    }
+
+
+def main() -> None:
+    designs = {
+        "null": run_design(0.0),
+        "small": run_design(-0.03),
+        "headline": run_design(-0.07),
+        # Four regions is below the bootstrap's floor: the rule should refuse to
+        # reach a verdict at all rather than detect something. This row prices
+        # what the floor costs.
+        "four_regions": run_design(-0.07, regions=4),
+    }
+    result = {
+        "design": {
+            "regions": len(REGIONS),
+            "cohorts": list(COHORTS),
+            "years": [min(YEARS), max(YEARS)],
+            "treated_per_region": 3,
+            "control_per_region": 5,
+            "sims": SIMS,
+            "boot_reps": BOOT_REPS,
+            "seed": SEED,
+        },
+        "results": designs,
+        "note": (
+            "Synthetic panels with a known ATT. Controls are never treated and "
+            "every treated market gets the same effect, so this is the estimator's "
+            "best case; a failure here cannot be blamed on the design."
+        ),
+    }
+    result["_meta"] = ols.model_meta(__file__, [])
+    ARTIFACTS.mkdir(exist_ok=True)
+    out = ARTIFACTS / "zmrt_calibration.json"
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -337,9 +337,11 @@ shrink as the base moves back.
 | g − 3 | −6.72% (t −5.0) | +0.46% (t 0.5) | −6.29% (t −4.3) | +0.43% (t 0.5) |
 | g − 4 | −7.85% (t −5.7) | −0.97% (t −1.0) | −5.98% (t −5.1) | **−1.70% (t −2.0)** |
 
-Every t in that table is the market-block bootstrap, not the cell SE, because
-the placebo aggregate is built by the same `_weighted` call as the post ATT and
-inherits the same understatement. No monotone signature: the estimate wobbles
+Every t in that table is the market-block bootstrap, not the cell SE. The
+placebo aggregate is built by the same `_weighted` call as the post ATT, so its
+cell SE carries the same independence assumption; the calibration section below
+shows that repricing it does *not* change how often the gate fires, so the
+bootstrap is used here for consistency with the estimate rather than as a fix. No monotone signature: the estimate wobbles
 between −6.7% and −8.4% rather than decaying towards zero, and every base
 period keeps |t| above 4. Both samples, all four bases. The anticipation
 hypothesis is therefore not supported — but the point estimate is genuinely
@@ -442,8 +444,95 @@ minimum detectable effect at 80% power (`2.802 × se`), plus which standard
 error was used (CCAA block, or cell-level as a labelled fallback). A null is
 therefore reported as a bound ("effects beyond ±X% are excluded") rather than
 as an absence, the same standard `explorations/panel_saiz.py` applies to its
-null. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
+null. Both the bound and the rule itself are measured against synthetic panels
+with a known effect in the calibration section below. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
 a statement about what this design cannot see, not about the policy.
+
+## Calibration: does the instrument measure what it claims? (2026-11)
+
+Every interval in this note, and the whole five-branch verdict rule, was argued
+rather than measured. `explorations/zmrt_calibration.py` measures them: 300
+synthetic panels per design with a known ATT, 12 CCAA, staggered cohorts in 2023
+and 2024, never-treated controls, unit effects, a common trend and iid noise.
+Controls are never treated and every treated market gets the same effect, so
+this is the estimator's **best case** — a failure here cannot be blamed on the
+design, and a pass here does not license the hard cases below.
+(`artifacts/zmrt_calibration.json`, under the freshness gate.)
+
+| True effect | Bias | True SD | Mean cell SE | Mean block SE | Coverage (cell / block) | Pre-trend gate fires |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | −0.0003 | 0.00797 | 0.00728 | 0.00777 | 91% / 91% | **10%** |
+| −3.0% | −0.0003 | 0.00797 | 0.00728 | 0.00777 | 91% / 91% | **10%** |
+| −7.0% | −0.0003 | 0.00797 | 0.00728 | 0.00777 | 91% / 91% | **10%** |
+
+Four readings.
+
+**The estimator is unbiased and its intervals are slightly narrow.** Bias is
+0.03 pp. A nominal 95% interval contains the true effect 91% of the time; the
+cell SE understates the true SD by 9% and the market/CCAA bootstrap by 3%. Both
+figures are wrong in the same direction, both by less than the design's own
+sloppiness elsewhere, and the bootstrap is the better of the two — which is why
+this note quotes it wherever it exists.
+
+**The MDE claim is honest.** The verdict reports `2.802 x se` as the 80%-power
+minimum detectable effect; that comes to 2.18 pp here, and a true effect 1.38x
+that size is detected 95% of the time, 3.2x it 100%. So the bound a null would
+carry is not marketed.
+
+**The pre-trend gate fires twice as often as its nominal rate, and repricing it
+does not fix that.** On panels whose pre-period is flat by construction, the
+pooled placebo exceeds |t| = 1.96 in 10% of draws, not 5%. Three measurements
+locate it:
+
+| Gate | P(fail) on a flat pre-period |
+| --- | --- |
+| pooled placebo, cell SE | **10%** |
+| pooled placebo, cluster bootstrap SE | **10%** |
+| one window per cohort (nearest the base), cell SE | **7%** |
+
+So the cause is not the SE being understated: pricing the gate the way this note
+prices the estimate leaves the rate untouched. About half the excess is the
+pooled statistic itself. A cohort contributes two placebo windows that share the
+same base period and nest inside each other, and the aggregate treats them as
+independent draws — gating on one window per cohort drops 10% to 7%. The
+remainder is not identified here; the most likely contributor is the regional
+control pools (five controls per region in this generator), which is where a
+second review should look.
+
+Two things follow, and the second is the reassuring one.
+
+What a marginal failure *means* changes. A national run whose pooled placebo
+lands at |t| = 2.1 is more likely a clean design mislabelled than a real
+pre-trend, so the pooled statistic cannot carry the identification argument on
+its own — which is why the artifact reports per-cell placebos
+(`pretrend_cells`) and why the section above reads them cell by cell.
+
+And the error runs in the safe direction. An over-rejecting *gate* withholds a
+verdict it could have issued; it does not invent an effect. The failure mode the
+project actually fears — a design that claims a cap worked when it did not —
+would be an over-rejecting *effect* test, and that one is measured at 6.3% in
+the null row above against a nominal 5%. The gate is biased towards
+`NOT_IDENTIFIABLE_PRETREND`, which is the label that costs the author, not the
+reader.
+
+`verdict()` now prices the gate with the cluster bootstrap whenever the design
+can afford one, and reports which was used (`pretrend_test`). That is for
+consistency with the estimate it gates, not because it repairs the rate: it
+does not. The threshold stays at 1.96 — widening it until 10% became 5% after
+seeing the measurement is exactly the post-hoc standard the pre-registration
+exists to prevent. The rate is disclosed instead, here and in the roadmap.
+
+**The cluster floor is total, not gradual.** With four regions the bootstrap
+refuses every time, `ESTIMATE_DETECTED` is never reachable (265 of 300 runs end
+`DIRECTIONAL_ONLY`, the other 35 on the pre-trend gate), and the estimator's
+true SD doubles to 0.0148 — the information really is thinner. Refusing is the
+honest answer, but it is worth knowing that a small-sample national run would
+produce no verdict at all rather than a weak one.
+
+What this does **not** cover, and the national run must: absent or late
+never-treated controls, more than two cohorts, markets entering and leaving the
+panel, anticipation, and the outcome measurement itself. The calibration prices
+the machinery; Spain is not in it.
 
 ## Independent review
 

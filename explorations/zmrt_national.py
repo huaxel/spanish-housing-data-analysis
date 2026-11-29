@@ -326,6 +326,52 @@ def _overall_att(
     return _weighted(rows)["att"]
 
 
+def _overall_placebo(
+    units: list[str],
+    cohorts: list[int],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    min_treated: int,
+    min_controls: int,
+    prefer_same_ccaa: bool,
+    pre_periods: int,
+    base_lag: int = 1,
+) -> float | None:
+    """Pre-period placebo aggregate over a (possibly resampled) unit set.
+
+    The pre-trend gate reads this aggregate, so it needs the same treatment as
+    the post ATT: if the post estimate is priced with a cluster bootstrap, the
+    statistic that decides whether the design is usable must be too. Measured
+    over 300 flat synthetic panels, the cell-SE version of this gate fires on
+    10% of draws instead of 5% (`explorations/zmrt_calibration.py`).
+    """
+    rows: list[dict] = []
+    for g, _ccaa, group in _cohort_groups(units, treated, cohorts):
+        b = g - base_lag
+        if b not in years:
+            continue
+        for t in [y for y in years if b - pre_periods <= y < b]:
+            cell = _cell(
+                units,
+                group,
+                b,
+                t,
+                ymap,
+                treated,
+                min_controls,
+                prefer_same_ccaa,
+                horizon=b,
+                exclude_group=True,
+            )
+            if cell is None or cell["n_treated_distinct"] < min_treated:
+                continue
+            rows.append(cell)
+    if not rows:
+        return None
+    return _weighted(rows)["att"]
+
+
 def _cohort_ccaas(
     units: list[str], treated: dict[str, int], cohorts: list[int]
 ) -> dict[int, list[str]]:
@@ -475,6 +521,7 @@ def att_gt(
     ccaa_ids = sorted(units_by_ccaa)
     treated_ccaas = {ccaa_of(c) for c in units if c in treated}
     draws: list[float] = []
+    pre_draws: list[float] = []
     block_note = None
     if len(treated_ccaas) < 2:
         # A cluster bootstrap cannot price treatment variance when every
@@ -508,9 +555,30 @@ def att_gt(
             )
             if est is not None:
                 draws.append(est)
+            pre_est = _overall_placebo(
+                resampled,
+                cohorts,
+                years,
+                ymap,
+                treated,
+                min_treated,
+                min_controls,
+                prefer_same_ccaa,
+                pre_periods,
+            )
+            if pre_est is not None:
+                pre_draws.append(pre_est)
     overall = _weighted(cells)
     if block_note:
         overall["block_note"] = block_note
+    if len(pre_draws) >= 20:
+        m_pre = sum(pre_draws) / len(pre_draws)
+        pre_se = math.sqrt(sum((d - m_pre) ** 2 for d in pre_draws) / (len(pre_draws) - 1))
+        pre_att = _weighted(placebos)["att"] if placebos else None
+        if pre_att is not None and pre_se > 0:
+            overall["pretrend_block_se"] = pre_se
+            overall["pretrend_block_t"] = pre_att / pre_se
+            overall["pretrend_block_reps"] = len(pre_draws)
     if len(draws) >= 20:
         m = sum(draws) / len(draws)
         bse = math.sqrt(sum((d - m) ** 2 for d in draws) / (len(draws) - 1))
@@ -1326,7 +1394,14 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
 
     pre = att_gt_block.get("pretrend") or {}
     reasons: list[str] = []
-    pre_t = pre.get("t_stat")
+    # The gate must be priced like the estimate it is gating: a cluster bootstrap
+    # t when the design can afford one, the cell t only when it cannot, and the
+    # choice is reported. On 300 flat synthetic panels the cell-SE gate fires on
+    # 10% of draws against its nominal 5%; the block-SE gate is measured in the
+    # same run.
+    block_pre_t = att.get("pretrend_block_t")
+    pre_t = block_pre_t if block_pre_t is not None else pre.get("t_stat")
+    pre_kind = "block (CCAA)" if block_pre_t is not None else "cell (unit-level)"
     watch = [
         {
             "g": c["g"],
@@ -1342,21 +1417,37 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
             "verdict": "NOT_IDENTIFIABLE_PRETREND",
             "reasons": ["pre-trend placebo not estimable: nothing tests parallel trends"],
             "pretrend_cells": watch,
+            "pretrend_test": pre_kind,
         }
     if abs(pre_t) > 1.96:
         reasons.append(f"pre-trend placebo fails (t {pre_t:.2f})")
-        return {"verdict": "NOT_IDENTIFIABLE_PRETREND", "reasons": reasons, "pretrend_cells": watch}
+        return {
+            "verdict": "NOT_IDENTIFIABLE_PRETREND",
+            "reasons": reasons,
+            "pretrend_cells": watch,
+            "pretrend_test": pre_kind,
+        }
 
     treated_ccaas = block.get("n_treated_ccaas")
     if treated_ccaas is None or treated_ccaas < 2:
         n = treated_ccaas if treated_ccaas is not None else "unknown"
         reasons.append(f"treated CCAA clusters {n} < 2: cluster inference not available")
-        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons, "pretrend_cells": watch}
+        return {
+            "verdict": "DIRECTIONAL_ONLY",
+            "reasons": reasons,
+            "pretrend_cells": watch,
+            "pretrend_test": pre_kind,
+        }
 
     t = att.get("block_t") if att.get("block_se") else None
     if t is None:
         reasons.append("no usable CCAA block SE: cluster inference not available")
-        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons, "pretrend_cells": watch}
+        return {
+            "verdict": "DIRECTIONAL_ONLY",
+            "reasons": reasons,
+            "pretrend_cells": watch,
+            "pretrend_test": pre_kind,
+        }
 
     # Precision, so a null is a bounded claim rather than an absence:
     # 95% exclusion half-width and the 80%-power minimum detectable effect.
@@ -1373,6 +1464,7 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
         "reasons": reasons,
         "precision": bounds,
         "pretrend_cells": watch,
+        "pretrend_test": pre_kind,
     }
 
 

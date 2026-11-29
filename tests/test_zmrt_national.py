@@ -393,6 +393,20 @@ def test_verdict_rule_branches_are_mechanical():
         {"serpavi": {"n_obs": 10, "att_gt": {"error": "no estimable group-time cells"}}}
     )
     assert v["verdict"] == "NO_DATA"
+    # The gate is priced like the estimate it gates: a cluster bootstrap t when
+    # the design can afford one, and which one was used is reported.
+    block = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
+    block["att_gt"]["overall"]["pretrend_block_t"] = 2.4
+    v = did.verdict({"serpavi": block})
+    assert v["verdict"] == "NOT_IDENTIFIABLE_PRETREND"
+    assert v["pretrend_test"] == "block (CCAA)"
+    assert "2.40" in v["reasons"][0]
+    # ...and it is the block t that governs, not the cell t underneath it.
+    block = _verdict_block(pre_t=3.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
+    block["att_gt"]["overall"]["pretrend_block_t"] = 1.1
+    v = did.verdict({"serpavi": block})
+    assert v["verdict"] == "ESTIMATE_DETECTED"
+    assert v["pretrend_test"] == "block (CCAA)"
     # A significant placebo cell is disclosed even when the pooled test passes.
     block = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
     block["att_gt"]["placebos"] = [{"g": 2024, "k": -4, "att": -0.05, "se": 0.02}]

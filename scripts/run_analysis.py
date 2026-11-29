@@ -91,6 +91,10 @@ INDEPENDENT = [
     # Roadmap 4a: per-capital physical-stock summary from the all-capitals
     # cadastral layer (writes artifacts/cadastre_all_capitals.json).
     "explorations/cadastre_all_capitals.py",
+    # Calibration of the ZMRT estimator and its verdict rule on synthetic panels
+    # with a known ATT (writes artifacts/zmrt_calibration.json). No fetch: it
+    # measures the instrument, not Spain.
+    "explorations/zmrt_calibration.py",
 ]
 
 # Stage 2: consumers of stage-1 artifacts.

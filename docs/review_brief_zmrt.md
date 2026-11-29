@@ -24,7 +24,15 @@ within-CCAA control rule for that whole cohort — is fixed: cells are keyed by
 block bootstrap refuses below ten clusters instead of reporting an SE that
 shrinks as clusters are removed. A second pass should start from what is still
 open — within-comarca FE, the matching caliper, and the cohort renormalisation
-inside the bootstrap — and from the national run itself.
+inside the bootstrap — and from the national run itself. It should also take
+the measured calibration
+(`explorations/zmrt_calibration.py`, 300 synthetic panels per design) as an
+input rather than re-deriving it: the estimator is unbiased and slightly narrow,
+the quoted MDE is honest, and the pre-trend gate fires at 10% instead of 5%
+whether priced by the cell SE or the cluster bootstrap, falling to 7% with one
+window per cohort — so the residual cause is the pooled statistic or the control
+pools, not the SE. If any of those numbers is itself wrong, that is the finding;
+the residual 7% is the open question this brief would most like answered.
 
 ## Verdict requested
 

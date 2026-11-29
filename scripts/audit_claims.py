@@ -49,6 +49,11 @@ MODEL_FRESHNESS = [
         "explorations/zmrt_national.py",
     ),
     (
+        "zmrt_calibration",
+        "artifacts/zmrt_calibration.json",
+        "explorations/zmrt_calibration.py",
+    ),
+    (
         "cadastre_era_quality",
         "artifacts/cadastre_era_quality.json",
         "explorations/cadastre_era_quality.py",

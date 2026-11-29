@@ -138,6 +138,26 @@ blocks still refuse. *Matching on pre-growth*: restricting controls to within
 t −10,5, so selection is worth about 1 pp of a 7 pp effect. Net effect on the
 claim: sign and size survive, the two-decimal precision does not.
 
+**Calibration measured (2026-11):** `explorations/zmrt_calibration.py` runs the
+estimator and the verdict rule over 300 synthetic panels per design with a known
+ATT, so the intervals stop being arithmetic and become measurements. Best case
+(never-treated controls, one effect size, two cohorts): bias −0,03 pp, a nominal
+95% interval covers 91% of the time, and the 2,18 pp MDE the verdict quotes is
+honest — an effect 1,38× that size is detected 95% of the time. The one number
+that is not nominal is the pre-trend gate: it fires on 10% of genuinely flat
+panels, twice its 5% rate. Three measurements locate it — pricing the gate with
+the cluster bootstrap instead of the cell SE leaves the rate at 10%, and gating
+on one window per cohort (the pooled statistic treats a cohort's two nested
+windows as independent draws) brings it to 7%. So the pooled placebo cannot
+carry the identification argument alone, which is why per-cell placebos are
+reported and read. The error runs in the safe direction: an over-rejecting gate
+withholds a verdict rather than inventing an effect, while the effect test's own
+size is 6,3% in the null row. Threshold left at 1,96 — moving it after seeing
+this would be exactly the post-hoc standard the pre-registration exists to
+prevent. Below the cluster floor the rule
+cannot reach a verdict at all (four regions: 265/300 `DIRECTIONAL_ONLY`), which
+is the honest answer to thin information and worth knowing before the fetch.
+
 **Independent review, first pass (2026-11):** two read-only reviewers took the
 brief's attack surfaces. Verdict `SOUND-WITH-CAVEATS` on the arithmetic —
 122 figures checked, six wrong and all small, both coefficients reproduced to
