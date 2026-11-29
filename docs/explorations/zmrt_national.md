@@ -628,12 +628,21 @@ this note quotes it wherever it exists.
 **The MDE label is honest for the effect test and optimistic for the rule.** The
 verdict reports `2.802 × se` as the 80%-power minimum detectable effect, which is
 2.18 pp here. Run at exactly that effect, the effect test clears |t| ≥ 1.96 in
-78.7% of panels — so 2.802 is not a marketed number. The *rule* reaches
-`ESTIMATE_DETECTED` in 70.7%, because it also requires the pre-trend gate to
-pass, and the gate fails on 10% of flat pre-periods. The verdict's own power at
-its own advertised MDE is therefore about 71%, not 80%, and the nine-point gap
-is the gate's false-failure rate taking its cut. A null reported as a bound
-inherits that caveat. (1.38× the MDE is detected 94.7% of the time by the test
+78.7% of panels — so 2.802 is not a marketed number. The *rule* reached
+`ESTIMATE_DETECTED` in 70.7% of panels before amendment A1, because it also
+required the pre-trend gate to pass, and the gate fails on 10% of flat
+pre-periods; the nine-point gap was the gate's false-failure rate taking its cut.
+**Under A1 the rule reaches that label in none of them**, and this is the most
+consequential number in the section: every calibrated design is twelve clusters
+with one cohort per cluster, so the block SE's replicates never carry the 0.90 of
+reported weight the amendment requires, and the rule lands `DIRECTIONAL_ONLY`
+(270 of 300) or on the pre-trend gate (30). The |t| test still fires 78.7% of the
+time at the advertised MDE — that measurement is untouched and is what
+`detection_rate` reports — but a statistic is not a verdict. Reading A1 honestly
+therefore means accepting that **this design, at any shape the calibration
+covers, can currently produce no priced verdict at all**; the alternative, pricing
+with an SE that survives the floor, is a second amendment and has to be calibrated
+against the national shape before it is adopted. (1.38× the MDE is detected 94.7% of the time by the test
 and 85.0% by the rule; 3.2× it, 100% and 90.0%.)
 
 **The pre-trend gate fires twice as often as its nominal rate, and repricing it
@@ -999,11 +1008,14 @@ seeing the measurement is exactly the post-hoc standard the pre-registration
 exists to prevent. The rate is disclosed instead, here and in the roadmap.
 
 **The cluster floor is total, not gradual.** With four regions the bootstrap
-refuses every time, `ESTIMATE_DETECTED` is never reachable (265 of 300 runs end
-`DIRECTIONAL_ONLY`, the other 35 on the pre-trend gate), and the estimator's
-true SD doubles to 0.0148 — the information really is thinner. Refusing is the
-honest answer, but it is worth knowing that a small-sample national run would
-produce no verdict at all rather than a weak one.
+refuses every time and the estimator's true SD doubles to 0.0148 — the
+information really is thinner (265 of 300 runs end `DIRECTIONAL_ONLY`, the other
+35 on the pre-trend gate). Refusing is the honest answer, but it is worth knowing
+that a small-sample national run would produce no verdict at all rather than a
+weak one. Amendment A1 has since made that boundary softer in one direction and
+harder in another: a design below the floor and a design above it now both end
+`DIRECTIONAL_ONLY`, for different recorded reasons — too few clusters to resample,
+or a resample whose replicates carried too little of the reported estimand.
 
 What this does **not** cover, and the national run must: absent or late
 never-treated controls, markets entering and leaving the panel, anticipation, and

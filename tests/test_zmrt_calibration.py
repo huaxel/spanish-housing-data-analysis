@@ -141,7 +141,14 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     at_mde = results["at_mde"]
     assert at_mde["tau_over_claimed_mde"] == 1.0
     assert at_mde["detection_rate"] == 0.787
-    assert at_mde["verdicts"]["ESTIMATE_DETECTED"] == 212
+    # The |t| test fires on 78.7%; the *rule* cannot print that as a verdict any
+    # more, because amendment A1 refuses a block SE whose replicates carried
+    # under 0.90 of the reported estimand's weight and every calibrated design is
+    # twelve clusters with one cohort per cluster. Reported rather than papered
+    # over: the label this section used to pin (ESTIMATE_DETECTED in 70.7%) is
+    # now unreachable at every shape in this battery.
+    assert "ESTIMATE_DETECTED" not in at_mde["verdicts"]
+    assert at_mde["verdicts"]["DIRECTIONAL_ONLY"] == 270
     # The finding, in numbers: a flat pre-period fails a 5% gate 10% of the time,
     # and repricing the gate with the cluster bootstrap does not change it — so
     # the cause is the pooled statistic, not the SE. Gating on the window nearest
@@ -151,7 +158,8 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     assert headline["pretrend_reject_single_window"] == 0.07
     assert results["null"]["pretrend_reject"] == 0.10
     # Size at a true zero effect, and the pool of clean panels the gate removes.
-    assert results["null"]["verdicts"]["ESTIMATE_DETECTED"] == 22
+    assert "ESTIMATE_DETECTED" not in results["null"]["verdicts"]
+    assert results["null"]["verdicts"]["DIRECTIONAL_ONLY"] == 270
     assert results["null"]["verdicts"]["NOT_IDENTIFIABLE_PRETREND"] == 30
     # The experiment that refuted "thin control pools cause the gate's excess":
     # quadrupling the pool makes the reported SE *more* optimistic, not less, and
@@ -162,7 +170,9 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     assert pool20["se_bias_block"] == -0.106
     assert pool20["coverage_cell"] == 0.877
     assert pool20["pretrend_reject"] == 0.137
-    assert pool20["verdicts"]["ESTIMATE_DETECTED"] == 30, "size 10% at a zero effect"
+    # Size 10% at a true zero effect is still measured — by the raw statistic,
+    # because A1 denies the rule the SE it would have used to print it.
+    assert "ESTIMATE_DETECTED" not in pool20["verdicts"]
 
     # The mechanism, and the explanation it refuted. A noiseless control arm
     # halves the SE bias and leaves the gate at 13%, so the control arm's own

@@ -67,7 +67,13 @@ on average, and refuses one whose coverage was never recorded. It was written
 before the national data existed, and it wants the reviewer's eye rather than a
 second opinion from me — its effect is that a twelve-cluster national design
 lands `DIRECTIONAL_ONLY` whatever the point estimate says, so if it is wrong it is
-wrong in a way that visibly suppresses a result. The matching caliper
+wrong in a way that visibly suppresses a result. Re-running the calibration says
+how total that is: `ESTIMATE_DETECTED` is now reached in **none** of the eighteen
+calibrated designs, against 70,7% at the advertised MDE before the amendment. The
+rule has one priced branch and it is closed at every shape measured here. Either
+that is the honest verdict for a design whose cohorts are its clusters, or the
+rule needs an SE that survives the floor — and that second amendment has to be
+calibrated against the national shape before anyone adopts it. The matching caliper
 applied market by market is in too: controls drawn only from the treated market's
 own bin of two-year pre-growth give −6,68 / −7,04 / −6,34% across bands against
 the cohort-median −5,81 / −6,57 / −6,66%, placebos passing, at the cost of
