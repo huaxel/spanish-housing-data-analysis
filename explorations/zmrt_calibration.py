@@ -168,6 +168,10 @@ def run_design(
     pretrend_reject_between = 0
     pretrend_reject_shared = 0
     shared_gate_seen = 0
+    cover_shared_upper = 0
+    upper_se: list[float] = []
+    pretrend_reject_shared_upper = 0
+    upper_gate_seen = 0
     pretrend_reject = 0
     pretrend_reject_block = 0
     block_gate_seen = 0
@@ -210,6 +214,11 @@ def run_design(
             shared_se.append(shared)
             if abs(att - target) <= 1.96 * shared:
                 cover_shared += 1
+        upper = overall.get("se_shared_arm_upper")
+        if upper:
+            upper_se.append(upper)
+            if abs(att - target) <= 1.96 * upper:
+                cover_shared_upper += 1
         pre_between = (res.get("pretrend") or {}).get("t_between_cells")
         if pre_between is not None and abs(pre_between) > 1.96:
             pretrend_reject_between += 1
@@ -246,6 +255,10 @@ def run_design(
             shared_gate_seen += 1
             if abs(agg_gate["t_shared_arm"]) > 1.96:
                 pretrend_reject_shared += 1
+        if agg_gate.get("t_shared_arm_upper") is not None:
+            upper_gate_seen += 1
+            if abs(agg_gate["t_shared_arm_upper"]) > 1.96:
+                pretrend_reject_shared_upper += 1
         pre_block = overall.get("pretrend_block_t")
         if pre_block is not None:
             block_gate_seen += 1
@@ -291,6 +304,16 @@ def run_design(
         if shared_se and true_sd
         else None,
         "coverage_shared": round(cover_shared / len(shared_se), 3) if shared_se else None,
+        "pretrend_reject_shared_upper": (
+            round(pretrend_reject_shared_upper / upper_gate_seen, 3) if upper_gate_seen else None
+        ),
+        "mean_shared_upper": round(statistics.fmean(upper_se), 6) if upper_se else None,
+        "se_bias_shared_upper": round(statistics.fmean(upper_se) / true_sd - 1, 3)
+        if upper_se and true_sd
+        else None,
+        "coverage_shared_upper": (
+            round(cover_shared_upper / len(upper_se), 3) if upper_se else None
+        ),
         "coverage_between": round(cover_between / len(between_se), 3) if between_se else None,
         "coverage_cell": round(cover_cell / len(cell_se), 3) if cell_se else None,
         "coverage_block": round(cover_block / len(block_se), 3) if block_se else None,

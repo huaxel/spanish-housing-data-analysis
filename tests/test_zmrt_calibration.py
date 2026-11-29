@@ -271,10 +271,11 @@ def test_the_shared_arm_brackets_the_truth_from_above():
     period, so their error is common rather than independent. Pricing it as
     common (`se_shared_arm`) is the opposite mistake to pricing it as
     independent (`se`), and the calibration says where each lands: `se` is
-    8.7-29.3% short of the true SD with 84-91% coverage, the shared arm is
-    18.8-57.7% over with 94-100% coverage. In every design both statistics
-    exist, the true SD sits between them — that ordering is the finding, and it
-    is why this note reports a bracket rather than a single interval.
+    8.7-29.3% short of the true SD with 84-91% coverage, the shared-arm
+    approximation is 3.9-23.3% over with 93-99.5%, and the strict upper bound is
+    18.8-57.7% over with 94-100%. In every design the true SD sits above the cell
+    figure and at or below the bound — that ordering is the finding, and it is
+    why this note reports a bracket rather than a single interval.
 
     The last assertion is the honest cost of repairing the gate's size. Pricing
     the pooled placebo with the shared arm takes its false-failure rate from
@@ -294,25 +295,37 @@ def test_the_shared_arm_brackets_the_truth_from_above():
         bracketed += 1
     assert bracketed >= 12
 
+    # Two shared-arm statistics, with different meanings. The plain one averages
+    # the cells' variances within a group (an approximation, and the calibrated
+    # one wherever the control pool is wide); the _upper one takes the largest
+    # (a strict bound, since it assumes perfect correlation).
     null = results["null"]
-    assert null["se_bias_shared"] == 0.314
-    assert null["coverage_shared"] == 0.977
-    assert null["pretrend_reject_shared"] == 0.0
+    assert null["se_bias_shared"] == 0.177
+    assert null["coverage_shared"] == 0.967
+    assert null["pretrend_reject_shared"] == 0.017
+    assert null["se_bias_shared_upper"] == 0.314
+    assert null["coverage_shared_upper"] == 0.977
+    assert null["pretrend_reject_shared_upper"] == 0.0
 
+    # Twenty controls is the national run's regime, and there the approximation is
+    # nearly exact where the bootstrap is 10.6% short.
     pool20 = results["pool20"]
-    assert pool20["se_bias_shared"] == 0.188
-    assert pool20["coverage_shared"] == 0.977
-    assert pool20["pretrend_reject_shared"] == 0.017
+    assert pool20["se_bias_shared"] == 0.039
+    assert pool20["coverage_shared"] == 0.953
+    assert pool20["pretrend_reject_shared"] == 0.04
+    assert pool20["se_bias_shared_upper"] == 0.188
 
     shape = results["artifact_shape_null"]
-    assert shape["se_bias_shared"] == 0.229
-    assert shape["coverage_shared"] == 0.963
-    assert shape["pretrend_reject_shared"] == 0.03
+    assert shape["se_bias_shared"] == 0.083
+    assert shape["coverage_shared"] == 0.95
+    assert shape["pretrend_reject_shared"] == 0.04
+    assert shape["se_bias_shared_upper"] == 0.229
 
     # Repairing the size destroys the power, at the shape where it matters.
     one = results["artifact_shape_slope_one"]
     assert one["pretrend_reject"] == 0.203
-    assert one["pretrend_reject_shared"] == 0.043
+    assert one["pretrend_reject_shared"] == 0.063
+    assert one["pretrend_reject_shared_upper"] == 0.043
 
 
 def test_unequal_cohorts_make_the_estimand_the_largest_cohorts_effect():
@@ -365,6 +378,7 @@ def test_a_cohort_that_is_a_single_cluster_breaks_the_bootstrap():
     four = data["results"]["pool20_four_cohorts"]
     assert four["se_bias_block"] == -0.066
     assert lone["se_bias_block"] < four["se_bias_block"]
-    # And the shared-arm bound, which does not resample, holds up here.
-    assert lone["coverage_shared"] == 0.965
+    # And the shared-arm statistics, which do not resample, hold up here.
+    assert lone["coverage_shared"] == 0.955
+    assert lone["coverage_shared_upper"] == 0.965
     assert lone["coverage_shared"] > lone["coverage_block"]

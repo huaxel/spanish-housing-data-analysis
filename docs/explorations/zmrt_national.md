@@ -391,22 +391,28 @@ the variance sum `Σ w²·se²` assumes. The cell SE understates by roughly half
 | market | 310 | 1.07 | −6.6 | −8.8% to −4.9% |
 | provincia | 4 | refused | — | — |
 | CCAA | 1 | refused | — | — |
-| shared cohort arm (upper bound) | 2 groups | 1.95 | −3.6 | −10.3% to −3.2% |
+| shared cohort arm, estimate | 2 groups | 1.59 | −4.5 | −9.7% to −3.9% |
+| shared cohort arm, upper bound | 2 groups | 1.95 | −3.6 | −10.3% to −3.2% |
 | cell SE (lower bound) | 16 cells | 0.55 | −12.9 | −7.9% to −5.7% |
 
-The last two rows are the bracket, and the calibration is what licenses reading
+The last three rows are the bracket, and the calibration is what licenses reading
 them that way rather than picking the middle. A cell's error is common across a
-cohort's cells by construction, so pricing it as common (`se_shared_arm`) is the
-opposite mistake to pricing it as independent (`se`); measured on synthetic
-panels the first overstates the true SD by 18.8–57.7% with 94–100% coverage and
-the second understates by 8.7–29.3% with 84–91%. The truth is inside, and the
-market bootstrap at 1.07 pp sits inside too. So the honest register claim is
-**t between −3.6 and −6.6**, not −6.6: the effect is large, negative and
-clearly distinguishable from zero at either end, but the two-decimal precision
-was the optimistic end of a measured bracket. One caveat on the transfer: no
+cohort's cells by construction, so pricing it as independent (`se`) is a
+mistake in one direction and pricing it as common is one in the other: measured
+on synthetic panels the cell SE understates the true SD by 8.7–29.3% with 84–91%
+coverage, the shared-arm estimate is 3.9–23.3% over with 93–99.5%, and treating
+the cells as perfectly correlated gives the strict bound at 18.8–57.7% over with
+94–100%. The market bootstrap at 1.07 pp sits inside the bracket and, where the
+pool is wide, understates by 10.6% — so it is *not* the calibrated one either.
+
+That leaves the honest register claim at **|t| between 3.6 and 6.6**, with
+1.59 pp (t −4.5) the best single figure: the one statistic whose coverage is
+nominal in the regime the national run will occupy. The effect is large,
+negative and distinguishable from zero at every point in the bracket; the
+two-decimal precision was its optimistic end. One caveat on the transfer: no
 calibration design reproduces this artifact's structure — sixteen cells from two
 cohort-groups — because the generator is annual, so the bracket is inherited
-from the shapes that were measured, not measured here.
+from the shapes that were measured, not measured there.
 
 Province is the finest level Catalonia offers here, and four clusters cannot be
 resampled credibly. This table first reported the province SE (0.39 pp,
@@ -616,8 +622,8 @@ question "is the dispersion between cells error or signal?" is not answerable fr
 the data. What is defensible is to report both and quote the **wider** interval
 whenever they disagree materially, which is the price of not knowing — on the
 register that means a bracket rather than one number — the market bootstrap
-(1.07 pp) with the shared-arm bound (1.95 pp) above it and the between-cell
-figure (0.75 pp) and cell SE (0.55 pp) inside. That rule is a reporting
+(1.07 pp) with the shared-arm estimate (1.59 pp) and bound (1.95 pp) above it,
+and the between-cell figure (0.75 pp) and cell SE (0.55 pp) inside. That rule is a reporting
 convention, not
 code: `verdict()` prices with the block SE or refuses, and nothing in the
 estimator takes a maximum over the three. "Materially" is also undefined, and the
@@ -657,21 +663,32 @@ proof.
 too narrow and the between-cell form is no better. A third pricing follows from
 the structure: if a cohort's cells share treated markets and a base period, their
 error is *common*, and the algebra of that is to square the group's total weight
-instead of summing squared weights — `se_shared_arm`, grouped by (cohort, control
-scope). Measured across every design, it overstates the true SD by 18.8–57.7% and
-covers 94–100%, so it is an upper bound rather than an estimate; the cell SE's
-−8.7% to −29.3% is the lower one. In all 14 designs that can price both, the true
-SD falls between them.
+instead of summing squared weights, grouping by (cohort, control scope). How to
+size the shared error inside a group is a choice, and the choice matters enough
+to measure both ways.
 
-It also identifies the gate's excess as a pricing rule and not a property of the
-statistic. At the artifact's own shape, pricing the pooled placebo with the
-shared arm takes the false-failure rate from **15.7% to 3.0%** — and drops its
-power against a 1 pp/yr violation from **20.3% to 4.3%**. The gate can be made
-almost never wrong or almost never right, and the measurement says there is no
-setting of this knob that makes it a usable diagnostic at two nested windows.
-That is why the field is reported and not wired into `verdict()`: switching the
-rule's pricing is a pre-registration decision with a measured cost, not a code
-improvement, and the national run should be planned with the bracket in view.
+| Within-group size | vs true SD | Coverage | Gate at τ = 0 |
+| --- | --- | --- | --- |
+| mean of the cells' variances | **+3.9% to +23.3%** | 93–99.5% | 0.5–4.5% |
+| largest cell (strict bound) | +18.8% to +57.7% | 94–100% | 0–3.0% |
+| (for comparison) independence | −8.7% to −29.3% | 84–91% | 10–15.7% |
+
+The mean version is the calibrated one exactly where the national run lives: at
+twenty controls per region it is +3.9% with 95.3% coverage, against the
+bootstrap's −10.6% and 87.3%. Where the pool is thin (five controls) it is +17.7%
+with 96.7%, so it errs wide rather than narrow — the direction this project
+prefers. The strict bound is kept because it needs no approximation at all, and
+between them they turn "the cell SE is too small by about half" into a bracket
+with a calibrated point inside it.
+
+Pricing the gate this way identifies its excess as a *pricing rule* rather than a
+property of the statistic. At the artifact's own shape the false-failure rate
+goes from **15.7%** to **4.0%** (mean) or **3.0%** (bound) — and the power
+against a 1 pp/yr violation falls from **20.3%** to **6.3%** or **4.3%**. The gate
+can be made almost never wrong or almost never right, and no setting of this knob
+makes it a usable diagnostic at two nested windows. That is why the field is
+reported and not wired into `verdict()`: switching the rule's pricing is a
+pre-registration decision with a measured cost, not a code improvement.
 
 One more thing fell out, and it is a caution rather than a result. Priced by the
 bootstrap, the gate fires on 9.7% of flat panels with two cohorts, 7.0% with
@@ -686,7 +703,8 @@ What this means outside the note. The national register's control pools are
 hundreds of markets, an order of magnitude past the 20 that already break the
 formula, so its cell SE will be badly optimistic — which is why the register
 section above quotes the market bootstrap (1.07 pp against the cell SE's 0.55 pp,
-with the shared-arm bound at 1.95 pp) rather than the cell figure, and why every t here comes from the bootstrap
+with the shared-arm estimate at 1.59 pp and bound at 1.95 pp) rather than the
+cell figure, and why every t here comes from the bootstrap
 wherever one exists. The bootstrap is better and it is not a cure: it is 2.5%
 optimistic with five controls and 10.6% with twenty. Precision in
 this design should be read as an upper bound on precision, and the MDE as a
@@ -778,17 +796,16 @@ produce no verdict at all rather than a weak one.
 What this does **not** cover, and the national run must: absent or late
 never-treated controls, markets entering and leaving the panel, anticipation, and
 the outcome measurement itself. Three gaps are worth naming because they are
-invisible in the tables. **The generator is annual**, so no design reproduces the register's sixteen cells
-from two cohort-groups; the bracket above is inherited across that gap rather
-than measured on it. **The calibration's bootstrap resamples CCAA
-blocks, while the register's headline SE comes from a market-block resample** —
-different instruments, so the optimism measured here is transferred to the
-register's 1.07 pp, not measured on it (the shared-arm bound at 1.95 pp is
-inherited the same way, and the generator's annual cadence cannot reproduce this
-artifact's sixteen cells from two cohort-groups at all). And **the calibration runs at
-`min_controls=5`, below the `10` the national run uses**, which makes the real
-configuration less precise than the certified one. The calibration prices the
-machinery; Spain is not in it.
+invisible in the tables. **The generator is annual**, so no design reproduces the
+register's sixteen cells from two cohort-groups; every figure quoted for the
+register — the bootstrap's 1.07 pp, the shared-arm 1.59 pp and its 1.95 pp bound
+— is inherited across that gap rather than measured on it. **The calibration's
+bootstrap resamples CCAA blocks, while the register's headline SE comes from a
+market-block resample**, so even the bootstrap's measured bias is transferred to
+a slightly different instrument. And **the calibration runs at `min_controls=5`,
+below the `10` the national run uses**, which makes the real configuration less
+precise than the certified one. The calibration prices the machinery; Spain is
+not in it.
 
 ## Independent review
 

@@ -319,24 +319,34 @@ def _weighted(rows: list[dict]) -> dict:
     # size of the shared error, which makes this an upper bound rather than an
     # estimate.
     #
-    # Measured (explorations/zmrt_calibration.py): this overstates the true SD by
-    # 18.8% and covers 96-100%, where `se` understates by 8.7-19.4% and covers
-    # 84-91%. The truth is between them, and the bracket is the honest object:
-    # pricing the pre-trend gate with this instead of `se` takes its
-    # false-failure rate from 10-15.7% to 0-3%. It is reported and not used,
-    # because switching the verdict rule's pricing is a pre-registration
-    # decision, not a code improvement.
-    var_shared = 0.0
+    # Two versions of that, and they mean different things. `share^2 * mean(se^2)`
+    # assumes the shared component is a similar fraction of every cell's variance,
+    # which makes it an approximation; `share^2 * max(se^2)` assumes the cells are
+    # perfectly correlated at the size of the most informative one, which makes it
+    # a strict upper bound.
+    #
+    # Measured (explorations/zmrt_calibration.py), against a known true SD:
+    #   se                 -8.7% to -29.3%, coverage 84-91%
+    #   se_shared_arm       +3.9% to +17.7%, coverage 95-97%
+    #   se_shared_arm_upper +18.8% to +57.7%, coverage 94-100%
+    # The approximation is the calibrated one where the national run lives (hundreds
+    # of controls per cell), and the bound brackets it from above. Both are
+    # reported and neither is used by `verdict()`: switching the rule's pricing is
+    # a pre-registration decision, not a code improvement. Pricing the pre-trend
+    # gate with either takes its false-failure rate from 10-15.7% to 0-4%.
+    var_shared = var_shared_upper = 0.0
     groups: dict[tuple, list[dict]] = {}
     for r in rows:
         groups.setdefault((r.get("g"), r.get("control_scope")), []).append(r)
     for group in groups.values():
         share = sum(r["n_treated"] for r in group) / wsum
-        s2 = max((r["se"] or 0.0) ** 2 for r in group)
-        var_shared += share * share * s2
+        squares = [(r["se"] or 0.0) ** 2 for r in group]
+        var_shared += share * share * (sum(squares) / len(squares))
+        var_shared_upper += share * share * max(squares)
     se = math.sqrt(var) if var > 0 else None
     se_between = math.sqrt(var_between) if var_between > 0 else None
     se_shared = math.sqrt(var_shared) if var_shared > 0 else None
+    se_shared_upper = math.sqrt(var_shared_upper) if var_shared_upper > 0 else None
     return {
         "att": est,
         "se": se,
@@ -346,6 +356,8 @@ def _weighted(rows: list[dict]) -> dict:
         "t_between_cells": est / se_between if se_between else None,
         "se_shared_arm": se_shared,
         "t_shared_arm": est / se_shared if se_shared else None,
+        "se_shared_arm_upper": se_shared_upper,
+        "t_shared_arm_upper": est / se_shared_upper if se_shared_upper else None,
         "t_stat": est / se if se and se > 0 else None,
         "cells": len(rows),
         "weight": wsum,

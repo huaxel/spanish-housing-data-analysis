@@ -135,9 +135,11 @@ t −12,9) understates by about half because the 16 cells reuse the same control
 and cohorts; resampling whole markets gives 1,07 pp and a 95% interval of
 −8,8% to −4,9%, while province blocks (4 clusters) are too lumpy to use and CCAA
 blocks still refuse. The calibration then supplied the other end of the bracket:
-pricing the shared cohort arm as common gives 1,95 pp, so the honest register
-claim is |t| between 3,6 and 6,6 rather than 6,6 — the effect is large and
-negative at either end, and the two-decimal precision was the optimistic one.
+pricing the shared cohort arm as common gives 1,59 pp (and 1,95 pp treating the
+cells as perfectly correlated), so the honest register claim is |t| between 3,6
+and 6,6 with 1,59 pp the best single figure — the one statistic whose coverage
+is nominal where the national run lives. The effect is large and negative at
+every point in the bracket; the two-decimal precision was the optimistic end.
 *Matching on pre-growth*: restricting controls to within
 0,10 log points of the cohort's own two-year growth moves −6,83% to −5,81% at
 t −10,5, so selection is worth about 1 pp of a 7 pp effect. Net effect on the

@@ -27,10 +27,13 @@ the first pass's open question about *why* the cell SE is narrow: a cohort's
 cells share their error, and pricing that (`se_shared_arm`) brackets the truth
 from above at +18.8% to +57.7% where the cell form brackets it from below at
 −8.7% to −29.3% — so the register's precision claim is now |t| between 3,6 and
-6,6, not 6,6, and the gate's over-rejection is identified as that pricing rule.
-A third pass should attack the bracket's upper end (the `max`-within-group
-choice is an arbitrary bound) and the annual generator's inability to reproduce
-the register's cell structure. Full disposition table in the same section of the
+6,6 with 1,59 pp (t −4,5) the best single figure, and the gate's over-rejection
+is identified as that pricing rule. The within-group sizing was measured too
+(mean of the cells' variances: +3,9% at twenty controls, 95,3% coverage; largest
+cell: +18,8% to +57,7%, a strict bound). A third pass should attack what is left
+of the assumption — that within-group covariance is either zero or perfect, when
+the truth is a shared base-period component that is neither — and the annual
+generator's inability to reproduce the register's cell structure. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than
