@@ -260,11 +260,14 @@ def test_shared_arm_variance_prices_the_error_a_cohorts_cells_have_in_common():
         {"att": 0.16, "se": 0.02, "n_treated": 4, "g": 2023, "control_scope": "ccaa:A"},
     ]
     agg = did._weighted(cells)
-    # Four cells of equal weight: independence gives sqrt(4 * 1/16 * se^2) = se/2,
-    # the shared arm gives 1 * se because the four errors are one error.
+    # Four cells of equal weight, se = 0.02. Independence sums the squared
+    # weights: sqrt(4 * 1/16 * se^2) = se/2. Halving the twelve cross terms adds
+    # 6 * 1/16 * se^2, giving sqrt(2.5) * se / 4 = 0.0158; the rho = 1 limit sums
+    # to (4 * 1/4 * se)^2 = se.
     assert agg["se"] == pytest.approx(0.01)
-    assert agg["se_shared_arm"] == pytest.approx(0.02)
-    assert agg["t_shared_arm"] == pytest.approx(agg["att"] / 0.02)
+    assert agg["se_shared_arm"] == pytest.approx(0.0158, abs=1e-4)
+    assert agg["se_shared_arm_upper"] == pytest.approx(0.02)
+    assert agg["t_shared_arm"] == pytest.approx(agg["att"] / agg["se_shared_arm"])
     # Separate groups are separate arms, so they add like independent cells.
     split = did._weighted([{**c, "control_scope": f"ccaa:{i}"} for i, c in enumerate(cells)])
     assert split["se_shared_arm"] < agg["se_shared_arm"]

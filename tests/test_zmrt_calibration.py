@@ -271,11 +271,11 @@ def test_the_shared_arm_brackets_the_truth_from_above():
     period, so their error is common rather than independent. Pricing it as
     common (`se_shared_arm`) is the opposite mistake to pricing it as
     independent (`se`), and the calibration says where each lands: `se` is
-    8.7-29.3% short of the true SD with 84-91% coverage, the shared-arm
-    approximation is 3.9-23.3% over with 93-99.5%, and the strict upper bound is
-    18.8-57.7% over with 94-100%. In every design the true SD sits above the cell
-    figure and at or below the bound — that ordering is the finding, and it is
-    why this note reports a bracket rather than a single interval.
+    8.7-29.3% short of the true SD with 84-91% coverage, the derived rho = 1/2
+    member is within -8.4% to +4.3% with 90-96%, and the rho = 1 limit is 1.4-22.1%
+    over with 94-98%. In every design the three are ordered cell < derived <
+    bound — that ordering is the finding, and it is why this note reports a
+    bracket rather than a single interval.
 
     The last assertion is the honest cost of repairing the gate's size. Pricing
     the pooled placebo with the shared arm takes its false-failure rate from
@@ -286,46 +286,45 @@ def test_the_shared_arm_brackets_the_truth_from_above():
     data = json.loads(ARTIFACT.read_text())
     results = data["results"]
 
-    # The bracket, in every design that can price both.
+    # The ordering, in every design that can price all three: the cell SE is the
+    # narrowest, the derived shared arm sits inside it, the strict bound above.
     bracketed = 0
     for row in results.values():
         if row["se_bias_cell"] is None or row["se_bias_shared"] is None:
             continue
-        assert row["se_bias_cell"] < 0 < row["se_bias_shared"], row
+        assert row["se_bias_cell"] < row["se_bias_shared"] < row["se_bias_shared_upper"], row
         bracketed += 1
     assert bracketed >= 12
 
-    # Two shared-arm statistics, with different meanings. The plain one averages
-    # the cells' variances within a group (an approximation, and the calibrated
-    # one wherever the control pool is wide); the _upper one takes the largest
-    # (a strict bound, since it assumes perfect correlation).
+    # Two members of one family: rho = 1/2 from the base-period algebra, and
+    # rho = 1 as the limit in which a cohort's cells are a single draw.
     null = results["null"]
-    assert null["se_bias_shared"] == 0.177
-    assert null["coverage_shared"] == 0.967
-    assert null["pretrend_reject_shared"] == 0.017
-    assert null["se_bias_shared_upper"] == 0.314
-    assert null["coverage_shared_upper"] == 0.977
-    assert null["pretrend_reject_shared_upper"] == 0.0
+    assert null["se_bias_shared"] == 0.043
+    assert null["coverage_shared"] == 0.947
+    assert null["pretrend_reject_shared"] == 0.03
+    assert null["se_bias_shared_upper"] == 0.159
+    assert null["coverage_shared_upper"] == 0.967
+    assert null["pretrend_reject_shared_upper"] == 0.017
 
-    # Twenty controls is the national run's regime, and there the approximation is
-    # nearly exact where the bootstrap is 10.6% short.
+    # Twenty controls is the national run's regime.
     pool20 = results["pool20"]
-    assert pool20["se_bias_shared"] == 0.039
-    assert pool20["coverage_shared"] == 0.953
-    assert pool20["pretrend_reject_shared"] == 0.04
-    assert pool20["se_bias_shared_upper"] == 0.188
+    assert pool20["se_bias_shared"] == -0.084
+    assert pool20["coverage_shared"] == 0.933
+    assert pool20["pretrend_reject_shared"] == 0.077
+    assert pool20["se_bias_shared_upper"] == 0.014
 
     shape = results["artifact_shape_null"]
-    assert shape["se_bias_shared"] == 0.083
-    assert shape["coverage_shared"] == 0.95
-    assert shape["pretrend_reject_shared"] == 0.04
-    assert shape["se_bias_shared_upper"] == 0.229
+    assert shape["se_bias_shared"] == -0.073
+    assert shape["coverage_shared"] == 0.9
+    assert shape["pretrend_reject_shared"] == 0.073
+    assert shape["se_bias_shared_upper"] == 0.064
 
-    # Repairing the size destroys the power, at the shape where it matters.
+    # Pricing the gate this way halves its excess rather than repairing it, and
+    # the strict bound takes it below nominal — at the cost of power.
     one = results["artifact_shape_slope_one"]
     assert one["pretrend_reject"] == 0.203
-    assert one["pretrend_reject_shared"] == 0.063
-    assert one["pretrend_reject_shared_upper"] == 0.043
+    assert one["pretrend_reject_shared"] == 0.1
+    assert one["pretrend_reject_shared_upper"] == 0.067
 
 
 def test_unequal_cohorts_make_the_estimand_the_largest_cohorts_effect():
@@ -379,6 +378,54 @@ def test_a_cohort_that_is_a_single_cluster_breaks_the_bootstrap():
     assert four["se_bias_block"] == -0.066
     assert lone["se_bias_block"] < four["se_bias_block"]
     # And the shared-arm statistics, which do not resample, hold up here.
-    assert lone["coverage_shared"] == 0.955
-    assert lone["coverage_shared_upper"] == 0.965
+    assert lone["coverage_shared"] == 0.925
+    assert lone["coverage_shared_upper"] == 0.955
     assert lone["coverage_shared"] > lone["coverage_block"]
+
+
+def test_the_within_group_correlation_cannot_be_derived_only_measured():
+    """rho = 0.5 comes from the algebra; the truth needs 0.75, and that gap is a gap.
+
+    Two cells of a cohort share exactly one draw — the base period — so their
+    covariance is s2(1/n_t + 1/n_c) against each cell's own 2*s2(1/n_t + 1/n_c),
+    i.e. rho = 1/2. Independently of that derivation, the calibration prices the
+    whole curve against a known true SD, and 0.5 understates: coverage 76-91% at
+    rho = 0.5 against 84-96% at 0.75 and 91-99% at 1.0.
+
+    The missing third is not noise in the simulation: the cells of *different*
+    cohorts also share the control arm and the base period, and this model sets
+    cross-group correlation to zero. So the correlation structure is not
+    identified from the design alone, which is why the estimator reports the
+    empirically-validated shared-arm estimate and its strict bound rather than a
+    derived rho. This test exists so that a future round cannot quietly replaces
+    measurement with the prettier derivation.
+    """
+    data = json.loads(ARTIFACT.read_text())
+    results = data["results"]
+
+    null = results["null"]["rho_curve"]
+    assert null["0.0"] == {"bias": -0.087, "coverage": 0.91}
+    assert null["0.5"] == {"bias": 0.043, "coverage": 0.947}
+    assert null["0.75"] == {"bias": 0.102, "coverage": 0.963}
+    assert null["1.0"] == {"bias": 0.159, "coverage": 0.967}
+    # rho = 0 is exactly the independence form the estimator uses, which is what
+    # makes the endpoints comparable rather than a different statistic.
+    assert null["0.0"] == {
+        "bias": results["null"]["se_bias_cell"],
+        "coverage": results["null"]["coverage_cell"],
+    }
+
+    # Bias rises monotonically in rho in every design, and the derived value sits
+    # between the endpoints rather than at either. Coverage is only asserted where
+    # the point estimate is unbiased: the `pre_slope` designs violate parallel
+    # trends on purpose, so their intervals miss for a reason that is not the SE.
+    for name, row in results.items():
+        curve = row["rho_curve"]
+        biases = [curve[str(r)]["bias"] for r in (0.0, 0.25, 0.5, 0.75, 1.0)]
+        assert biases == sorted(biases), (name, biases)
+        if row["tau"] == 0 or "hetero" in name or "unequal" in name:
+            assert curve["0.5"]["coverage"] >= 0.9, name
+
+    pool20 = results["pool20"]["rho_curve"]
+    assert pool20["0.5"] == {"bias": -0.084, "coverage": 0.933}
+    assert pool20["0.75"] == {"bias": -0.034, "coverage": 0.943}

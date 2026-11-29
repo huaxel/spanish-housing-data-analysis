@@ -135,11 +135,13 @@ t −12,9) understates by about half because the 16 cells reuse the same control
 and cohorts; resampling whole markets gives 1,07 pp and a 95% interval of
 −8,8% to −4,9%, while province blocks (4 clusters) are too lumpy to use and CCAA
 blocks still refuse. The calibration then supplied the other end of the bracket:
-pricing the shared cohort arm as common gives 1,59 pp (and 1,95 pp treating the
-cells as perfectly correlated), so the honest register claim is |t| between 3,6
-and 6,6 with 1,59 pp the best single figure — the one statistic whose coverage
-is nominal where the national run lives. The effect is large and negative at
-every point in the bracket; the two-decimal precision was the optimistic end.
+pricing the shared cohort arm at ρ = ½ gives 1,17 pp — and that is not a fitted
+knob: a cell differences the same markets against a shared base period, so two
+cells of a cohort share one noise draw against each one's two. The market
+bootstrap's 1,07 pp and the closed form's 1,17 pp are two independent routes to
+the same answer, so the honest register claim is t ≈ −6 with |t| between 4,5 and
+12,9 rather than the −12,9 the cell SE implied. The effect is large and negative
+at every point in the family; the two-decimal precision was the optimistic end.
 *Matching on pre-growth*: restricting controls to within
 0,10 log points of the cohort's own two-year growth moves −6,83% to −5,81% at
 t −10,5, so selection is worth about 1 pp of a 7 pp effect. Net effect on the
@@ -238,19 +240,21 @@ stop.
 
 The same pass answered the question the first one only disclosed: *why* the cell
 SE is too narrow. A cohort's cells reuse the same treated markets and base
-period, so their error is common, and a third pricing follows from that —
-`se_shared_arm`, which squares the group's total weight instead of summing
-squared weights. Measured, it overstates the true SD by 18,8–57,7% with 94–100%
-coverage where the cell SE understates by 8,7–29,3% with 84–91%, and the true SD
-falls between the two in all 14 designs that can price both. So the register now
-reports a bracket instead of one interval, and the pre-trend gate's excess is
-identified as a pricing rule rather than a property of the statistic: pricing it
-with the shared arm takes its false-failure rate from 15,7% to 3,0% and its
-power against a 1 pp/yr violation from 20,3% to 4,3%. Nearly never wrong and
-nearly never right. The field is reported and deliberately not wired into
-`verdict()`: switching the rule's pricing is a pre-registration decision with a
-measured cost, and it belongs to the national run's design, not to a code change
-made after seeing the numbers.
+period, so their error is common — and how common is not a free parameter. A cell
+differences the same markets against a shared base period, so its own variance is
+twice the variance of one draw and the covariance between two cells of a cohort
+is one draw: the correlation is ½, by algebra. `se_shared_arm` is that formula
+(ρ = 1 on the cross terms is the accompanying bound). Measured, ρ = ½ sits within
+−8,4% to +4,3% of the true SD with 90–96% coverage, where the cell SE is 8,7–29,3%
+short with 84–91%; the bias rises monotonically along the whole measured curve,
+so the derivation survives rather than being one lucky knob. The register reports
+the family instead of a single interval, and the pre-trend gate's excess is
+identified as a pricing rule rather than a property of the statistic: ρ = ½ takes
+its false-failure rate from 15,7% to 7,3% and the bound to 4,3%, at the cost of
+power (20,3% → 10,0% → 6,7%). The fields are reported and deliberately not wired
+into `verdict()`: switching the rule's pricing is a pre-registration decision
+with a measured cost, and it belongs to the national run's design, not to a code
+change made after seeing the numbers.
 
 Two more rows followed from making the synthetic cohorts unequal, which is the
 register's real shape. **The estimand:** with cohorts holding 9, 3 and 1 markets

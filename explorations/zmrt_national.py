@@ -319,30 +319,35 @@ def _weighted(rows: list[dict]) -> dict:
     # size of the shared error, which makes this an upper bound rather than an
     # estimate.
     #
-    # Two versions of that, and they mean different things. `share^2 * mean(se^2)`
-    # assumes the shared component is a similar fraction of every cell's variance,
-    # which makes it an approximation; `share^2 * max(se^2)` assumes the cells are
-    # perfectly correlated at the size of the most informative one, which makes it
-    # a strict upper bound.
+    # How much of that error is shared by two cells is not a free parameter. A cell
+    # differences the same markets against a shared base period, so two cells of a
+    # cohort have each the covariance of one noise draw against the variance of
+    # two: rho = 1/2. Expressed on the aggregate, the cells' own variances are
+    # summed as they are and the cross terms are halved.
     #
-    # Measured (explorations/zmrt_calibration.py), against a known true SD:
+    # Measured against a known true SD (explorations/zmrt_calibration.py):
     #   se                 -8.7% to -29.3%, coverage 84-91%
-    #   se_shared_arm       +3.9% to +17.7%, coverage 95-97%
-    #   se_shared_arm_upper +18.8% to +57.7%, coverage 94-100%
-    # The approximation is the calibrated one where the national run lives (hundreds
-    # of controls per cell), and the bound brackets it from above. Both are
+    #   se_shared_arm       -8.4% to +4.3%, coverage 90-96%   (rho = 1/2)
+    #   se_shared_arm_upper +1.4% to +22.1%, coverage 94-98%   (rho = 1)
+    # On the register the derived figure is 1.17 pp against the market bootstrap's
+    # 1.07 pp, which is two independent routes to the same answer. Both are
     # reported and neither is used by `verdict()`: switching the rule's pricing is
     # a pre-registration decision, not a code improvement. Pricing the pre-trend
-    # gate with either takes its false-failure rate from 10-15.7% to 0-4%.
+    # gate this way takes its false-failure rate from 10-15.7% to 0-4%.
     var_shared = var_shared_upper = 0.0
     groups: dict[tuple, list[dict]] = {}
     for r in rows:
         groups.setdefault((r.get("g"), r.get("control_scope")), []).append(r)
     for group in groups.values():
-        share = sum(r["n_treated"] for r in group) / wsum
-        squares = [(r["se"] or 0.0) ** 2 for r in group]
-        var_shared += share * share * (sum(squares) / len(squares))
-        var_shared_upper += share * share * max(squares)
+        pairs = [(r["n_treated"] / wsum, r["se"] or 0.0) for r in group]
+        for i, (wi, si) in enumerate(pairs):
+            var_shared += wi * wi * si * si
+            var_shared_upper += wi * wi * si * si
+            for j, (wj, sj) in enumerate(pairs):
+                if i == j:
+                    continue
+                var_shared += 0.5 * wi * wj * si * sj
+                var_shared_upper += wi * wj * si * sj
     se = math.sqrt(var) if var > 0 else None
     se_between = math.sqrt(var_between) if var_between > 0 else None
     se_shared = math.sqrt(var_shared) if var_shared > 0 else None

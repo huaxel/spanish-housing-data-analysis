@@ -24,6 +24,7 @@ artifacts/zmrt_calibration.json. Design note: docs/explorations/zmrt_national.md
 from __future__ import annotations
 
 import json
+import math
 import random
 import statistics
 import sys
@@ -116,6 +117,35 @@ def panel(
     return obs, treated
 
 
+RHO_GRID = (0.0, 0.25, 0.5, 0.75, 1.0)
+
+
+def cells_of(res: dict) -> list[dict]:
+    """The post cells a result carries, or an empty list."""
+    return res.get("cells") or []
+
+
+def _rho_se(cells: list[dict], rho: float) -> float | None:
+    """Aggregate SE with correlation `rho` within a (cohort, scope) group.
+
+    The cells' own variances are never scaled; rho applies to the off-diagonal
+    terms only. So rho = 0 reproduces the independence form exactly and rho = 1
+    gives (sum of w*se)^2, the limit in which every cell of a group is one draw.
+    """
+    if not cells:
+        return None
+    wsum = sum(c["n_treated"] for c in cells)
+    var = 0.0
+    for i, c in enumerate(cells):
+        for j, d in enumerate(cells):
+            if (c["g"], c["control_scope"]) != (d["g"], d["control_scope"]):
+                continue
+            weight = (c["n_treated"] / wsum) * (d["n_treated"] / wsum)
+            product = (c["se"] or 0.0) * (d["se"] or 0.0)
+            var += weight * product * (1.0 if i == j else rho)
+    return math.sqrt(var) if var > 0 else None
+
+
 def _verdict_block(res: dict, treated_ccaas: int) -> dict:
     """The block `verdict()` reads, built the way `run_outcome` builds it."""
     return {
@@ -172,6 +202,14 @@ def run_design(
     upper_se: list[float] = []
     pretrend_reject_shared_upper = 0
     upper_gate_seen = 0
+    # Within-group correlation sweep. rho = 0 is the independence assumption the
+    # code uses, rho = 1 with the largest cell is the strict bound, and the
+    # structure implies 0.5: two cells of a cohort share the base-period draw and
+    # nothing else, so Cov = s2(1/n_t + 1/n_c) against Var = 2*s2(1/n_t + 1/n_c).
+    # Measuring the whole curve says whether the model can be derived or only
+    # fitted.
+    rho_hits: dict[float, list[float]] = {rho: [] for rho in RHO_GRID}
+    rho_cover = {rho: 0 for rho in RHO_GRID}
     pretrend_reject = 0
     pretrend_reject_block = 0
     block_gate_seen = 0
@@ -214,6 +252,13 @@ def run_design(
             shared_se.append(shared)
             if abs(att - target) <= 1.96 * shared:
                 cover_shared += 1
+        for rho in RHO_GRID:
+            val = _rho_se(cells_of(res), rho)
+            if not val:
+                continue
+            rho_hits[rho].append(val)
+            if abs(att - target) <= 1.96 * val:
+                rho_cover[rho] += 1
         upper = overall.get("se_shared_arm_upper")
         if upper:
             upper_se.append(upper)
@@ -314,6 +359,15 @@ def run_design(
         "coverage_shared_upper": (
             round(cover_shared_upper / len(upper_se), 3) if upper_se else None
         ),
+        "rho_curve": {
+            str(rho): {
+                "bias": round(statistics.fmean(vals) / true_sd - 1, 3)
+                if vals and true_sd
+                else None,
+                "coverage": round(rho_cover[rho] / len(vals), 3) if vals else None,
+            }
+            for rho, vals in rho_hits.items()
+        },
         "coverage_between": round(cover_between / len(between_se), 3) if between_se else None,
         "coverage_cell": round(cover_cell / len(cell_se), 3) if cell_se else None,
         "coverage_block": round(cover_block / len(block_se), 3) if block_se else None,
@@ -348,6 +402,10 @@ def run_design(
             "the effect test alone and not the rule (the rule also needs the gate "
             "to pass and a block SE to exist) — verdicts holds the rule's actual "
             "labels, and at tau = 0 verdicts['ESTIMATE_DETECTED'] is the size; "
+            "rho_curve prices the aggregate with a fixed correlation between the "
+            "cells of a cohort (rho = 0 is independence, 1 is the strict bound) and "
+            "reports the bias and coverage of each, because the derivation gives 0.5 "
+            "and the measurement does not; "
             "tau_over_claimed_mde puts the true effect in units of the verdict's "
             "own 80%-power minimum detectable effect."
         ),

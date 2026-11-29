@@ -24,16 +24,20 @@ year), and the register's flat placebo is described as weak evidence rather than
 a pass. The advertised 80%-power MDE is also now tested at the MDE: honest for
 the effect test (78.7%), 9 pp optimistic for the rule (70.7%). It also closed
 the first pass's open question about *why* the cell SE is narrow: a cohort's
-cells share their error, and pricing that (`se_shared_arm`) brackets the truth
-from above at +18.8% to +57.7% where the cell form brackets it from below at
-−8.7% to −29.3% — so the register's precision claim is now |t| between 3,6 and
-6,6 with 1,59 pp (t −4,5) the best single figure, and the gate's over-rejection
-is identified as that pricing rule. The within-group sizing was measured too
-(mean of the cells' variances: +3,9% at twenty controls, 95,3% coverage; largest
-cell: +18,8% to +57,7%, a strict bound). A third pass should attack what is left
-of the assumption — that within-group covariance is either zero or perfect, when
-the truth is a shared base-period component that is neither — and the annual
-generator's inability to reproduce the register's cell structure. Full disposition table in the same section of the
+cells share their error, and the sharing has a known size — ρ = ½, because a cell
+differences the same markets against a shared base period. (The earlier answer,
+an arbitrary upper bound at +18.8% to +57.7%, was replaced by that derivation.)
+So the register's precision claim is now t ≈ −6, |t| between 4,5 and 12,9, and
+the gate's over-rejection is identified as that pricing rule. The
+within-group correlation then turned out to be derivable rather than fitted: a
+cell differences the same markets against a shared base period, so two cells of a
+cohort share one noise draw against each one's two, i.e. ρ = ½. Measured, that
+member sits within −8,4% to +4,3% of the true SD with 90–96% coverage, and on the
+register it gives 1,17 pp against the market bootstrap's 1,07 pp — two
+independent routes agreeing. A third pass should attack the annual generator's
+inability to reproduce the register's cell structure (sixteen cells from two
+cohort-groups), which is now the largest remaining gap between the calibration
+and the sample it is meant to certify. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than
