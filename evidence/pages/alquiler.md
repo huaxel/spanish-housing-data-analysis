@@ -15,7 +15,7 @@ bajas** de depósitos: un flujo de actividad registral. Leídos juntos responden
 una pregunta concreta —¿se está reduciendo el alquiler?— y estorban si se
 confunden.
 
-[Nacional](/) · [Renta y esfuerzo](/renta/) · [Política de alquiler](/politica/) · [Qué no está disponible](/incertidumbre/).
+[Nacional](/) · [Renta y esfuerzo](/renta/) · [Política de alquiler](/politica/) · [Prensa auditada](/prensa/) · [Qué no está disponible](/incertidumbre/).
 
 ## El stock declarado sube, y no solo en Barcelona
 

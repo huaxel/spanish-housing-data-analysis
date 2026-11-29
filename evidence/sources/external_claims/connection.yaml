@@ -1,0 +1,4 @@
+name: external_claims
+type: duckdb
+options:
+  filename: '../../../data/processed/external_claims.duckdb'

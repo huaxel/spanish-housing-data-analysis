@@ -93,6 +93,11 @@ DESCRIPTIONS = {
         "Registro auditable de afirmaciones públicas sobre vivienda en España: "
         "veredictos fijados por SHA-256 y puentes metodológicos por definición."
     ),
+    "prensa/index.html": (
+        "Afirmaciones publicadas sobre el alquiler, auditadas número a número "
+        "contra las series fijadas: veredictos, comprobaciones y lo que el "
+        "servicio se niega a decidir."
+    ),
     "microsimulacion/index.html": (
         "Microsimulación distributiva de primera ronda sobre microdatos INE ECV 2025: "
         "Bono Joven, ayudas focalizadas Q1–Q2, tope al alquiler y escudo de esfuerzo 30%."

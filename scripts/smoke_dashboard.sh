@@ -50,6 +50,7 @@ alive "dev incertidumbre" "$LOCAL/incertidumbre/"
 alive "dev stock"         "$LOCAL/stock/"
 alive "dev politica"      "$LOCAL/politica/"
 alive "dev afirmaciones"  "$LOCAL/afirmaciones/"
+alive "dev prensa"       "$LOCAL/prensa/"
 alive "dev microsimulacion" "$LOCAL/microsimulacion/"
 alive "tailnet comparar"  "http://$TAILNET_IP:3000/comparar/"
 
@@ -68,6 +69,8 @@ content evidence/build/incertidumbre/index.html "build incertidumbre" "No detect
 content evidence/build/stock/index.html    "build stock"        "Qué vivienda existe"
 content evidence/build/politica/index.html "build politica"     "Zonas tensionadas en Cataluña"
 content evidence/build/afirmaciones/index.html "build afirmaciones" "Registro de afirmaciones públicas"
+content evidence/build/prensa/index.html "build prensa: registro de la prensa" "La prensa del alquiler, auditada"
+content evidence/build/prensa/index.html "build prensa: la regla del servicio" "nombrado, no excusado"
 content evidence/build/microsimulacion/index.html "build microsimulacion" "Microsimulación distributiva"
 
 # Footers are generated from provenance.generated.json, so compare the rendered

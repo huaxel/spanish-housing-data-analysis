@@ -76,6 +76,11 @@ COVERED_DOCS = [
     # (added 2026-11-27). All three quote artifact numbers directly.
     "evidence/pages/politica.md",
     "evidence/pages/afirmaciones.md",
+    # The press-audit page: every figure it prints is rendered from
+    # external_claims.duckdb, which the exporter refuses to build from an
+    # artifact whose verdicts contradict their own counts; the prose numbers
+    # are allowlisted below with the audit that recomputes them.
+    "evidence/pages/prensa.md",
     "evidence/pages/renta.md",
     "evidence/pages/microsimulacion.md",
     "docs/explorations/catalonia_rent_control.md",
@@ -1462,6 +1467,11 @@ ORIGINS: dict[str, tuple[str, ...]] = {
     "docs/occupancy_euskadi_bizigune.md": (),
     "evidence/pages/politica.md": (ANY,),
     "evidence/pages/afirmaciones.md": (ANY,),
+    # The press-audit page: every figure renders from external_claims.duckdb,
+    # whose exporter recomputes each verdict from its own counts before it
+    # will build. Its few prose integers (section numbers) match claims
+    # across most of the ledger, so it is wide like afirmaciones: ANY.
+    "evidence/pages/prensa.md": (ANY,),
     "evidence/pages/renta.md": (
         "CLAIMS:anchor",
         "CLAIMS:madrid_vs_valencia",

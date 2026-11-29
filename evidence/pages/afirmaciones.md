@@ -102,6 +102,6 @@ Todas las cifras de esta página se regeneran de forma determinista con
 `uv run python scripts/build_claim_ledger.py` y se verifican contra los marts
 con `scripts/build_claim_ledger.py --check`. El procedimiento de regeneración y
 las huellas que lo respaldan están en `docs/reproducibility.md`. Ver también:
-[Déficit](/deficit/) · [Vacancia 2021](/vacancia/) · [El registro del alquiler](/alquiler/) · [Zonas tensionadas en Cataluña](/politica/) · [Microsimulación ECV](/microsimulacion/).
+[Déficit](/deficit/) · [Vacancia 2021](/vacancia/) · [El registro del alquiler](/alquiler/) · [Prensa auditada](/prensa/) · [Zonas tensionadas en Cataluña](/politica/) · [Microsimulación ECV](/microsimulacion/).
 
 <SnapshotFooter coverage="cifras regeneradas desde los marts y verificadas por SHA-256" doc="docs/reproducibility.md" />

@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
+.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers external-claims proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
 
 sync:
 	uv sync --group dev
@@ -136,6 +136,7 @@ verify:
 	uv run python explorations/vut_rent_overlap.py --check
 	uv run python scripts/fetch_catalonia_occupancy.py --check
 	uv run python scripts/export_rental_registers.py --check
+	uv run python scripts/export_external_claims.py --check
 	uv run python scripts/export_proh_households.py --check
 	uv run python scripts/build_claim_ledger.py --check
 	uv run python scripts/export_chart_provenance.py --check
@@ -143,6 +144,7 @@ verify:
 audit: audit-docs
 	uv run python scripts/audit_claims.py
 	uv run python scripts/audit_external_claims.py
+	uv run python scripts/export_external_claims.py
 
 # Doc-number cross-check: every result-like number in the narrative docs
 # must match an audited claim or an explicit allowlist entry (closes the
@@ -188,6 +190,9 @@ profile-income:
 
 rental-registers:
 	uv run python scripts/export_rental_registers.py
+
+external-claims:
+	uv run python scripts/export_external_claims.py
 
 proh-households:
 	uv run python scripts/export_proh_households.py
@@ -251,6 +256,7 @@ _evidence-dev: evidence-dev-scaffold
 	uv run python scripts/export_deficit.py
 	uv run python scripts/export_profile_income.py
 	uv run python scripts/export_rental_registers.py
+	uv run python scripts/export_external_claims.py
 	uv run python scripts/export_proh_households.py
 	uv run python scripts/export_chart_provenance.py
 	cd $(EVIDENCE_DEV_DIR) && npm run dev
@@ -278,6 +284,7 @@ _evidence-build:
 	uv run python scripts/export_deficit.py
 	uv run python scripts/export_profile_income.py
 	uv run python scripts/export_rental_registers.py
+	uv run python scripts/export_external_claims.py
 	uv run python scripts/export_proh_households.py
 	uv run python scripts/export_chart_provenance.py
 	uv run python explorations/catalonia_rent_control.py
