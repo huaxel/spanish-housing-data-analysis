@@ -90,6 +90,9 @@ Two rules keep it a service rather than an opinion column:
 | "los contratos de temporada han crecido un 56% en un año" | El País, quoting Paneque | `PARTIAL` (1/2) |
 | "temporada: del 6,1% de lo firmado en 1T2024 al 11% en 1T2025" | El País | `SUPPORTED` (2/2) |
 | "el parque de alquiler creció en 3.112 contratos vigentes" | El País, quoting Paneque | `UNVERIFIABLE` |
+| "temporada: del 3% de las nuevas altas en 2023 al 28,1% en 2025" | El País | `PARTIAL` (1/4) |
+| "en Barcelona, una vivienda media costaba casi 1.100 euros" | El País | `REFUTED` (0/1) |
+| "en las zonas con topes los precios han subido un 0,8% durante la vigencia de la norma" | El País | `SUPPORTED` (1/1) |
 
 What that pass actually established:
 
@@ -358,6 +361,37 @@ release, that EFE printed and this audit already names undecidable. Two
 outlets, one missing series: the flow side of that debate is fully pinned here,
 and its stock side rests, twice, on data nobody has published in a form this
 repo can check.
+
+### The eighth pass: the two-year retrospective, and the audit's first REFUTED
+
+The El País retrospective of March 2026 is the first piece where a sentence
+fails outright. "En Barcelona, una vivienda media costaba casi 1.100 euros" —
+against the vintage the piece itself declares (3T2025), the mean new-contract
+rent in Barcelona was 1.153,11 €, five percent *above* the "casi 1.100" it had
+already passed. The level that fits the sentence is 1T2025's 1.087,22 € — the
+figure El País itself published in June 2025. The sentence reads as a number
+carried forward from the previous year's coverage, not as the data it cites:
+the audit's first `REFUTED`.
+
+The temporada share beside it is the most instructive scope failure so far.
+"Del 3% de las nuevas altas en 2023 al 28,1% en 2025": the 28,1% exists, but
+only as Barcelona city in 3T2025 — the piece's own declared vintage, quoted
+without saying either the city or the quarter — while Catalonia's 2025 closed
+at 10,85%. The 3% of 2023 reproduces under no reading of the register the
+sentence cites as its source: Catalonia 6,56%, Barcelona 13,37% (its lowest
+quarter, 7,11%), the uncapped zones 4,82%. Its plausible origin is the
+portal-based estimate ("del 2%-5% antes de 2024", Cigna via Xataka), not the
+Incasòl. And the endpoint is the year's *peak*: by 4T2025 the Barcelona share
+had fallen to 13,95%, the seasonal-let norm's first effect, which the piece
+dates after its vintage.
+
+The capped-zone figure in the same piece is the counterpoint: +0,8% "durante la
+vigencia de esa norma" reproduces (+0,78% over both ZMRT waves, cap-in-force to
+the declared vintage), below the pinned annual Catalan inflation (+2,44%), and
+matches Xataka's +0,7% read forward to 2026Q2 — the same Generalitat
+construction at three vintages. When the number comes from the register, it
+reproduces; the failures in this piece are the numbers that came from
+somewhere else.
 
 ## Limits
 

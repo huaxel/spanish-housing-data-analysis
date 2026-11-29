@@ -302,6 +302,29 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert results["elpais-3112-vigents"]["verdict"] == "UNVERIFIABLE"
     assert results["elpais-3112-vigents"]["unverifiable_reason"]
 
+    # The March 2026 retrospective: the 28,1% exists only as Barcelona 3T2025
+    # (the piece's own vintage), the 3% of 2023 reproduces nowhere, and the
+    # "casi 1.100 euros" is the audit's first REFUTED - a level carried forward
+    # from the previous year's coverage against the vintage the piece declares.
+    cuota = results["elpais-cuota-temporada-3-281"]
+    assert cuota["verdict"] == "PARTIAL"
+    assert cuota["checks_passed"] == "1/4"
+    assert [c["pinned"] for c in cuota["checks"] if c["ok"] is True] == [28.0546]
+    assert sorted(c["pinned"] for c in cuota["checks"] if c["ok"] is False) == [
+        6.5557,
+        10.8507,
+        13.3698,
+    ]
+
+    casi = results["elpais-bcn-casi-1100"]
+    assert casi["verdict"] == "REFUTED"
+    assert casi["checks_passed"] == "0/1"
+    assert casi["checks"][0]["pinned"] == 1153.0
+
+    topes = results["elpais-topes-08"]
+    assert topes["verdict"] == "SUPPORTED"
+    assert topes["checks_passed"] == "1/1"
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

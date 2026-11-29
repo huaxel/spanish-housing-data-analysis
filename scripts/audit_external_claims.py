@@ -127,6 +127,18 @@ def _cat_temporada_share(q: str) -> str:
     return f"select 100.0 * {_cat_temporada(q)} / ({_cat_contracts(q)} + {_cat_temporada(q)})"
 
 
+def _cat_temporada_share_scope(where: str, period: str) -> str:
+    """Seasonal share of all contracts signed, for a scope and a period filter.
+
+    `period` is a raw SQL condition on the same table (e.g. `anyo=2023` or
+    `quarter_label='2025Q3'`), so a record can quote an annual or a quarterly
+    share without a second helper family.
+    """
+    t = f"(select sum(temporada_contractes) from '{CAT}' where {where} and {period})"
+    h = f"(select sum(contractes) from '{CAT}' where {where} and {period})"
+    return f"select 100.0 * {t} / ({h} + {t})"
+
+
 def _cat_prov_contracts(prov: str, q: str) -> str:
     return f"(select sum(contractes) from '{CAT}' where provincia='{prov}' and quarter_label='{q}')"
 
@@ -1768,6 +1780,191 @@ RECORDS: tuple[Record, ...] = (
             "Es una cuota sobre depósitos nuevos, no sobre el parque: dice que una de "
             "cada nueve altas nuevas es de temporada, no que el 11% de los alquileres "
             "de Cataluña lo sea.",
+        ),
+    ),
+    Record(
+        id="elpais-cuota-temporada-3-281",
+        source="El País, 2026-03-16 (citing Incasòl deposits)",
+        url=(
+            "https://elpais.com/espana/catalunya/2026-03-16/"
+            "dos-anos-de-regulacion-del-alquiler-precios-contenidos-pero-mas-arrendamiento"
+            "-de-temporada.html"
+        ),
+        quote=(
+            "Sí constata mayor aumento del alquiler de temporada. Si en 2023 esa "
+            "modalidad constituía el 3% de las nuevas altas, en 2025 ya era el 28,1%, "
+            "de acuerdo con los datos del Incasòl."
+        ),
+        proposition=(
+            "La cuota de los contratos de temporada sobre las nuevas altas pasó del 3% "
+            "en 2023 al 28,1% en 2025 — la frase no dice ni el ámbito (¿Cataluña, "
+            "Barcelona?) ni, para el 28,1%, el trimestre."
+        ),
+        checks=(
+            Check(
+                "cuota de temporada 2023, Cataluña (año) %",
+                _cat_temporada_share_scope("1=1", "anyo=2023"),
+                3,
+                0.5,
+            ),
+            Check(
+                "cuota de temporada 2023, Barcelona ciudad (año) %",
+                _cat_temporada_share_scope(BCN, "anyo=2023"),
+                3,
+                0.5,
+            ),
+            Check(
+                "cuota de temporada 3T2025, Barcelona ciudad %",
+                _cat_temporada_share_scope(BCN, "quarter_label='2025Q3'"),
+                28.1,
+                0.15,
+            ),
+            Check(
+                "cuota de temporada 2025, Cataluña (año) %",
+                _cat_temporada_share_scope("1=1", "anyo=2025"),
+                28.1,
+                0.5,
+            ),
+        ),
+        contrast_checks=(
+            # The 28,1% is the peak quarter of the year, and the register goes
+            # one quarter further than the piece: by 4T2025 the Barcelona share
+            # had halved. Quoting the peak as "en 2025 ya era" is a choice.
+            Check(
+                "cuota Barcelona ciudad 4T2025 %",
+                _cat_temporada_share_scope(BCN, "quarter_label='2025Q4'"),
+                13.9499,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El 28,1% existe, pero sólo como Barcelona ciudad en 3T2025 —el vintage "
+            "que la propia pieza declara («los datos oficiales… son del tercer "
+            "trimestre de 2025»)— sin decir ni la ciudad ni el trimestre: 3.063 "
+            "temporada sobre 10.918 altas, 28,05%. En Cataluña el año 2025 cerró en "
+            "10,85% y Barcelona en el año entero en 22,22%.",
+            "El 3% de 2023 no reproduce en ninguna lectura del registro: Cataluña "
+            "6,56%, Barcelona 13,37% (y su peor trimestre de 2023, el primero, "
+            "7,11%), las zonas sin tope 4,82%. Su origen plausible es la estimación "
+            "de portal —«del 2%-5% de los contratos nuevos antes de 2024» según "
+            "Cigna, citada por la pieza de Xataka ya auditada— y no el Incasòl que "
+            "la frase cita como fuente de ambos extremos.",
+            "El 28,1% es además el trimestre pico del año: a 4T2025 la cuota "
+            "barcelonesa había caído a 13,95%, el efecto de la norma de temporada "
+            "de diciembre de 2025 que la propia pieza dice que aún no se veía en su "
+            "vintage.",
+        ),
+    ),
+    Record(
+        id="elpais-bcn-casi-1100",
+        source="El País, 2026-03-16 (citing the Generalitat's 3T2025 data)",
+        url=(
+            "https://elpais.com/espana/catalunya/2026-03-16/"
+            "dos-anos-de-regulacion-del-alquiler-precios-contenidos-pero-mas-arrendamiento"
+            "-de-temporada.html"
+        ),
+        quote="En Barcelona, una vivienda media costaba casi 1.100 euros.",
+        proposition=(
+            "El alquiler medio de una vivienda en Barcelona ciudad era de casi "
+            "1.100 € al mes según los datos del 3T2025 que la propia pieza cita."
+        ),
+        checks=(
+            # "Casi 1.100" is a hedged round hundred, so the tolerance is half the
+            # printed unit. The pinned level misses it by 53,11 €.
+            Check(
+                "nivel Barcelona ciudad 3T2025 (€/mes)",
+                _cat_level(BCN, "2025Q3", 0),
+                1100,
+                50,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "nivel exacto 3T2025 (€/mes)",
+                _cat_level(BCN, "2025Q3", 2),
+                1153.11,
+                0.05,
+            ),
+            Check(
+                "nivel 1T2025 (€/mes), el «1.087» de la cobertura de junio",
+                _cat_level(BCN, "2025Q1", 2),
+                1087.22,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "En el vintage que la pieza misma declara (3T2025), la renta media de "
+            "los contratos nuevos en Barcelona era 1.153,11 €: un 5% por encima de "
+            "«casi 1.100», que ya lo ha pasado. La frase no puede decir «casi "
+            "1.100» de esos datos.",
+            "El nivel que sí encaja en «casi 1.100» es el de 1T2025: 1.087,22 €, la "
+            "cifra que el propio El País publicó en su cobertura de junio de 2025 "
+            "(elpais-bcn-detall) — dos trimestres antes del vintage que esta pieza "
+            "cita. La frase lee como un nivel arrastrado de la cobertura del año "
+            "anterior, no como el dato de 3T2025.",
+        ),
+    ),
+    Record(
+        id="elpais-topes-08",
+        source="El País, 2026-03-16 (citing Incasòl deposits)",
+        url=(
+            "https://elpais.com/espana/catalunya/2026-03-16/"
+            "dos-anos-de-regulacion-del-alquiler-precios-contenidos-pero-mas-arrendamiento"
+            "-de-temporada.html"
+        ),
+        quote=(
+            "Los datos de Generalitat, obtenidos a través de las fianzas depositadas "
+            "por los caseros en el Incasòl, muestran que los precios de los pisos "
+            "ubicados en las zonas en las que se han impuesto topes han aumentado un "
+            "0,8% durante la vigencia de esa norma, por debajo de la inflación."
+        ),
+        proposition=(
+            "Desde la entrada en vigor de los topes (marzo de 2024) hasta el 3T2025, "
+            "la renta media de los contratos nuevos en las zonas tensionadas subió "
+            "un 0,8%, por debajo de la inflación."
+        ),
+        checks=(
+            Check(
+                "zonas tensionadas (dos oleadas, 271 municipios) 1T2024→3T2025 %",
+                _cat_rent("wave in (1, 2)", "2024Q1", "2025Q3"),
+                0.8,
+                0.15,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "sólo oleada 1 (140 municipios, en vigor 2024Q2) %",
+                _cat_rent("wave = 1", "2024Q1", "2025Q3"),
+                0.8087,
+                0.05,
+            ),
+            Check(
+                "IPC Cataluña, deriva entre medias anuales 2024→2025 %",
+                (
+                    "select 100.0 * (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2025) / (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2024) - 100.0"
+                ),
+                2.4443,
+                0.05,
+            ),
+        ),
+        sources=("incasol", "zmrt", "ipc"),
+        caveats=(
+            "Reproduce: +0,78% en las zonas tensionadas contando las dos oleadas "
+            "(271 municipios), con la ventana que la propia pieza fija —la vigencia "
+            "del tope hasta su vintage declarado, 3T2025—. Con la oleada 1 sola, "
+            "+0,81%.",
+            "«Por debajo de la inflación» también se sostiene: +0,78% contra la "
+            "deriva anual del IPC catalán que el repo puede fijar (+2,44% entre "
+            "2024 y 2025). El índice trimestral punto a punto no está clavado "
+            "(economista-inflacio-41).",
+            "Es la misma medida que la pieza de Xataka leía a 2026Q2: +0,71% "
+            "(xataka-zones-tensionades). La continuidad entre los dos vintages "
+            "sugiere que la cifra viene de la propia Generalitat, no de un cálculo "
+            "del diario.",
         ),
     ),
     Record(
