@@ -85,6 +85,11 @@ Two rules keep it a service rather than an opinion column:
 | "precios: −2,7% en Barcelona, +1,6% en zonas tensionadas, +9,4% sin tope" | El Economista | `PARTIAL` (2/3) |
 | "el precio medio mensual en 4T2025 se situó en 884,19 € en Cataluña" | El Economista | `UNVERIFIABLE` |
 | "inflación acumulada del 4,1% en Cataluña desde 1T2024 hasta el cierre de 2025" | El Economista | `UNVERIFIABLE` |
+| "Barcelona: precios −8,9% (1.087 €/mes), contratos −22,5%" | El País | `SUPPORTED` (3/3) |
+| "140 municipios tensionados: −4,9% (866 €/mes), contratos −21%" | El País | `PARTIAL` (2/3) |
+| "los contratos de temporada han crecido un 56% en un año" | El País, quoting Paneque | `PARTIAL` (1/2) |
+| "temporada: del 6,1% de lo firmado en 1T2024 al 11% en 1T2025" | El País | `SUPPORTED` (2/2) |
+| "el parque de alquiler creció en 3.112 contratos vigentes" | El País, quoting Paneque | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -321,6 +326,38 @@ smallest towns but not measured here. The 4,1% accumulated Catalan inflation is
 a point-to-point quarterly rate, and the repo pins only annual CPI, which
 brackets it without settling it: +2,44% between the 2024 and 2025 averages,
 +5,35% between 2023 and 2025.
+
+### The seventh pass: the same release through two outlets, and what a scope is worth
+
+The El País piece of 2025-06-17 covers the same Generalitat release as the EFE
+wire already audited, and reading them together is what makes the findings
+visible. Barcelona reproduces completely: −8,91% of rent, 1.087,22 € that rounds
+to the printed 1.087, and 9.825 → 7.615 contracts (−22,49% against a printed
+−22,5%) — the last two numbers EFE never gave.
+
+The tensioned aggregate reproduces two of three. The rent (−4,92% against
+−4,9%) and the contracts (−20,93% against −21%) are exact; the level is not.
+The register gives 866,80 €, which rounds to 867 — the printed «866» truncates
+instead of rounding. The gap (0,80 €, 0,09%) is trivial and still a mismatch:
+the audit grades what the sentence says, and suppression cannot explain it
+(the two unpublished municipios of wave 1 hold 8 contracts, which would need to
+average ≤225 € to move the mean to 866,5).
+
+The interesting number is the 56% seasonal-let growth. EFE reported the same
+release as +52% for Catalonia, and the register pins +52,41% — but El País
+writes 56%, and 56 is exactly what the *tensioned* municipios grew: 2.040 →
+3.188, +56,27%. The sentence never states its scope, and the article's frame
+is all of Catalonia, so the reader assumes the regional figure — which is
+4 points lower and was reported as such by the other outlet the same day. The
+verdict is PARTIAL: one scope reproduces, the scope the reader would assume
+does not. A percentage without a subject is half a number.
+
+And the closing figure — 3.112 contratos vigentes, the Govern's counter-argument
+that the tenancy stock is not shrinking — is the same number, from the same
+release, that EFE printed and this audit already names undecidable. Two
+outlets, one missing series: the flow side of that debate is fully pinned here,
+and its stock side rests, twice, on data nobody has published in a form this
+repo can check.
 
 ## Limits
 

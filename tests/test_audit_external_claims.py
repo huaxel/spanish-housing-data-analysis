@@ -274,6 +274,34 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
         assert results[undecidable]["unverifiable_reason"]
         assert all(c["ok"] is True for c in results[undecidable]["contrast_checks"])
 
+    # The June 2025 one-year piece: the same Generalitat release EFE covered.
+    # Barcelona reproduces whole, the tensioned level truncates instead of
+    # rounding, the 56% is a scope problem (it is the tensioned subset's
+    # growth, not Catalonia's +52,4%), the seasonal shares reproduce, and the
+    # closing stock figure is the same undecidable number EFE printed.
+    detall = results["elpais-bcn-detall"]
+    assert detall["verdict"] == "SUPPORTED"
+    assert detall["checks_passed"] == "3/3"
+
+    tensionats = results["elpais-tensionats-140"]
+    assert tensionats["verdict"] == "PARTIAL"
+    assert [c["label"] for c in tensionats["checks"] if c["ok"] is False] == [
+        "nivel 1T2025 redondeado al euro (€/mes)"
+    ]
+    assert [c["pinned"] for c in tensionats["checks"] if c["ok"] is False] == [867.0]
+
+    temporada = results["elpais-temporada-56"]
+    assert temporada["verdict"] == "PARTIAL"
+    assert [c["label"] for c in temporada["checks"] if c["ok"] is False] == [
+        "Cataluña entera 1T2024→1T2025 %"
+    ]
+    assert [c["pinned"] for c in temporada["checks"] if c["ok"] is False] == [52.4086]
+
+    assert results["elpais-temporada-cuota"]["verdict"] == "SUPPORTED"
+    assert results["elpais-temporada-cuota"]["checks_passed"] == "2/2"
+    assert results["elpais-3112-vigents"]["verdict"] == "UNVERIFIABLE"
+    assert results["elpais-3112-vigents"]["unverifiable_reason"]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

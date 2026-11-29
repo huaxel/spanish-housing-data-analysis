@@ -84,6 +84,9 @@ def _real(y0: int, y1: int) -> str:
 # The Incasòl deposit register: quarterly mean contractual rent and contract
 # counts per Catalan municipality (scripts/fetch_catalonia_rent_control.py).
 CAT = (PROCESSED / "catalonia_rent_control.parquet").as_posix()
+# Scopes reused by several records; named so the SQL helpers stay one-liners.
+BCN = "codi = '08019'"
+WAVE1 = "wave = 1"
 # Contract-weighted mean rent for a set of municipios in one quarter.
 _CAT_W = (
     "(select sum(lloguer_eur * contractes) / sum(contractes) from '" + CAT + "' "
@@ -109,6 +112,19 @@ def _cat_level(where: str, q: str, digits: int = 0) -> str:
 
 def _cat_contracts(q: str) -> str:
     return f"(select sum(contractes) from '{CAT}' where quarter_label='{q}')"
+
+
+def _cat_muni_contracts(where: str, q: str) -> str:
+    return f"(select sum(contractes) from '{CAT}' where {where} and quarter_label='{q}')"
+
+
+def _cat_temporada(q: str) -> str:
+    return f"(select sum(temporada_contractes) from '{CAT}' where quarter_label='{q}')"
+
+
+def _cat_temporada_share(q: str) -> str:
+    """Seasonal deposits as a share of all contracts signed that quarter."""
+    return f"select 100.0 * {_cat_temporada(q)} / ({_cat_contracts(q)} + {_cat_temporada(q)})"
 
 
 def _cat_prov_contracts(prov: str, q: str) -> str:
@@ -1528,6 +1544,264 @@ RECORDS: tuple[Record, ...] = (
             "que la deriva anual del IPC (+1,61% frente a +2,44%), mientras el IPC "
             "catalán sólo sube. Las zonas sin tope, +12,45%, no siguen ninguna senda "
             "contenida.",
+        ),
+    ),
+    Record(
+        id="elpais-bcn-detall",
+        source="El País, 2025-06-17 (citing the Generalitat's one-year balance)",
+        url=(
+            "https://elpais.com/economia/2025-06-17/"
+            "un-ano-de-regulacion-del-alquiler-en-cataluna-bajan-precios-y-nuevos-contratos-pero"
+            "-se-dispara-el-alquiler-de-temporada.html"
+        ),
+        quote=(
+            "Bajando al detalle, en Barcelona, los precios de los nuevos contratos "
+            "cayeron un 8,9% (se sitúan en 1.087 euros al mes) y el número de "
+            "contratos, un 22,5%."
+        ),
+        proposition=(
+            "1T2024→1T2025 en Barcelona ciudad: la renta media de los contratos nuevos "
+            "cae un 8,9% hasta 1.087 € al mes, y el número de contratos, un 22,5%."
+        ),
+        checks=(
+            Check(
+                "renta Barcelona ciudad 1T2024→1T2025 %",
+                _cat_rent("codi = '08019'", "2024Q1", "2025Q1"),
+                -8.9,
+                0.15,
+            ),
+            Check(
+                "nivel 1T2025 redondeado al euro (€/mes)",
+                _cat_level("codi = '08019'", "2025Q1", 0),
+                1087,
+            ),
+            Check(
+                "contratos Barcelona ciudad 1T2024→1T2025 %",
+                (
+                    f"select 100.0 * {_cat_muni_contracts(BCN, '2025Q1')}"
+                    f" / {_cat_muni_contracts(BCN, '2024Q1')} - 100.0"
+                ),
+                -22.5,
+                0.15,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los tres números reproducen: −8,91% de renta, 1.087,22 € que redondea a "
+            "1.087, y 9.825 → 7.615 contratos (−22,49%).",
+            "El −8,9% ya estaba auditado por la pieza de EFE del mismo día "
+            "(efe-precios-contratos-1t2025); este registro añade el nivel y el recuento "
+            "de contratos de la ciudad, que EFE no daba.",
+        ),
+    ),
+    Record(
+        id="elpais-tensionats-140",
+        source="El País, 2025-06-17 (citing the Generalitat's one-year balance)",
+        url=(
+            "https://elpais.com/economia/2025-06-17/"
+            "un-ano-de-regulacion-del-alquiler-en-cataluna-bajan-precios-y-nuevos-contratos-pero"
+            "-se-dispara-el-alquiler-de-temporada.html"
+        ),
+        quote=(
+            "En el conjunto de municipios tensionados, la caída de precio fue del 4,9% "
+            "(866 euros al mes de media) y la de nuevos contratos, del 21%."
+        ),
+        proposition=(
+            "1T2024→1T2025 en los 140 municipios tensionados (oleada 1): la renta media "
+            "cae un 4,9% hasta 866 € al mes, y los nuevos contratos, un 21%."
+        ),
+        checks=(
+            Check(
+                "renta 140 municipios tensionados 1T2024→1T2025 %",
+                _cat_rent("wave = 1", "2024Q1", "2025Q1"),
+                -4.9,
+                0.15,
+            ),
+            Check(
+                "nivel 1T2025 redondeado al euro (€/mes)",
+                _cat_level("wave = 1", "2025Q1", 0),
+                866,
+            ),
+            Check(
+                "contratos 140 tensionados 1T2024→1T2025 %",
+                (
+                    f"select 100.0 * {_cat_muni_contracts(WAVE1, '2025Q1')}"
+                    f" / {_cat_muni_contracts(WAVE1, '2024Q1')} - 100.0"
+                ),
+                -21,
+                0.15,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "nivel publicado de los 140 (€/mes)",
+                _cat_level("wave = 1", "2025Q1", 2),
+                866.80,
+                0.05,
+            ),
+            Check(
+                "con las dos oleadas (271 municipios) %",
+                _cat_rent("wave in (1, 2)", "2024Q1", "2025Q1"),
+                -4.8131,
+                0.05,
+            ),
+        ),
+        sources=("incasol", "zmrt"),
+        caveats=(
+            "La renta (−4,92%) y los contratos (−20,93%) reproducen; el nivel no: el "
+            "registro da 866,80 €, que redondeado al euro son 867. El «866» trunca en "
+            "vez de redondear, y la diferencia (0,80 €, 0,09%) no la explica la "
+            "supresión: los dos municipios de la oleada 1 sin renta publicada suman 8 "
+            "contratos y tendrían que promediar ≤225 € para bajar la media a 866,5.",
+            "El ámbito es la oleada 1 —«los 140 municipios catalanes declarados "
+            "tensos», dice la propia pieza—, la misma que usó el balance oficial de "
+            "marzo. Con las dos oleadas del registro (271), la caída es −4,81%.",
+        ),
+    ),
+    Record(
+        id="elpais-temporada-56",
+        source="El País, 2025-06-17 (quoting Sílvia Paneque)",
+        url=(
+            "https://elpais.com/economia/2025-06-17/"
+            "un-ano-de-regulacion-del-alquiler-en-cataluna-bajan-precios-y-nuevos-contratos-pero"
+            "-se-dispara-el-alquiler-de-temporada.html"
+        ),
+        quote=(
+            "El otro gran efecto de la regulación del mercado es que se dispararon los "
+            "contratos de temporada […] En un año han crecido un 56%, explicó la "
+            "consejera de Territorio y Vivienda, Sílvia Paneque, que entendió que el "
+            "crecimiento «justifica la regulación que tramita el Parlamento catalán»."
+        ),
+        proposition=(
+            "1T2024→1T2025: los contratos de temporada crecieron un 56% — la frase no "
+            "dice el ámbito, y el registro da uno distinto para cada uno."
+        ),
+        checks=(
+            Check(
+                "Cataluña entera 1T2024→1T2025 %",
+                f"select 100.0 * {_cat_temporada('2025Q1')} / {_cat_temporada('2024Q1')} - 100.0",
+                56,
+                0.5,
+            ),
+            Check(
+                "140 municipios tensionados 1T2024→1T2025 %",
+                (
+                    f"select 100.0 * (select sum(temporada_contractes) from '{CAT}'"
+                    " where wave = 1 and quarter_label='2025Q1')"
+                    f" / (select sum(temporada_contractes) from '{CAT}'"
+                    " where wave = 1 and quarter_label='2024Q1') - 100.0"
+                ),
+                56,
+                0.5,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "Barcelona ciudad 1T2024→1T2025 %",
+                (
+                    f"select 100.0 * (select sum(temporada_contractes) from '{CAT}'"
+                    " where codi = '08019' and quarter_label='2025Q1')"
+                    f" / (select sum(temporada_contractes) from '{CAT}'"
+                    " where codi = '08019' and quarter_label='2024Q1') - 100.0"
+                ),
+                61.9738,
+                0.05,
+            ),
+            Check(
+                "Cataluña, año natural 2023→2024 %",
+                (
+                    f"select 100.0 * (select sum(temporada_contractes) from '{CAT}'"
+                    " where anyo=2024)"
+                    f" / (select sum(temporada_contractes) from '{CAT}' where anyo=2023)"
+                    " - 100.0"
+                ),
+                44.8767,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El 56% sólo reproduce en un ámbito: los 140 municipios tensionados "
+            "(2.040 → 3.188, +56,27%). En Cataluña entera el mismo registro da +52,41% "
+            "—que es lo que EFE contó el mismo día de la misma nota como «+52%» y ya "
+            "está auditado (efe-precios-contratos-1t2025)— y en Barcelona, +61,97%.",
+            "La frase no dice el ámbito, y el marco del artículo es Cataluña: un "
+            "lector esperaría la cifra regional. El año natural 2023→2024, por si esa "
+            "fuera la ventana, da +44,88%. Ninguna lectura da 56 salvo la tensionada.",
+        ),
+    ),
+    Record(
+        id="elpais-temporada-cuota",
+        source="El País, 2025-06-17 (citing Incasòl deposits)",
+        url=(
+            "https://elpais.com/economia/2025-06-17/"
+            "un-ano-de-regulacion-del-alquiler-en-cataluna-bajan-precios-y-nuevos-contratos-pero"
+            "-se-dispara-el-alquiler-de-temporada.html"
+        ),
+        quote=(
+            "En el primer trimestre de 2024 estos contratos suponían un 6,1% de los que "
+            "se firmaron; mientras de enero a marzo de 2025 alcanzaron el 11% del total."
+        ),
+        proposition=(
+            "La cuota de los contratos de temporada sobre todos los firmados pasó del "
+            "6,1% en 1T2024 al 11% en 1T2025 en Cataluña."
+        ),
+        checks=(
+            Check(
+                "cuota de temporada 1T2024 %",
+                _cat_temporada_share("2024Q1"),
+                6.1,
+                0.15,
+            ),
+            Check(
+                "cuota de temporada 1T2025 %",
+                _cat_temporada_share("2025Q1"),
+                11.0,
+                0.15,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Reproduce: 6,10% (2.242 de 36.737) y 10,96% (3.417 de 31.165). El "
+            "denominador son todos los contratos firmados —habitual más temporada—, "
+            "que es lo que «de los que se firmaron» dice.",
+            "Es una cuota sobre depósitos nuevos, no sobre el parque: dice que una de "
+            "cada nueve altas nuevas es de temporada, no que el 11% de los alquileres "
+            "de Cataluña lo sea.",
+        ),
+    ),
+    Record(
+        id="elpais-3112-vigents",
+        source="El País, 2025-06-17 (quoting Sílvia Paneque)",
+        url=(
+            "https://elpais.com/economia/2025-06-17/"
+            "un-ano-de-regulacion-del-alquiler-en-cataluna-bajan-precios-y-nuevos-contratos-pero"
+            "-se-dispara-el-alquiler-de-temporada.html"
+        ),
+        quote=(
+            "Paneque también respondió a las voces que aseguran que la regulación ha "
+            "provocado una caída de la bolsa de alquiler […] «El número total de "
+            "contratos de alquiler crece», aseguró y cifró el incremento en 3.112 "
+            "contratos vigentes."
+        ),
+        proposition=(
+            "El parque de contratos de alquiler en vigor en Cataluña creció en 3.112 "
+            "contratos durante el primer año de regulación."
+        ),
+        unverifiable=(
+            "El incremento del parque en vigor requiere la serie de contractes "
+            "vigents de la Generalitat, que este repo no fija: el registro de fianzas "
+            "son flujos, no existencias. Es la misma cifra, del mismo día y la misma "
+            "nota, que la pieza de EFE ya auditada "
+            "(efe-precios-contratos-1t2025)."
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Dos salidas del mismo comunicado (EFE y El País) cuelgan el "
+            "contraargumento del Govern de la misma cifra que este registro no puede "
+            "decidir. Lo que el registro sí dice de esa ventana está clavado en la "
+            "pieza de EFE: los nuevos contratos cayeron un 19,6% mientras el saldo "
+            "siguió positivo.",
         ),
     ),
 )
