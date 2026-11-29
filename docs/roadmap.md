@@ -170,7 +170,13 @@ which reached `ESTIMATE_DETECTED` 70,7% of the time there before amendment A1
 (and reaches it never since — every calibrated shape is twelve clusters with one
 cohort per cluster, so the block SE is now refused outright, and that is the
 accepted position: a design whose cohorts are its clusters cannot price its own
-variance, and the market-bootstrap alternative stays on the record as declined),
+variance). The declined alternative is measured, not assumed: at the
+seventeen-CCAA national shape the block bootstrap covers 73,5% of panels, while
+the derived aggregate at ρ = ½ covers 95,0% at −6,9% bias — the one route that
+holds nominal coverage there. Pricing the verdict with it is amendment A2,
+declined when no route held at any shape; the measurement now argues for
+reopening it, which is the review gate's decision rather than a quiet edit, so
+the rule is unchanged and the note carries the number),
 because it also has to
 pass the gate. The one number that is not nominal is the pre-trend gate: it fires
 on 10% of genuinely flat panels, twice its 5% rate — and on 15,7% at the

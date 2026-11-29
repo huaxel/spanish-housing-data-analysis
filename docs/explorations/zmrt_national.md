@@ -190,7 +190,7 @@ measured with that gate's own extractor, this note carries **820 numeric tokens
 (376 distinct) and 742 of them match no claim in its own group**, so covering it
 means pinning or allowlisting them one at a time — and an allowlist spanning a
 whole document checks nothing. What exists instead is a deliberately narrower
-contract, `tests/test_zmrt_national_doc.py`: **57 hand-listed figures** — the ones
+contract, `tests/test_zmrt_national_doc.py`: **61 hand-listed figures** — the ones
 an argument depends on, out of the 376 distinct values this file contains — plus
 five tables compared row by row (the spillover battery, the base-quarter battery,
 the two matching comparisons, the aggregate-SE family and the ρ family's ranges),
@@ -638,7 +638,27 @@ Three results, the third of which the forecast did not anticipate.
 That last line matters beyond this note: it is a third, independent reason to keep
 the cluster route out of the verdict, alongside the CR1 cancellation and the A1
 refusal, and it is measured on the shape the national run will actually have
-rather than inferred from twelve-cluster batteries. If the national register turns
+rather than inferred from twelve-cluster batteries.
+
+**And one route does hold at that shape.** The same 200 panels price the
+aggregate six ways:
+
+| Pricing | vs true SD | Coverage |
+| --- | --- | --- |
+| cell SE (ρ = 0) | −22.8% | 87.0% |
+| ρ = ¼ | −14.5% | 91.5% |
+| **ρ = ½ (derived)** | **−6.9%** | **95.0%** |
+| ρ = 1 (bound) | +6.7% | 95.5% |
+| between-cell | −56.5% | 53.5% |
+| market-block bootstrap | −41.8% | 73.5% |
+
+The derived aggregate is the only route that holds nominal coverage at the shape
+the national run will have — and it is not the route the rule prices, because the
+verdict's priced SE is the block bootstrap. A1 was argued from a measurement in
+which no route held; at the national shape one does. That does not change the
+rule, since pricing with the derived aggregate is amendment A2 and A2 was
+declined — but the evidence for reopening it is now a measurement in the artifact
+rather than a possibility, and the review brief says so. If the national register turns
 out to have many designating regions of similar size, the forecast weakens in
 proportion — which is exactly what the recorded coverage will show, and why it is
 recorded rather than assumed.

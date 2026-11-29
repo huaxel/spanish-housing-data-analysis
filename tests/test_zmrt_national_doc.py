@@ -279,6 +279,39 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
         0,
         0.0,
     ),
+    # The ladder at the national shape: which route holds there, and which do not.
+    (
+        "national shape derived bias",
+        CALIB,
+        ("results", "national_shape", "rho_curve", "0.5", "bias"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "national shape derived coverage",
+        CALIB,
+        ("results", "national_shape", "rho_curve", "0.5", "coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "national shape quarter-rho coverage",
+        CALIB,
+        ("results", "national_shape", "rho_curve", "0.25", "coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "national shape between coverage",
+        CALIB,
+        ("results", "national_shape", "coverage_between"),
+        100,
+        1,
+        0.05,
+    ),
     # The register-shape battery: what each variance route does at the shape the
     # register actually has, which is the table the note's conclusion rests on.
     (

@@ -70,13 +70,21 @@ lands `DIRECTIONAL_ONLY` whatever the point estimate says, so if it is wrong it 
 wrong in a way that visibly suppresses a result. Re-running the calibration says
 how total that is: `ESTIMATE_DETECTED` is now reached in **none** of the eighteen
 calibrated designs, against 70,7% at the advertised MDE before the amendment. The
-rule has one priced branch and it is closed at every shape measured here. **That
+rule's priced branch — the block bootstrap — is refused at every shape measured
+here. **That
 is the accepted position, not a pending question** (decision recorded 2026-11): a
 design whose cohorts are its clusters cannot price its own variance, and the rule
 says so rather than borrowing an SE from a different estimand. The rejected
 alternative is on the record too — pricing the verdict with the market bootstrap,
 calibrated at 95,5% coverage at the register's shape — so a future reviewer can
-see what was declined and why, not just that something was. The matching caliper
+see what was declined and why, not just that something was — and here the record
+has moved since the decision. Measured on the seventeen-CCAA shape the national
+run will have, the market bootstrap covers 73,5% of panels, while the derived
+aggregate at ρ = ½ covers **95,0%** at −6,9% bias: the only route that holds
+nominal coverage at that shape. Pricing the verdict with it is amendment A2, and
+A2 was declined at a moment when no route held at any shape. One now holds at
+one, so a reviewer should treat A2 as re-openable on evidence rather than settled
+by assumption; changing the rule is the review gate's call, not a silent edit. The matching caliper
 applied market by market is in too: controls drawn only from the treated market's
 own bin of two-year pre-growth give −6,68 / −7,04 / −6,34% across bands against
 the cohort-median −5,81 / −6,57 / −6,66%, placebos passing, at the cost of
