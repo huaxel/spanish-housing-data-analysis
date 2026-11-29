@@ -39,9 +39,13 @@ cluster bootstrap-t — with a negative result worth knowing before it is propos
 again: at the CCAA level the cluster-robust variance is identically zero when
 cells compare markets inside their own CCAA, and 53,8% short of the true SD when
 they borrow the national pool (wild coverage 77,5%, size 21,2%). The estimator's
-variation is within-cell, so the cell is the unit. What is still open: serial
-correlation in the generator's markets, within-comarca fixed effects, and the
-matching caliper applied market by market. Full disposition table in the same section of the
+variation is within-cell, so the cell is the unit. The generator's markets can
+now be persistent too, and at the register's shape that matters: with an AR(1)
+component at 0,8 the ρ = ½ derivation falls to 88,5% coverage while the market
+bootstrap rises to 98,5%, so on real rents the resampling estimator is the one to
+quote. What is still open: estimating that persistence from the register instead
+of assuming it, within-comarca fixed effects, and the matching caliper applied
+market by market. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than

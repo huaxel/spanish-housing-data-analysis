@@ -256,6 +256,18 @@ into `verdict()`: switching the rule's pricing is a pre-registration decision
 with a measured cost, and it belongs to the national run's design, not to a code
 change made after seeing the numbers.
 
+**Then persistence, which breaks the tie.** The register's rents are serially
+correlated and the generator's markets were iid, so the same shape was re-run
+with an AR(1) market component at 0,8. On annual cells it is almost a no-op (the
+calibrated ρ moves from about 0,65 to 0,75 and ρ = ½ still covers 95%). On the
+register's sixteen quarterly cells it is not: ρ = ½ — the derivation this all
+rested on — falls to **88,5% coverage** and 18,8% short of the true SD, while the
+market bootstrap climbs to **98,5%**. The derivation's own prediction, since a
+persistent base period is a larger share of a two-period difference. So the two
+legs that agreed under iid noise are not equally robust, and on real rents the
+**resampling estimator is the survivor**: 1,07 pp, t −6,6, while the closed form
+is reported as the iid-case derivation rather than an equal partner.
+
 **And the cluster route, priced and rejected.** The obvious fix for a national run
 with a handful of designating CCAA — a wild cluster bootstrap-t at the CCAA level
 — was implemented and measured, and it is the wrong shape for this estimator.

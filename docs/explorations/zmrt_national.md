@@ -689,10 +689,53 @@ each other. And the bound is now 100% coverage: at sixteen nested cells a
 cohort's cells really do behave close to one draw, which is why the discarded
 cell-level t of −12.9 was never defensible.
 
-The shapes are not identical — the real register's markets have real serial
-correlation and this generator gives them iid noise — but the *structure* being
-matched is what the variance argument depends on, and the three statistics
-disagree exactly as the algebra says they should.
+That last run assumed iid noise, and the register's rents are not iid. So the
+same shape is run again with a persistent market component (AR(1) at 0.8, over
+the same 310 markets and 30 quarters), and **the agreement does not survive it**:
+
+| Pricing | vs true SD | Coverage, iid | Coverage, persistent |
+| --- | --- | --- | --- |
+| cell SE | −53.4% / −60.8% | 64.5% | **55.5%** |
+| derived ρ = ½ | −1.5% / −18.8% | 94.0% | **88.5%** |
+| market bootstrap | +4.7% / +13.8% | 95.5% | **98.5%** |
+| ρ = 1 bound | +31.3% / +8.0% | 100% | **97.5%** |
+
+This is the derivation's own prediction coming true: with persistent noise the
+base period is a larger share of a two-period difference, so the true correlation
+sits above ½ and the closed form understates. Sixteen cells spanning nine and
+seven quarters weight that shared base heavily, which is why the register's shape
+is where it bites — the annual designs are nearly unmoved by the same parameter,
+because one-year cells and fewer of them leave the differencing in charge.
+
+So the two legs are not equally robust. On the shape this sample has, and with
+the serial correlation its rents actually have, **the market bootstrap is the
+survivor**: 98.5% coverage, 1.07 pp, t −6.6. The closed form stays as the
+iid-case derivation and as the check that the two agree when the assumption
+holds; it is not quoted as an equal partner on real rents.
+
+**Persistence, and what it does to the derivation.** Every covariance argument in
+this section is an argument about the transitory component, and until now that
+component was iid by construction. `persistence` makes it an AR(1), which turns
+the derivation into a testable prediction: with persistent noise the base period
+is a larger share of a two-period difference, so the true within-group
+correlation should rise above ½.
+
+| Shape | ρ = ½ coverage, iid | ρ = ½ coverage, AR(1) 0.8 | Best ρ under persistence |
+| --- | --- | --- | --- |
+| annual, 20 controls (`pool20_ar08`) | 93.3% | 95.0% | 0.75 |
+| register's quarterly shape | 94.0% | **88.5%** | ≥ 1 |
+
+Both halves of that are informative. On annual cells persistence is almost a
+no-op — differencing removes most of what it adds — and the calibrated ρ creeps
+from about 0.65 to 0.75. On the register's sixteen quarterly cells it is not a
+no-op: ρ = ½ falls to 88.5% coverage and 18.8% short of the true SD, while the
+market bootstrap climbs to 98.5%. The prediction was directional and it holds;
+what it costs depends on how long the cells are, which is exactly the sort of
+thing the register's shape is for.
+
+The consequence is a ranking rather than a tie: where rents are persistent the
+resampling estimator is the robust one and the closed form is the derivation that
+holds in the idealised case. That is now how the register section reads.
 
 **The cluster route, priced and rejected.** The review's remaining suggestion was
 a wild cluster bootstrap-t, so that a national run with six designating CCAAs
@@ -853,11 +896,13 @@ produce no verdict at all rather than a weak one.
 What this does **not** cover, and the national run must: absent or late
 never-treated controls, markets entering and leaving the panel, anticipation, and
 the outcome measurement itself. Three gaps are worth naming because they are
-invisible in the tables. **The generator has no serial correlation**: its markets
-are independent draws over time, while the register's are not, so the *level* of
-the variance is not comparable across the two — only the ratios the argument
-rests on, and `register_shape` now measures those on the register's own cell
-structure and with the same market-block bootstrap the register quotes. **The
+invisible in the tables. **Serial correlation is one parameter, not a
+measurement**: the generator can now make its markets persistent, and the
+register's shape is measured at AR(1) 0.8, but nobody has estimated that
+parameter from the register itself. The *ranking* it produces is measured — the
+bootstrap survives persistence and the closed form does not — while the number it
+lands on is assumed, so the level of the variance is still not comparable across
+the two. **The
 annual designs still use CCAA blocks**, so their bootstrap figures speak to a
 different instrument than the register's; that one is no longer inherited, it is
 measured twice. And **the calibration runs at `min_controls=5`, below the `10`

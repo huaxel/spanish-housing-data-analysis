@@ -117,6 +117,7 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
         "hetero_three_cohorts",
         "unequal_cohorts",
         "lone_cohort",
+        "pool20_ar08",
         "four_regions",
         "artifact_shape_null",
         "artifact_shape_slope_half",
@@ -513,3 +514,45 @@ def test_cluster_robust_inference_is_not_a_usable_se_for_this_aggregate():
     # A 5% test that rejects a true zero 21% of the time is worse than the cell SE
     # it was meant to replace.
     assert pool["wild_size"] == 0.212
+
+
+def test_persistence_breaks_the_derivation_at_the_register_shape():
+    """The iid assumption was load-bearing, and only where the cells are long.
+
+    The rho = 1/2 derivation holds under iid noise: with persistent noise the base
+    period is a larger share of a two-period difference, so the true correlation
+    rises above 1/2 and the closed form understates. The prediction is
+    directional, and the two shapes test it differently.
+
+    Annual shape (pool20_ar08): almost a no-op. The calibrated rho moves from
+    about 0.65 to 0.75 and the rho = 1/2 member still covers 95%, because
+    differencing removes most of what persistence would add.
+
+    The register's quarterly shape: not a no-op. Sixteen cells spanning nine and
+    seven quarters put much more weight on the shared base period, so rho = 1/2
+    falls to 88.5% coverage and 18.8% short of the true SD, while the market
+    bootstrap rises to 98.5% and the rho = 1 bound to 97.5%.
+
+    So the two legs that agree at iid noise are not equally robust: on the shape
+    the register actually has, and with the serial correlation its rents actually
+    have, the resampling estimator is the survivor. This is why the register's
+    headline interval leans on the bootstrap and quotes the closed form as the
+    iid-case derivation rather than as an equal partner.
+    """
+    data = json.loads(ARTIFACT.read_text())
+    annual = data["results"]["pool20_ar08"]
+    assert annual["rho_curve"]["0.5"]["coverage"] == 0.95
+    assert annual["rho_curve"]["0.5"]["bias"] == -0.05
+    # The calibrated value sits above 1/2, as the derivation predicts.
+    assert abs(annual["rho_curve"]["0.75"]["bias"]) < abs(annual["rho_curve"]["0.5"]["bias"])
+
+    shape = data["register_shape"]["persistent"]
+    assert shape["persistence"] == 0.8
+    assert shape["cells"] == 16
+    assert shape["cell"]["coverage"] == 0.555
+    assert shape["shared"]["bias"] == -0.188
+    assert shape["shared"]["coverage"] == 0.885
+    # The resampling estimator and the bound survive it.
+    assert shape["block"]["coverage"] == 0.985
+    assert shape["upper"]["coverage"] == 0.975
+    assert shape["block"]["coverage"] > shape["shared"]["coverage"]

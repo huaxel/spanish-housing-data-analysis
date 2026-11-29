@@ -64,6 +64,7 @@ def panel(
     pre_slope: float = 0.0,
     treated_by_cohort: dict[int, int] | None = None,
     cohort_by_region: tuple[int, ...] | None = None,
+    persistence: float = 0.0,
 ) -> tuple[list[tuple[str, int, float]], dict[str, int]]:
     """Staggered cohorts with unit effects, a common trend and iid noise.
 
@@ -81,6 +82,15 @@ def panel(
     the register's actual shape: a national ATT weighted by treated markets x
     post periods is mostly its largest designating region. Equal sizes would
     hide that, because then every weighting convention agrees.
+
+    `persistence` makes each market's transitory component an AR(1) instead of an
+    iid draw. Every covariance argument in the estimator is an argument about that
+    component: two cells of a cohort share the *base period*, so the share of the
+    variance they have in common depends on how much of the base period survives
+    into the next period. With iid noise the base period is half of a two-period
+    difference; with persistent noise it is more, so rho should rise above 1/2 as
+    persistence rises. That prediction is testable, which is why the parameter
+    exists.
 
     `cohort_by_region` makes a cohort a single region — the national shape, where
     Cataluña is one bootstrap cluster holding most of the treated markets and
@@ -104,16 +114,20 @@ def panel(
             treated[code] = g
             unit = rng.gauss(0, unit_sd)
             own = tau_by_cohort[g] if tau_by_cohort and g in tau_by_cohort else tau
+            carried = 0.0
             for y in YEARS:
-                v = unit + time_sd * (y - 2019) + rng.gauss(0, idio_sd)
+                carried = persistence * carried + rng.gauss(0, idio_sd)
+                v = unit + time_sd * (y - 2019) + carried
                 v += pre_slope * (y - 2019)
                 obs.append((code, y, v + (own if y >= g else 0.0)))
         for j in range(size, size + control_per):
             code = f"{region}{j:03d}"
             unit = rng.gauss(0, unit_sd)
+            carried = 0.0
             for y in YEARS:
-                noise = rng.gauss(0, idio_sd) if control_noise else 0.0
-                obs.append((code, y, unit + time_sd * (y - 2019) + noise))
+                if control_noise:
+                    carried = persistence * carried + rng.gauss(0, idio_sd)
+                obs.append((code, y, unit + time_sd * (y - 2019) + carried))
     return obs, treated
 
 
@@ -133,6 +147,7 @@ def panel_quarterly(
     unit_sd: float = 0.05,
     time_sd: float = 0.005,
     idio_sd: float = 0.02,
+    persistence: float = 0.0,
 ) -> tuple[list[tuple[str, int, float]], dict[str, int]]:
     """The register's sample shape: two waves, one CCAA, quarterly periods.
 
@@ -150,14 +165,18 @@ def panel_quarterly(
             code = f"W{wave}T{j:03d}"
             treated[code] = g
             unit = rng.gauss(0, unit_sd)
+            carried = 0.0
             for t in periods:
-                v = unit + time_sd * (t - Q_START) + rng.gauss(0, idio_sd)
+                carried = persistence * carried + rng.gauss(0, idio_sd)
+                v = unit + time_sd * (t - Q_START) + carried
                 obs.append((code, t, v + (own if t >= g else 0.0)))
     for j in range(n_control):
         code = f"C{j:03d}"
         unit = rng.gauss(0, unit_sd)
+        carried = 0.0
         for t in periods:
-            obs.append((code, t, unit + time_sd * (t - Q_START) + rng.gauss(0, idio_sd)))
+            carried = persistence * carried + rng.gauss(0, idio_sd)
+            obs.append((code, t, unit + time_sd * (t - Q_START) + carried))
     return obs, treated
 
 
@@ -215,6 +234,7 @@ def run_design(
     treated_by_cohort: dict[int, int] | None = None,
     cohort_by_region: tuple[int, ...] | None = None,
     expected: float | None = None,
+    persistence: float = 0.0,
 ) -> dict:
     """One true effect, `sims` independent panels.
 
@@ -273,6 +293,7 @@ def run_design(
             pre_slope=pre_slope,
             treated_by_cohort=treated_by_cohort,
             cohort_by_region=cohort_by_region,
+            persistence=persistence,
         )
         res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=boot_reps)
         overall = res.get("overall") or {}
@@ -456,7 +477,9 @@ def run_design(
     }
 
 
-def run_register_shape(tau: float, sims: int = 200, boot_reps: int = 25) -> dict:
+def run_register_shape(
+    tau: float, sims: int = 200, boot_reps: int = 25, persistence: float = 0.0
+) -> dict:
     """Calibration at the register's own cell structure, not an annual stand-in.
 
     Sixteen post cells from two cohort-groups, one CCAA, 310 markets. Everything
@@ -474,7 +497,7 @@ def run_register_shape(tau: float, sims: int = 200, boot_reps: int = 25) -> dict
     seen = {"cell": 0, "shared": 0, "upper": 0, "block": 0}
     n_cells = n_placebos = 0
     for _ in range(sims):
-        obs, treated = panel_quarterly(rng, tau)
+        obs, treated = panel_quarterly(rng, tau, persistence=persistence)
         res = did.att_gt(obs, treated, min_treated=5, min_controls=10, pre_periods=4, boot_reps=5)
         ov = res.get("overall") or {}
         if ov.get("att") is None:
@@ -519,6 +542,7 @@ def run_register_shape(tau: float, sims: int = 200, boot_reps: int = 25) -> dict
 
     return {
         "tau": tau,
+        "persistence": persistence,
         "sims": len(atts),
         "cells": n_cells,
         "placebos": n_placebos,
@@ -687,6 +711,13 @@ def main() -> None:
             treated_by_cohort={2022: 9, 2023: 3, 2024: 1},
             expected=-0.0371,
         ),
+        # Persistence. Every covariance argument here is an argument about the
+        # transitory component, so the generator has to be able to make it
+        # persistent. The prediction from the derivation is that rho rises with
+        # persistence, because the base period becomes a larger share of a
+        # two-period difference; the measurement says it rises a little and that
+        # coverage is unmoved, which is the differencing doing its job.
+        "pool20_ar08": run_design(0.0, sims=200, control_per=20, persistence=0.8),
         # One cohort is a single region holding most of the treated markets, the
         # way Cataluña is one CCAA cluster holding 271 markets. A bootstrap draw
         # omits that cohort (11/12)**12 = 35% of the time, `_overall_att` then
@@ -739,6 +770,8 @@ def main() -> None:
     register_shape = {
         "null": run_register_shape(0.0),
         "effect": run_register_shape(-0.07),
+        # The register's rents are persistent; its generator was not.
+        "persistent": run_register_shape(0.0, persistence=0.8),
     }
     result = {
         "design": {
