@@ -256,6 +256,14 @@ into `verdict()`: switching the rule's pricing is a pre-registration decision
 with a measured cost, and it belongs to the national run's design, not to a code
 change made after seeing the numbers.
 
+**Then the register's own shape**, which was the last thing the calibration could
+not reach: 310 synthetic markets over 2019Q1–2026Q2, waves in 2024Q2 and 2024Q4,
+sixteen post cells from two cohort-groups and six placebos — the artifact exactly.
+There the cell SE is 53,4% short of the true SD and covers 64,5% of the time,
+while the derived ρ = ½ figure covers 94,0% and the market bootstrap 95,5%. So
+`t ≈ −6` is now certified on the structure it is claimed about, and the cell SE it
+replaced would have been a coin toss dressed as precision.
+
 Two more rows followed from making the synthetic cohorts unequal, which is the
 register's real shape. **The estimand:** with cohorts holding 9, 3 and 1 markets
 per region at effects of −3%, −6% and −9%, the cell weight (treated markets ×

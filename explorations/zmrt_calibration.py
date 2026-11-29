@@ -117,6 +117,50 @@ def panel(
     return obs, treated
 
 
+# The register's clock: 2019Q1-2026Q2 as quarter codes, waves declared in 2024Q2
+# and 2024Q4. Cells are keyed by (cohort, period), so this gives 9 + 7 = 16 post
+# cells from two groups — the structure no annual design can produce.
+Q_START, Q_END = 2019 * 4, 2026 * 4 + 1
+Q_WAVES = (2024 * 4 + 1, 2024 * 4 + 3)
+
+
+def panel_quarterly(
+    rng: random.Random,
+    tau: float,
+    treated_waves: tuple[int, int] = (140, 131),
+    n_control: int = 39,
+    tau_by_wave: dict[int, float] | None = None,
+    unit_sd: float = 0.05,
+    time_sd: float = 0.005,
+    idio_sd: float = 0.02,
+) -> tuple[list[tuple[str, int, float]], dict[str, int]]:
+    """The register's sample shape: two waves, one CCAA, quarterly periods.
+
+    Sizes match the artifact (140 + 131 treated markets, 39 never-treated), so the
+    per-cell information is the register's rather than a generic stand-in. One CCAA
+    means the estimator's own cluster bootstrap refuses, which is exactly the
+    register's situation and why its headline SE comes from resampling markets.
+    """
+    obs: list[tuple[str, int, float]] = []
+    treated: dict[str, int] = {}
+    periods = list(range(Q_START, Q_END + 1))
+    for wave, (g, count) in enumerate(zip(Q_WAVES, treated_waves, strict=False)):
+        own = tau_by_wave[g] if tau_by_wave and g in tau_by_wave else tau
+        for j in range(count):
+            code = f"W{wave}T{j:03d}"
+            treated[code] = g
+            unit = rng.gauss(0, unit_sd)
+            for t in periods:
+                v = unit + time_sd * (t - Q_START) + rng.gauss(0, idio_sd)
+                obs.append((code, t, v + (own if t >= g else 0.0)))
+    for j in range(n_control):
+        code = f"C{j:03d}"
+        unit = rng.gauss(0, unit_sd)
+        for t in periods:
+            obs.append((code, t, unit + time_sd * (t - Q_START) + rng.gauss(0, idio_sd)))
+    return obs, treated
+
+
 RHO_GRID = (0.0, 0.25, 0.5, 0.75, 1.0)
 
 
@@ -412,6 +456,89 @@ def run_design(
     }
 
 
+def run_register_shape(tau: float, sims: int = 200, boot_reps: int = 25) -> dict:
+    """Calibration at the register's own cell structure, not an annual stand-in.
+
+    Sixteen post cells from two cohort-groups, one CCAA, 310 markets. Everything
+    the annual designs measure is re-measured here, plus the market-block
+    bootstrap the register actually quotes — the estimator's own CCAA bootstrap
+    cannot price one cluster, so that path is exercised instead.
+    """
+    rng = random.Random(SEED)
+    atts: list[float] = []
+    cell_se: list[float] = []
+    shared: list[float] = []
+    upper: list[float] = []
+    block: list[float] = []
+    cover = {"cell": 0, "shared": 0, "upper": 0, "block": 0}
+    seen = {"cell": 0, "shared": 0, "upper": 0, "block": 0}
+    n_cells = n_placebos = 0
+    for _ in range(sims):
+        obs, treated = panel_quarterly(rng, tau)
+        res = did.att_gt(obs, treated, min_treated=5, min_controls=10, pre_periods=4, boot_reps=5)
+        ov = res.get("overall") or {}
+        if ov.get("att") is None:
+            continue
+        atts.append(ov["att"])
+        n_cells = len(res.get("cells") or [])
+        n_placebos = len(res.get("placebos") or [])
+        ymap = {(c, y): v for c, y, v in obs}
+        units = sorted({c for c, _, _ in obs})
+        periods = sorted({y for _, y, _ in obs})
+        boot = did._cluster_boot(
+            units,
+            sorted(set(treated.values())),
+            periods,
+            ymap,
+            treated,
+            lambda u: u,
+            reps=boot_reps,
+            min_treated=5,
+            min_controls=10,
+        )
+        for name, val, sink in (
+            ("cell", ov.get("se"), cell_se),
+            ("shared", ov.get("se_shared_arm"), shared),
+            ("upper", ov.get("se_shared_arm_upper"), upper),
+            ("block", boot.get("se"), block),
+        ):
+            if not val:
+                continue
+            seen[name] += 1
+            sink.append(val)
+            if abs(ov["att"] - tau) <= 1.96 * val:
+                cover[name] += 1
+    true_sd = statistics.stdev(atts) if len(atts) > 1 else None
+
+    def stat(vals: list[float], name: str) -> dict:
+        return {
+            "mean_se": round(statistics.fmean(vals), 6) if vals else None,
+            "bias": round(statistics.fmean(vals) / true_sd - 1, 3) if vals and true_sd else None,
+            "coverage": round(cover[name] / seen[name], 3) if seen[name] else None,
+        }
+
+    return {
+        "tau": tau,
+        "sims": len(atts),
+        "cells": n_cells,
+        "placebos": n_placebos,
+        "true_sd": round(true_sd, 6) if true_sd else None,
+        "mean_att": round(statistics.fmean(atts), 6) if atts else None,
+        "bias": round(statistics.fmean(atts) - tau, 6) if atts else None,
+        "cell": stat(cell_se, "cell"),
+        "shared": stat(shared, "shared"),
+        "upper": stat(upper, "upper"),
+        "block": stat(block, "block"),
+        "note": (
+            "the register's shape: 16 post cells from 2 cohort-groups, one CCAA, "
+            "310 markets, quarterly periods 2019Q1-2026Q2, waves in 2024Q2 and "
+            "2024Q4, base = the quarter before each wave. `block` is a market-block "
+            "bootstrap, which is what the register quotes because one CCAA cannot "
+            "be resampled."
+        ),
+    }
+
+
 def main() -> None:
     designs = {
         "null": run_design(0.0),
@@ -522,6 +649,10 @@ def main() -> None:
             -0.07, regions=1, cohort_years=(2023,), pre_slope=0.02
         ),
     }
+    register_shape = {
+        "null": run_register_shape(0.0),
+        "effect": run_register_shape(-0.07),
+    }
     result = {
         "design": {
             "regions": len(REGIONS),
@@ -535,6 +666,7 @@ def main() -> None:
             "seed": SEED,
         },
         "results": designs,
+        "register_shape": register_shape,
         "note": (
             "Synthetic panels with a known ATT. Controls are never treated and "
             "every treated market gets the same effect, so this is the estimator's "

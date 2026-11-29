@@ -429,3 +429,45 @@ def test_the_within_group_correlation_cannot_be_derived_only_measured():
     pool20 = results["pool20"]["rho_curve"]
     assert pool20["0.5"] == {"bias": -0.084, "coverage": 0.933}
     assert pool20["0.75"] == {"bias": -0.034, "coverage": 0.943}
+
+
+def test_the_register_shape_is_calibrated_on_its_own_structure():
+    """The numbers the register quotes, measured on the register's shape at last.
+
+    Every other design is annual, so its cells are one per year and the register's
+    sixteen-from-two-groups structure could only be inherited. `register_shape`
+    rebuilds it exactly — 200 synthetic panels of 310 markets over 2019Q1-2026Q2,
+    waves in 2024Q2 and 2024Q4, one CCAA — and confirms the structure matches the
+    artifact cell for cell (16 post cells, 6 placebo cells at k = -2, -3, -4).
+
+    On that shape the cell SE is not "a bit narrow": it is 53.4% short of the true
+    SD and its 95% interval contains the truth 64.5% of the time. The derived
+    rho = 1/2 figure is -1.5% with 94.0% coverage, and the market-block bootstrap
+    the register quotes is +4.7% with 95.5%. So the register's t ~ -6 rests on two
+    legs that both hold on its own structure, and the cell SE it used to quote
+    would have been wrong by far more than "about half".
+    """
+    data = json.loads(ARTIFACT.read_text())
+    shape = data["register_shape"]
+    null = shape["null"]
+    assert null["cells"] == 16
+    assert null["placebos"] == 6
+    assert null["sims"] == 200
+    assert null["bias"] == pytest.approx(0.0, abs=1e-4)
+
+    assert null["cell"] == {"mean_se": 0.001229, "bias": -0.534, "coverage": 0.645}
+    assert null["shared"] == {"mean_se": 0.002597, "bias": -0.015, "coverage": 0.94}
+    assert null["block"] == {"mean_se": 0.002761, "bias": 0.047, "coverage": 0.955}
+
+    # The two legs the register leans on are within 10% of each other and both
+    # cover at the nominal rate; the cell SE covers two thirds of the time.
+    assert abs(null["shared"]["mean_se"] / null["block"]["mean_se"] - 1) < 0.10
+    assert null["shared"]["coverage"] >= 0.92
+    assert null["block"]["coverage"] >= 0.92
+    assert null["cell"]["coverage"] < 0.7
+    # And the ordering of the family survives at this shape too.
+    assert null["cell"]["bias"] < null["shared"]["bias"] < null["upper"]["bias"]
+
+    # A -7% effect on the same structure is detected and stays centred.
+    effect = shape["effect"]
+    assert effect["mean_att"] == pytest.approx(-0.07, abs=2e-3)

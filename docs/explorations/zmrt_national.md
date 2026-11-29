@@ -409,10 +409,15 @@ between a closed form and a bootstrap that never speak to each other. So the
 honest claim is **t ≈ −6, |t| between 4.5 and 12.9**, not −12.9 and not a
 bracket that reaches zero. The effect is large, negative and distinguishable
 from zero at every point in the family; the two-decimal precision was the
-optimistic end. One caveat on the transfer: no calibration design reproduces this
-artifact's structure — sixteen cells from two cohort-groups — because the
-generator is annual, so these figures are inherited from the shapes that were
-measured, not measured there.
+optimistic end.
+
+That agreement used to be inherited from annual stand-ins. It is now measured on
+this artifact's own structure: `register_shape` rebuilds 310 synthetic markets
+over 2019Q1–2026Q2 with waves in 2024Q2 and 2024Q4, which reproduces the sixteen
+post cells and six placebo cells exactly. There the cell SE is 53.4% short of the
+true SD and its interval covers **64.5%**, the derived figure is −1.5% with
+**94.0%** and the market bootstrap +4.7% with **95.5%**. The two legs the claim
+rests on both hold on the shape it is made about.
 
 Province is the finest level Catalonia offers here, and four clusters cannot be
 resampled credibly. This table first reported the province SE (0.39 pp,
@@ -660,6 +665,35 @@ SD by 50.8% and covers 98%, the opposite direction from the equal-size designs.
 "Slightly optimistic" was never a property of the bootstrap, and this row is the
 proof.
 
+**At the register's own shape.** Every design so far is annual, so its cells are
+one per year; the register's are one per quarter and sixteen of them come from
+two cohort-groups. That was the largest gap between the calibration and the
+sample it certifies, and it is closed by giving the generator the register's
+clock: `run_register_shape` builds 310 markets over 2019Q1–2026Q2 with waves
+declared in 2024Q2 and 2024Q4, and reproduces the artifact cell for cell —
+sixteen post cells (9 + 7) and six placebo cells at k = −2, −3, −4.
+
+| Pricing | vs true SD | Coverage (nominal 95%) |
+| --- | --- | --- |
+| cell SE (ρ = 0) | **−53.4%** | **64.5%** |
+| derived ρ = ½ | −1.5% | 94.0% |
+| market-block bootstrap | +4.7% | 95.5% |
+| ρ = 1 bound | +31.3% | 100% |
+
+Three things follow. The cell SE on this sample is not "a bit optimistic": an
+interval reported from it contains the truth two times in three, which is the
+difference between a precision claim and a coin toss — and it is the *only* one
+of the four that fails. The derived figure and the market bootstrap both hold at
+the nominal rate, on the structure they are used for, and they are within 10% of
+each other. And the bound is now 100% coverage: at sixteen nested cells a
+cohort's cells really do behave close to one draw, which is why the discarded
+cell-level t of −12.9 was never defensible.
+
+The shapes are not identical — the real register's markets have real serial
+correlation and this generator gives them iid noise — but the *structure* being
+matched is what the variance argument depends on, and the three statistics
+disagree exactly as the algebra says they should.
+
 **Which of them is the repair?** The bracket above says the independence form is
 too narrow and the between-cell form is no better. A third pricing follows from
 the structure, and it is not a free parameter. A cell differences the same
@@ -800,16 +834,16 @@ produce no verdict at all rather than a weak one.
 What this does **not** cover, and the national run must: absent or late
 never-treated controls, markets entering and leaving the panel, anticipation, and
 the outcome measurement itself. Three gaps are worth naming because they are
-invisible in the tables. **The generator is annual**, so no design reproduces the
-register's sixteen cells from two cohort-groups; every figure quoted for the
-register — the bootstrap's 1.07 pp, the derived shared-arm 1.17 pp and its
-1.56 pp bound — is inherited across that gap rather than measured on it. **The calibration's
-bootstrap resamples CCAA blocks, while the register's headline SE comes from a
-market-block resample**, so even the bootstrap's measured bias is transferred to
-a slightly different instrument. And **the calibration runs at `min_controls=5`,
-below the `10` the national run uses**, which makes the real configuration less
-precise than the certified one. The calibration prices the machinery; Spain is
-not in it.
+invisible in the tables. **The generator has no serial correlation**: its markets
+are independent draws over time, while the register's are not, so the *level* of
+the variance is not comparable across the two — only the ratios the argument
+rests on, and `register_shape` now measures those on the register's own cell
+structure and with the same market-block bootstrap the register quotes. **The
+annual designs still use CCAA blocks**, so their bootstrap figures speak to a
+different instrument than the register's; that one is no longer inherited, it is
+measured twice. And **the calibration runs at `min_controls=5`, below the `10`
+the national run uses**, which makes the real configuration less precise than the
+certified one. The calibration prices the machinery; Spain is not in it.
 
 ## Independent review
 
