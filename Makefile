@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify clean
+.PHONY: sync test lint fetch geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
 
 sync:
 	uv sync --group dev
@@ -205,8 +205,27 @@ evidence-install:
 # The housing-evidence user service owns port 3000 and .evidence/template/.
 # Manual dev would fail on the busy port; a concurrent build corrupts the
 # template both commands regenerate. Stop the service first, or set ALLOW=1.
+#
+# The socket/unit probe below only answers "is a server up right now", so on
+# 2026-11-28 two builders passed it simultaneously (the service was stopped)
+# and one died with ENOENT .svelte-kit/output/server/manifest-full.js while the
+# other finished. Mutual exclusion is therefore a lock on the directory both
+# commands rewrite, held for the whole recipe: the probe cannot see a build
+# already running, flock can.
+TEMPLATE_LOCK = evidence/.evidence/template.lock
+
 evidence-dev:
 	@if [ -z "$(ALLOW)" ] && { ss -ltn 2>/dev/null | grep -q '127.0.0.1:3000 ' || systemctl --user is-active -q housing-evidence.service; }; then echo "Local dev server running? Stop it first: systemctl --user stop housing-evidence (or make evidence-dev ALLOW=1)."; exit 1; fi
+	@mkdir -p $(dir $(TEMPLATE_LOCK))
+	@flock -w 30 -E 75 $(TEMPLATE_LOCK) $(MAKE) --no-print-directory _evidence-dev; \
+	  rc=$$?; \
+	  if [ $$rc -eq 75 ]; then \
+	    echo "Refusing: another evidence build or dev session holds $(TEMPLATE_LOCK)."; \
+	    exit 1; \
+	  fi; \
+	  exit $$rc
+
+_evidence-dev:
 	uv run python scripts/export_deficit.py
 	uv run python scripts/export_profile_income.py
 	uv run python scripts/export_rental_registers.py
@@ -218,6 +237,16 @@ evidence-dev:
 # injects per-route descriptions. Always runs post-build so deploys inherit it.
 evidence-build:
 	@if [ -z "$(ALLOW)" ] && { ss -ltn 2>/dev/null | grep -q '127.0.0.1:3000 ' || systemctl --user is-active -q housing-evidence.service; }; then echo "Refusing: dev server/service owns .evidence/template/. Stop it first: systemctl --user stop housing-evidence (or make evidence-build ALLOW=1)."; exit 1; fi
+	@mkdir -p $(dir $(TEMPLATE_LOCK))
+	@flock -w 30 -E 75 $(TEMPLATE_LOCK) $(MAKE) --no-print-directory _evidence-build; \
+	  rc=$$?; \
+	  if [ $$rc -eq 75 ]; then \
+	    echo "Refusing: another evidence build or dev session holds $(TEMPLATE_LOCK)."; \
+	    exit 1; \
+	  fi; \
+	  exit $$rc
+
+_evidence-build:
 	uv run python scripts/invert_tourist.py --check
 	uv run python scripts/export_inference.py
 	uv run python scripts/fetch_cadastre_stock.py --check
@@ -266,7 +295,22 @@ wasm-verify:
 # ("No access to the specified service"), so check the scope wrangler will
 # actually use before touching build-cf. Added 2026-11-27 after that
 # failure mode cost a full re-upload.
-evidence-deploy: wasm-verify
+# A build that predates its own inputs is the failure this refuses: wasm-verify
+# proves a build *exists*, so a skipped or failed build used to publish the
+# previous site silently. Runs before wasm-verify so a stale tree is refused
+# without a CDN round trip.
+evidence-build-current:
+	@test -f evidence/build/index.html \
+	  || { echo "Refusing: evidence/build is absent — run make evidence-build first."; exit 1; }
+	@newest=$$(find evidence/pages evidence/components evidence/sources evidence/static \
+	             evidence/evidence.config.yaml evidence/package.json \
+	             -type f -newer evidence/build/index.html 2>/dev/null | head -1); \
+	  if [ -n "$$newest" ]; then \
+	    echo "Refusing: $$newest is newer than evidence/build — run make evidence-build first."; \
+	    exit 1; \
+	  fi
+
+evidence-deploy: evidence-build-current wasm-verify
 	@cd evidence && npx wrangler whoami 2>/dev/null | grep -q "workers_scripts" \
 	  || { echo "Refusing: the credentials wrangler will use lack workers_scripts."; \
 	       echo "CLOUDFLARE_API_TOKEN overrides the OAuth login; either unset it"; \
