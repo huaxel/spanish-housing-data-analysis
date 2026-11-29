@@ -58,6 +58,8 @@ Two rules keep it a service rather than an opinion column:
 | "310 ámbitos en 4 CCAA … 271 en Cataluña, el 89% del total nacional" | Filtrent, citing BOE-A-2026-9175 | `UNVERIFIABLE` |
 | "el precio medio del alquiler ha aumentado un 94% … de 6,97 a 13,54 €/m²" | Fotocasa | `SUPPORTED` (2/2) |
 | "28,5% acumulado 2015–2022 (10,8% real)" | Banco de España, DO 2432 | `UNVERIFIABLE` |
+| "rebaja del 3,7% / 3,3% / 6,4% … ha provocado" | Ministerio de Vivienda + Generalitat balance, via idealista/news | `SUPPORTED` (3/3) |
+| "27.716 contratos, −19,7%, el peor dato desde 2010" | idealista/news | `PARTIAL` (2/3) |
 
 What that pass actually established:
 
@@ -108,6 +110,39 @@ close enough to be reassuring and not close enough to be the same series. That
 record stays `UNVERIFIABLE`, because the AEAT microdata behind it is not
 pinned here; the contrast is recorded as corroboration, explicitly not as
 verification.
+
+### The third pass: both sides of the rent-cap argument cite the same register correctly
+
+The two claims above are the same debate from opposite sides, and both rest on
+one source — the Incasòl deposit register, which this repo pins
+(`catalonia_rent_control.parquet`). Both numbers reproduce:
+
+| Claimed | Pinned |
+| --- | --- |
+| Catalonia −3,3% (1T→4T 2024) | −3,215% |
+| ZMRT zones −3,7% (140 municipios) | −3,655% |
+| Barcelona city −6,4% | −6,378% |
+| 27.716 contracts in 1T2025, −19,7% | 27.748, −19,56% |
+
+So the argument is not about arithmetic, and an audit that stopped at "both
+sides are right" would be useless. Three things sit behind the numbers:
+
+1. **The causal verb is the untested part.** "Ha provocado una rebaja" needs a
+   counterfactual. Our own evaluation of that policy reaches `DIRECTIONAL_ONLY`
+   on one treated CCAA (`docs/explorations/zmrt_national.md`) — the magnitude is
+   real, the attribution is not established here.
+2. **The baseline carries the story.** Q4-vs-Q1 of the same year is defensible
+   (the cap took effect on 16 March 2024), but it starts from a +6,9%
+   year-on-year trend. The fall is not purely an artefact — 4T2024 is 1,6%
+   below 4T2023 — yet "gives back part of a rise" and "rents are falling" are
+   different sentences, and a year later the same register shows −4,7% yoy.
+3. **One superlative is wrong.** "El peor dato desde verano de 2010" does not
+   hold: 2024Q3 already had fewer contracts (27.098), and 2020Q2 fewer still.
+   It is the worst *first quarter* in the series. The claim's own side wins the
+   arithmetic and overreaches in the adjective.
+
+That is the pattern worth keeping: a correct number, a defensible baseline, and
+a superlative that a pinned series refuses.
 
 ## Limits
 

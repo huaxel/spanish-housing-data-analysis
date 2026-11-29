@@ -56,6 +56,12 @@ advance. Concretely:
      series (+28,5% nominal, +10,8% real, 2015–2022) sits 2 points from our
      contract-rent equivalent. A correct number and a correct description are
      different claims.
+   - **Both sides of the rent-cap argument are arithmetically right.** The
+     government's balance (−3,7% / −3,3% / −6,4%, Incasòl deposits) reproduces
+     to 0,1pp and so does the opposition outlet's (−19,7% contracts). What is
+     not settled: the causal verb ("ha provocado" — our own DiD is
+     `DIRECTIONAL_ONLY`), the baseline (+6,9% yoy into the first quarter
+     compared), and one superlative that the pinned series refuses.
    The Catalan leg of the ZMRT scale claim (271 municipios) reproduces from
    the register while the national totals remain unfetchable here. Protocol
    and limits: `docs/claim_audits.md`. The rule that makes it a service: a

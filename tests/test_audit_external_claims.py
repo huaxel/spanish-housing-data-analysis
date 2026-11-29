@@ -186,6 +186,10 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert results["fotocasa-94pct"]["verdict"] == "SUPPORTED"
     assert results["fotocasa-94pct"]["contrast_checks"]
     assert results["bde-rentas-2015-2022"]["verdict"] == "UNVERIFIABLE"
+    # Both sides of the rent-cap argument, from the same pinned register: the
+    # official balance reproduces, the portal's superlative does not.
+    assert results["generalitat-2025-rent-balance"]["verdict"] == "SUPPORTED"
+    assert results["idealista-contratos-1t2025"]["verdict"] == "PARTIAL"
 
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")

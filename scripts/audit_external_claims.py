@@ -81,6 +81,31 @@ def _real(y0: int, y1: int) -> str:
     )
 
 
+# The Incasòl deposit register: quarterly mean contractual rent and contract
+# counts per Catalan municipality (scripts/fetch_catalonia_rent_control.py).
+CAT = (PROCESSED / "catalonia_rent_control.parquet").as_posix()
+# Contract-weighted mean rent for a set of municipios in one quarter.
+_CAT_W = (
+    "(select sum(lloguer_eur * contractes) / sum(contractes) from '" + CAT + "' "
+    "where {where} and quarter_label='{q}' and lloguer_eur is not null and contractes > 0)"
+)
+
+
+def _cat_rent(where: str, q0: str, q1: str) -> str:
+    return (
+        f"select 100.0 * {_CAT_W.format(where=where, q=q1)}"
+        f" / {_CAT_W.format(where=where, q=q0)} - 100.0"
+    )
+
+
+def _cat_contracts(q: str) -> str:
+    return f"(select sum(contractes) from '{CAT}' where quarter_label='{q}')"
+
+
+def _cat_contracts_change(q0: str, q1: str) -> str:
+    return f"select 100.0 * {_cat_contracts(q1)} / {_cat_contracts(q0)} - 100.0"
+
+
 @dataclass(frozen=True)
 class Check:
     """One numeric assertion inside a claim, recomputed from pinned data."""
@@ -403,6 +428,144 @@ RECORDS: tuple[Record, ...] = (
             "Este 28,5% es la cifra que hay que poner al lado del 94% de portal: "
             "misma pregunta, dos series distintas, y la de contratos firmados sube "
             "menos de un tercio de lo que sugiere la de oferta.",
+        ),
+    ),
+    Record(
+        id="generalitat-2025-rent-balance",
+        source=(
+            "Ministerio de Vivienda + Generalitat, balance of 2025-03-14, "
+            "reported by idealista/news (2025-03-19)"
+        ),
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2025/03/19/"
+            "836947-dato-mata-relato-la-ley-de-vivienda-en-cataluna-no-impone-bajadas-de-precio-pero"
+        ),
+        quote=(
+            "la declaración de zonas tensionadas en Cataluña ha provocado una rebaja del "
+            "3,7% en el precio de los alquileres residenciales en dichas zonas y de un 3,3% "
+            "en el conjunto de Cataluña, con especial incidencia en Barcelona, donde los "
+            "alquileres han caído un 6,4%"
+        ),
+        proposition=(
+            "Entre 1T2024 y 4T2024 la renta media de los contratos depositados cayó un 3,7% "
+            "en las zonas tensionadas, un 3,3% en el conjunto de Cataluña y un 6,4% en "
+            "Barcelona."
+        ),
+        checks=(
+            Check(
+                "Cataluña 1T2024→4T2024 %",
+                _cat_rent("1=1", "2024Q1", "2024Q4"),
+                -3.3,
+                0.15,
+            ),
+            Check(
+                "zonas tensionadas (oleada 1, 140 municipios) %",
+                _cat_rent("wave = 1", "2024Q1", "2024Q4"),
+                -3.7,
+                0.15,
+            ),
+            Check(
+                "Barcelona ciudad %",
+                _cat_rent("codi = '08019'", "2024Q1", "2024Q4"),
+                -6.4,
+                0.15,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "tendencia previa: 1T2023→1T2024 %",
+                _cat_rent("1=1", "2023Q1", "2024Q1"),
+                6.8963,
+                0.05,
+            ),
+            Check(
+                "4T2024 vs 4T2023, mismo trimestre %",
+                _cat_rent("1=1", "2023Q4", "2024Q4"),
+                -1.6099,
+                0.05,
+            ),
+            Check(
+                "un año después: 1T2024→1T2025 %",
+                _cat_rent("1=1", "2024Q1", "2025Q1"),
+                -4.7007,
+                0.05,
+            ),
+            Check(
+                "contratos 1T2025 vs 1T2024 %",
+                _cat_contracts_change("2024Q1", "2025Q1"),
+                -19.5602,
+                0.05,
+            ),
+        ),
+        caveats=(
+            "Las tres magnitudes reproducen desde el registro de fianzas de Incasòl, que "
+            "es la fuente que ellas mismas citan: −3,22% / −3,66% / −6,38% frente a "
+            "−3,3% / −3,7% / −6,4%.",
+            "«Ha provocado» es lo que no se puede verificar aquí: la atribución causal "
+            "necesita un contrafactual, y la evaluación pinned de la misma política sólo "
+            "llega a DIRECTIONAL_ONLY con una CCAA tratada "
+            "(docs/explorations/zmrt_national.md).",
+            "La base es 1T2024→4T2024 del mismo año porque el tope entró en vigor el 16 de "
+            "marzo de 2024: es defendible, pero arranca de una tendencia de +6,9% "
+            "interanual. La caída no es sólo artefacto de la base elegida —4T2024 está "
+            "1,6% por debajo de 4T2023—, pero el tamaño es muy distinto según la base.",
+            "El registro son contratos nuevos depositados, no el parque en vigor: no mide "
+            "qué pasa con quien ya tenía contrato firmado.",
+        ),
+    ),
+    Record(
+        id="idealista-contratos-1t2025",
+        source="idealista/news, 2025-06-19, citing Generalitat (Incasòl)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2025/06/19/"
+            "849601-se-desploman-los-nuevos-contratos-de-alquiler-en-cataluna-desde-que-se-aplica-la"
+        ),
+        quote=(
+            "en el primer trimestre del año se firmaron 27.716 contratos de arrendamiento "
+            "en la región, un 19,7% menos interanual y el peor dato desde verano de 2010"
+        ),
+        proposition=(
+            "En 1T2025 se firmaron 27.716 contratos de alquiler en Cataluña, un 19,7% menos "
+            "que un año antes, y es el peor dato desde el verano de 2010."
+        ),
+        checks=(
+            Check("contratos 1T2025", _cat_contracts("2025Q1"), 27716, 60),
+            Check(
+                "variación interanual %",
+                _cat_contracts_change("2024Q1", "2025Q1"),
+                -19.7,
+                0.2,
+            ),
+            Check(
+                "trimestres con menos contratos entre 4T2010 y 4T2024",
+                (
+                    f"select count(*) from (select quarter_label, sum(contractes) c from '{CAT}'"
+                    " where quarter_label >= '2010Q4' and quarter_label <= '2024Q4'"
+                    f" group by 1) where c < {_cat_contracts('2025Q1')}"
+                ),
+                0,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "renta media 1T2024→1T2025 %",
+                _cat_rent("1=1", "2024Q1", "2025Q1"),
+                -4.7007,
+                0.05,
+            ),
+        ),
+        caveats=(
+            "El nivel y la caída reproducen: 27.748 contratos frente a 27.716 declarados "
+            "(32 de diferencia, supresión de municipios pequeños) y −19,56% frente a "
+            "−19,7%.",
+            "El superlativo no: hay tres trimestres por debajo del nivel declarado entre "
+            "4T2010 y 4T2024. Dos son concluyentes —2020Q2, con los juzgados parados, y "
+            "sobre todo 2024Q3, con 27.098—; el tercero es 2024Q4 (27.722), que cae dentro "
+            "del ruido de 32 contratos entre series y no sostendría nada por sí solo. Es el "
+            "peor primer trimestre de la serie, no el peor dato desde 2010.",
+            "Este registro es el mismo que usa el balance oficial (ver "
+            "generalitat-2025-rent-balance): las dos partes de este debate citan la misma "
+            "fuente y ambas citan bien. La discrepancia no es aritmética.",
         ),
     ),
 )
