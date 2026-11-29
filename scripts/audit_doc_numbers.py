@@ -12,11 +12,11 @@ files (review_brief, and struck-through vintage sections) are excluded
 by design — they intentionally quote superseded numbers. Add explorer
 docs to COVERED_DOCS only with a built allowlist. The public pages
 (`evidence/pages/*.md`) are covered wherever their quoted figures
-already matched audited claims — 15 of the 20 pages as of the
-2026-11-28 sweep — so they needed no allowlist; the five that remain
-(`vacancia`, `municipios`, `compra`, `stock`, `renta-ingresos`) still
-quote counts no claim pins, which is the work left before they can
-join without laundering a number into an allowlist entry.
+already matched audited claims: 19 of the 20 as of the 2026-11-28
+sweep, with `renta-ingresos` the one still outside. Eight of the
+covered pages keep allowlist entries for numbers that no claim pins —
+chart geometry, INE table ids, construction-era labels — each entry
+carrying the reason it is not a result.
 
 Numbers are extracted from prose only: fenced/inline code, component
 config attributes (`height=`, `defaultValue=` INE codes, `rows=`),
