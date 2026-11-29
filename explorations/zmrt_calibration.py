@@ -243,26 +243,48 @@ A2_RHO = 0.5
 def _verdict_a2(res: dict, treated_ccaas: int, rho: float = A2_RHO) -> str:
     """The rule as it would read under amendment A2, applied to one panel.
 
-    Not a different rule: the pre-trend gate, the two-cluster floor and the 1.96
-    threshold are the ones `verdict()` already applies. Only the priced SE
-    changes - the rho = 1/2 aggregate of the cells stands where the CCAA block
-    bootstrap stands - and A1's coverage question does not arise, because the
-    derived aggregate has no replicates to lose. Its coverage is measured
-    directly on these same panels (`rho_curve`), which is the point: A2 trades a
-    refused SE for a priced one whose nominal coverage is checkable.
+    Not a different rule: the two-cluster floor and the 1.96 threshold are the
+    ones `verdict()` already applies, and the order of its branches is kept. What
+    changes is which aggregate is priced - the rho = 1/2 aggregate of the cells
+    stands wherever the CCAA block bootstrap stood - and that means *both* places
+    the bootstrap appears:
+
+    - the reported SE, which A1 refuses when its replicates renormalise onto a
+      different estimand. A1's coverage question does not arise for the derived
+      aggregate because it has no replicates to lose; its coverage is measured
+      directly on these same panels (`rho_curve`).
+    - the pre-trend gate, which `verdict()` prices by the cluster bootstrap when
+      that t exists. Leaving the bootstrap's `pretrend_block_t` in place while
+      substituting only the effect SE was the first version of this function's
+      bug: 49 of 200 panels then failed the gate under A2 and 151 under the rule,
+      and the difference got read as "identifiability is untouched by pricing".
+      It is not - the gate's false-failure rate moves from 9.5% (cell) to 5.5%
+      (derived) to 24.5% (block) - so the derived gate t is substituted too. The
+      pooled placebo priced at rho = 1/2 is `_weighted(placebos)["t_shared_arm"]`,
+      which is why this is a substitution and not a second rule.
     """
-    overall = dict(_verdict_block(res, treated_ccaas)["att_gt"]["overall"])
-    att = overall.get("att")
-    derived = _rho_se(cells_of(res), rho)
-    if att is None or not derived:
-        return "DIRECTIONAL_ONLY"
-    overall["block_se"] = derived
-    overall["block_t"] = att / derived
-    # The derived aggregate carries the whole reported weight by construction;
-    # setting the field says so rather than leaving A1 to read it as unrecorded.
-    overall["block_weight_mean"] = 1.0
-    overall["block_weight_min"] = 1.0
     block = _verdict_block(res, treated_ccaas)
+    overall = dict(block["att_gt"]["overall"])
+    att = overall.get("att")
+    if att is None:
+        return "NO_DATA"
+    derived = _rho_se(cells_of(res), rho)
+    if derived:
+        overall["block_se"] = derived
+        overall["block_t"] = att / derived
+        # The derived aggregate carries the whole reported weight by
+        # construction; setting the field says so rather than leaving A1 to read
+        # it as unrecorded.
+        overall["block_weight_mean"] = 1.0
+        overall["block_weight_min"] = 1.0
+    # The gate slot. `verdict()` prefers `pretrend_block_t` and falls back to the
+    # cell t; putting the derived gate t in that slot is what makes the
+    # substitution complete rather than half of one.
+    gate = did._weighted(res.get("placebos") or []).get("t_shared_arm")
+    if gate is not None:
+        overall["pretrend_block_t"] = gate
+    else:
+        overall.pop("pretrend_block_t", None)
     block["att_gt"]["overall"] = overall
     return did.verdict({"serpavi": block})["verdict"]
 
@@ -867,7 +889,14 @@ def main() -> None:
         # 95.0% there; these two rows say what the rule does with it, which is a
         # different question because the rule also has to pass the gate.
         "national_shape_a2_null": run_design(0.0, sims=200, **NATIONAL_SHAPE),
-        "national_shape_a2_mde": run_design(-0.0218, sims=200, **NATIONAL_SHAPE),
+        # At the *block* SE's MDE (2.18 pp), which is the effect the current rule
+        # would call detectable if it could price one. Named for that, because
+        # calling it "the MDE" invited reading A2's own MDE (2.56 pp) into it.
+        "national_shape_a2_at_block_mde": run_design(-0.0218, sims=200, **NATIONAL_SHAPE),
+        # And at A2's own quoted MDE, so the power it advertises is measured
+        # rather than assumed: 2.802 x the derived SE is 2.56 pp, and a 2.802
+        # constant promises 80% only if the sampling distribution co-operates.
+        "national_shape_a2_at_own_mde": run_design(-0.0256, sims=200, **NATIONAL_SHAPE),
         # Four regions is below the bootstrap's floor: the rule should refuse to
         # reach a verdict at all rather than detect something. This row prices
         # what the floor costs.

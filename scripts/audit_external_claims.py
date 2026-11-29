@@ -115,19 +115,21 @@ class Check:
     expected: float
     tol: float = 0.0
 
-    def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool, str | None]:
-        """Return (pinned value, whether it matches, why it is unavailable).
+    def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool | None, str | None]:
+        """Return (pinned value, match, why it is unavailable).
 
-        An unreadable source yields a `None` value with the reason, not a
-        failure: missing data is not evidence that the claim is wrong.
+        The middle value is three-state: `True` matches, `False` is a mismatch,
+        `None` means the check could not be evaluated. Missing data is not
+        evidence that a claim is wrong, so an unreadable source is `None` - the
+        same distinction the verdict's `UNVERIFIABLE` makes.
         """
         try:
             row = con.execute(self.sql).fetchone()
         except Exception as exc:  # unreadable source (e.g. register not fetched)
-            return None, False, str(exc).splitlines()[0]
+            return None, None, str(exc).splitlines()[0]
         got = None if row is None or row[0] is None else float(row[0])
         if got is None:
-            return None, False, "query returned no value"
+            return None, None, "query returned no value"
         return got, abs(got - self.expected) <= self.tol, None
 
 
@@ -239,13 +241,22 @@ class ArtifactCheck:
     tol: float = 0.0
     scale: float = 1.0
 
-    def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool, str | None]:
-        """Return (pinned value, whether it matches, why it is unavailable)."""
+    def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool | None, str | None]:
+        """Return (pinned value, match, why it is unavailable).
+
+        Missing and drifted are different failures and are kept apart. An absent
+        artifact means it was not built - `None`, the n/a it is, as for a mart
+        query on a checkout without `make build`. A *present* artifact that no
+        longer has the key, or has stopped holding a number there, is drift: the
+        estimate moved, so this is `False` and it fails the gate like any other
+        regression. Treating those two the same is how a renamed key goes
+        unnoticed while the contrast silently prints "n/a".
+        """
         del con  # an artifact is not a query; the signature is the shared protocol
         try:
             node = json.loads((ARTIFACT.parent / self.artifact).read_text(encoding="utf-8"))
         except OSError as exc:
-            return None, False, f"artifact unavailable: {exc.strerror or exc}"
+            return None, None, f"artifact unavailable: {exc.strerror or exc}"
         except json.JSONDecodeError as exc:
             return None, False, f"artifact is not JSON: {exc.msg}"
         for key in self.path:
@@ -747,7 +758,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
     passed = 0
     for c in record.checks:
         got, ok, error = c.run(con)
-        passed += ok
+        passed += ok is True
         rows.append(
             {
                 "label": c.label,
@@ -817,17 +828,17 @@ def _print(result: dict) -> None:
     print(f"[{result['verdict']}] {result['id']} — {result['source']}")
     print(f"    «{result['quote']}»")
     for c in result["checks"]:
-        mark = "ok " if c["ok"] else ("n/a " if c["pinned"] is None else "MISMATCH")
+        mark = "ok " if c["ok"] is True else ("n/a " if c["ok"] is None else "MISMATCH")
         print(f"    {mark} {c['label']}: claimed {c['expected']} / pinned {c['pinned']}")
         if c["error"]:
             print(f"        unavailable: {c['error']}")
     for c in result["context_checks"]:
-        mark = "ok " if c["ok"] else ("n/a " if c["pinned"] is None else "MISMATCH")
+        mark = "ok " if c["ok"] is True else ("n/a " if c["ok"] is None else "MISMATCH")
         print(f"    ctx {mark} {c['label']}: {c['expected']} / pinned {c['pinned']}")
         if c["error"]:
             print(f"        unavailable: {c['error']}")
     for c in result["contrast_checks"]:
-        mark = "ok " if c["ok"] else ("n/a " if c["pinned"] is None else "MISMATCH")
+        mark = "ok " if c["ok"] is True else ("n/a " if c["ok"] is None else "MISMATCH")
         print(f"    vs  {mark} {c['label']}: pinned {c['pinned']} (expected {c['expected']})")
         if c["error"]:
             print(f"        unavailable: {c['error']}")
@@ -889,11 +900,13 @@ def main() -> int:
 
     # Misprinted claims are findings, not gate failures. A broken context
     # check means the pinned data moved under a record, which is a regression.
+    # `ok` is three-state: False is a pinned measurement that moved (a
+    # regression), None is one that could not be read (not evidence of anything).
     regressions = [
         f"{r['id']}: {c['label']}"
         for r in results
         for c in (*r["context_checks"], *r["contrast_checks"])
-        if c["pinned"] is not None and not c["ok"]
+        if c["ok"] is False
     ]
     if regressions:
         print("pinned-data regressions: " + "; ".join(regressions), file=sys.stderr)

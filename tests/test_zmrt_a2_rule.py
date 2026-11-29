@@ -10,11 +10,18 @@ So the label is re-derived here from the raw panel — gate, cluster count,
 threshold — with no call into `_verdict_a2`, and the two must agree on every
 draw. If someone later widens the amendment by touching a branch, this fails
 before the artifact can quote a nicer number than the rule would give.
+
+The panels are drawn with the cluster bootstrap on, because that is the only
+regime where the substitution has anything to substitute: with `boot_reps=0`
+there is no `pretrend_block_t`, so a version of the amendment that forgot to
+replace the gate would agree with this oracle on every draw and the bug would
+have shipped (it did ship once, before the reviewer's probe caught it).
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import math
 import random
 import sys
@@ -40,6 +47,14 @@ did = calib.did
 
 PANELS = 20
 
+# The rule tests need no artifacts; the document check does, and a fresh checkout
+# has none (artifacts/ is git-ignored). Guarding per test rather than per file
+# keeps the rule equivalence runnable anywhere.
+needs_artifact = pytest.mark.skipif(
+    not (ROOT / "artifacts" / "zmrt_calibration.json").exists(),
+    reason="calibration not run (make analysis)",
+)
+
 
 def _panels(tau: float) -> list[dict]:
     """The twelve-cluster design, drawn the way `run_design` draws it."""
@@ -47,7 +62,7 @@ def _panels(tau: float) -> list[dict]:
     out = []
     for _ in range(PANELS):
         obs, treated = calib.panel(rng, tau)
-        res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=0)
+        res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=calib.BOOT_REPS)
         if res.get("overall"):
             out.append((res, len({did.ccaa_of(c) for c in treated})))
     return out
@@ -60,9 +75,13 @@ def test_the_a2_label_is_what_the_rule_says_once_the_se_is_substituted(tau):
         overall = res["overall"]
         att = overall["att"]
         derived = calib._rho_se(calib.cells_of(res), calib.A2_RHO)
-        pre = (res.get("pretrend") or {}).get("t_stat")
-        block_pre = overall.get("pretrend_block_t")
-        pre_t = block_pre if block_pre is not None else pre
+        # The gate, priced the way A2 prices it: the pooled placebo at rho = 1/2.
+        # Its presence in `overall` is what the amendment has to override, so the
+        # test also insists the bootstrap actually produced one.
+        assert overall.get("pretrend_block_t") is not None, "no block gate to substitute"
+        pre_t = did._weighted(res.get("placebos") or []).get("t_shared_arm")
+        if pre_t is None:
+            pre_t = (res.get("pretrend") or {}).get("t_stat")
 
         # The rule, re-derived without touching the amendment's code path.
         # A missing placebo is a failure, not a pass: same branch, same reason.
@@ -105,4 +124,44 @@ def test_a2_is_stricter_than_nothing_and_looser_than_the_bound():
         se0 = calib._rho_se(cells, 0.0)
         se_half = calib._rho_se(cells, 0.5)
         se_one = calib._rho_se(cells, 1.0)
-        assert se0 <= se_half <= se_one
+        # Strict: an implementation that ignores rho satisfies `<=`, which is how
+        # this guard first failed to notice one.
+        assert se0 < se_half < se_one
+
+
+@needs_artifact
+def test_the_documents_quote_the_a2_numbers_the_artifact_produces():
+    """The two docs that carry the decision are prose, and prose is not gated.
+
+    `docs/roadmap.md` and `docs/review_brief_zmrt.md` are outside the doc-number
+    gate (only 29 docs are pinned there), so the A2 figures quoted in them — the
+    counts, the MDE, the ratio between the two MDEs — would drift silently if the
+    calibration were re-run. They are read back from the artifact here, in the
+    decimal style those two files use.
+    """
+    results = json.loads(
+        (ROOT / "artifacts" / "zmrt_calibration.json").read_text(encoding="utf-8")
+    )["results"]
+    null = results["national_shape_a2_null"]["verdicts_a2"]["ESTIMATE_DETECTED"]
+    at_block = results["national_shape_a2_at_block_mde"]["verdicts_a2"]["ESTIMATE_DETECTED"]
+    own_mde = results["national_shape_a2_at_own_mde"]["derived_mde_80pct_power"]
+    block_mde = results["national_shape"]["claimed_mde"]
+    assert (null, at_block) == (8, 130)
+
+    def es(value: float, decimals: int) -> str:
+        return f"{value:.{decimals}f}".replace(".", ",")
+
+    assert es(100 * own_mde, 2) == "2,56"
+    assert es(100 * block_mde, 2) == "1,60"
+    # "60% wider", the sentence both docs use.
+    assert round(100 * (own_mde / block_mde - 1)) == 60
+
+    for path in ("docs/review_brief_zmrt.md", "docs/roadmap.md"):
+        text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
+        assert f"{null} of 200" in text, path
+        assert f"{at_block} of 200" in text, path
+        assert "2,56 pp" in text, path
+    # The ratio only appears where the comparison is made; the note states it in
+    # the note's own decimal style and the brief states both MDEs.
+    assert round(100 * (own_mde / block_mde - 1)) == 60
+    assert "1,60 pp" in (ROOT / "docs" / "review_brief_zmrt.md").read_text(encoding="utf-8")

@@ -103,7 +103,6 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
     counts: dict[str, int] = {}
     for record in records:
         counts[record["verdict"]] = counts.get(record["verdict"], 0) + 1
-    assert sum(counts.values()) == len(records)
 
     # The roadmap spells its counts out, so the check reads them the same way.
     words = {

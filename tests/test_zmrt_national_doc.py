@@ -1,10 +1,10 @@
 """Tie the design note's argued figures to the artifacts that produce them.
 
 `docs/explorations/zmrt_national.md` is not in `audit_doc_numbers.COVERED_DOCS`
-and the reason is arithmetic rather than principle: the note quotes **742**
-result-like numbers, most of them per-row calibration figures, so pinning it to
-the claim ledger would mean either hundreds of claim entries or a long allowlist
-— and an allowlist covering a whole document checks nothing.
+and the reason is arithmetic rather than principle: the note quotes over nine
+hundred result-like numbers, most of them per-row calibration figures, so pinning
+it to the claim ledger would mean either hundreds of claim entries or a long
+allowlist — and an allowlist covering a whole document checks nothing.
 
 So this checks the figures the note's *arguments* turn on, in the direction that
 has actually failed before in this project: an artifact moves, the prose keeps
@@ -14,9 +14,9 @@ must appear in the note. Nothing is hardcoded on the artifact side, so a rebuilt
 run that changes a value fails here instead of leaving the prose on the old one,
 and a prose edit to a different number fails here too.
 
-This is deliberately weaker than the doc-number audit and says so: it pins
-roughly thirty figures, not all of them. The alternative — allowlisting ~700
-numbers — would look stricter and check less.
+This is deliberately weaker than the doc-number audit and says so: it pins the
+figures the arguments turn on, not all of them. The alternative — allowlisting
+every number in the file — would look stricter and check less.
 """
 
 from __future__ import annotations
@@ -36,6 +36,14 @@ import audit_doc_numbers as audit  # noqa: E402
 NOTE = ROOT / "docs/explorations/zmrt_national.md"
 ZMRT = ROOT / "artifacts/zmrt_national.json"
 CALIB = ROOT / "artifacts/zmrt_calibration.json"
+
+# Every check here resolves a figure from an artifact, and artifacts/ is
+# git-ignored, so a fresh checkout has nothing to compare against. Skipping is
+# honest: the contract is unverified there, not satisfied.
+pytestmark = pytest.mark.skipif(
+    not ZMRT.exists() or not CALIB.exists(),
+    reason="artifacts not built (make analysis)",
+)
 
 # (label, artifact file, JSON path, scale, decimals quoted, tolerance)
 # `scale` is 100 where the prose quotes a rate as a percentage.
@@ -312,7 +320,10 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
         1,
         0.05,
     ),
-    # Amendment A2 measured on the rule itself, not only on the interval.
+    # Amendment A2 measured on the rule itself, not only on the interval. The
+    # gate is part of the rule, so its failure count is pinned here too: the
+    # first version of this measurement left the gate block-priced and reported
+    # 49 failures as if pricing could not move them.
     (
         "A2 detections at a true zero",
         CALIB,
@@ -322,9 +333,41 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
         0.0,
     ),
     (
-        "A2 detections at the MDE",
+        "A2 gate failures",
         CALIB,
-        ("results", "national_shape_a2_mde", "verdicts_a2", "ESTIMATE_DETECTED"),
+        ("results", "national_shape_a2_null", "verdicts_a2", "NOT_IDENTIFIABLE_PRETREND"),
+        1,
+        0,
+        0.0,
+    ),
+    (
+        "rule gate failures, block priced",
+        CALIB,
+        ("results", "national_shape", "pretrend_reject_block"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "gate false failures, derived priced",
+        CALIB,
+        ("results", "national_shape", "pretrend_reject_shared"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "A2 detections at the block MDE",
+        CALIB,
+        ("results", "national_shape_a2_at_block_mde", "verdicts_a2", "ESTIMATE_DETECTED"),
+        1,
+        0,
+        0.0,
+    ),
+    (
+        "A2 detections at its own MDE",
+        CALIB,
+        ("results", "national_shape_a2_at_own_mde", "verdicts_a2", "ESTIMATE_DETECTED"),
         1,
         0,
         0.0,
@@ -332,7 +375,7 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
     (
         "A2 own MDE",
         CALIB,
-        ("results", "national_shape_a2_mde", "derived_mde_80pct_power"),
+        ("results", "national_shape_a2_at_own_mde", "derived_mde_80pct_power"),
         100,
         2,
         0.005,
@@ -828,3 +871,20 @@ def test_the_note_is_still_the_document_these_pins_describe():
         "Amendment A1",
     ):
         assert heading in text, f"the note lost the section these pins describe: {heading}"
+
+
+def test_the_note_still_carries_the_census_it_claims():
+    """The census sentence is a magnitude claim, and it has to stay true.
+
+    Stated as bounds rather than an exact count on purpose: this note changes on
+    every pass, and a figure that must be edited each time is a figure readers
+    stop trusting. A bound can only be falsified by the document shrinking below
+    what it claims, which would mean the sentence is describing a different file.
+    """
+    numbers = audit.doc_numbers(NOTE.read_text(encoding="utf-8"))
+    distinct = {round(n, 6) for n, _slack, _group in numbers}
+    text = " ".join(NOTE.read_text(encoding="utf-8").split())
+    assert "over 900 numeric" in text
+    assert "more than 400 of them distinct" in text
+    assert len(numbers) > 900, len(numbers)
+    assert len(distinct) > 400, len(distinct)

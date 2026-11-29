@@ -186,12 +186,15 @@ are also on the *public* claim ledger, as reconciliation bridges on
 `C6_catalonia_rent_cap`.
 
 The *document* is only partly gated. It is still outside `make audit-docs`:
-measured with that gate's own extractor, this note carries **820 numeric tokens
-(376 distinct) and 742 of them match no claim in its own group**, so covering it
-means pinning or allowlisting them one at a time — and an allowlist spanning a
-whole document checks nothing. What exists instead is a deliberately narrower
-contract, `tests/test_zmrt_national_doc.py`: **64 hand-listed figures** — the ones
-an argument depends on, out of the 376 distinct values this file contains — plus
+measured with that gate's own extractor, this note carries **over 900 numeric
+tokens, more than 400 of them distinct**, so covering it through that gate means
+pinning or allowlisting them one at a time — and an allowlist spanning a whole
+document checks nothing. (The bounds are deliberate: an exact census would have
+to be edited on every prose change, which is how a number stops being read. A
+test enforces that the counts have not dropped below what is claimed here.) What
+exists instead is a deliberately narrower contract,
+`tests/test_zmrt_national_doc.py`: **68 hand-listed figures** — the ones an
+argument depends on, out of the 400-odd distinct values this file contains — plus
 five tables compared row by row (the spillover battery, the base-quarter battery,
 the two matching comparisons, the aggregate-SE family and the ρ family's ranges),
 all resolved from the
@@ -659,25 +662,44 @@ which no route held; at the national shape one does.
 
 Coverage is not the same question as what the rule would then *say*, so the rule
 is applied to those same 200 panels twice: once as it stands, once with the
-derived aggregate in the block SE's place and nothing else touched. As it stands
-it refuses 151 panels at τ = −7% (`DIRECTIONAL_ONLY` under A1); with the derived
-SE it labels all 151 `ESTIMATE_DETECTED`, and the 49 pre-trend failures are the
-same 49 either way, because identifiability was never a pricing problem.
+derived aggregate wherever the block bootstrap stood. As it stands it refuses 151
+panels at τ = −7% (`DIRECTIONAL_ONLY` under A1); with the derived aggregate 189
+are labelled `ESTIMATE_DETECTED`.
+
+**Wherever the bootstrap stood is two places, and the first version of this
+measurement said one.** The pre-trend gate is priced by the cluster bootstrap
+too, and leaving that t in place while substituting only the effect SE yielded a
+number that looked reassuring and was wrong: 49 gate failures under both readings,
+which got written up here as "identifiability was never a pricing problem". It
+is: the gate's false-failure rate on these flat panels is 9.5% priced by the
+cell SE, 5.5% by the derived aggregate and 24.5% by the block bootstrap. A2
+substitutes the derived gate too — the pooled placebo is the same aggregate under
+another name, `t_shared_arm` — and the failure count falls from 49 to 11. The
+correction is recorded rather than silently applied, because the arithmetic was
+only wrong by one substitution and the conclusion it supported was wrong by a
+lot.
 
 | A2 measured on the national shape | Result |
 | --- | --- |
-| `ESTIMATE_DETECTED` at a true zero | 6 of 200 (3.0%) |
-| `ESTIMATE_DETECTED` at −2.18 pp | 107 of 200 (53.5%) |
+| `ESTIMATE_DETECTED` at a true zero | 8 of 200 (4.0%) |
+| `ESTIMATE_DETECTED` at −2.18 pp, the block SE's MDE | 130 of 200 (65.0%) |
+| `ESTIMATE_DETECTED` at −2.56 pp, A2's own MDE | 152 of 200 (76.0%) |
+| pre-trend failures, gate priced by ρ = ½ | 11 of 200, against 49 under the block gate |
 | A2's own 80%-power MDE | **2.56 pp** |
 | the refused block SE's MDE | 1.60 pp |
 
-So A2 does not buy its power with false positives — 3.0% against the 5% the
-threshold promises — it buys it with resolution: the derived aggregate is 60%
-wider than the block bootstrap, so the effect the old MDE called detectable is
-detected just over half the time. **That is the trade the review gate has to
-price: nominal size and a 2.56 pp MDE, against a rule that currently makes no
-precision claim at all.** The rule is unchanged, and the decision is recorded as
-the gate's rather than taken here. If the national register turns
+So A2 does not buy its power with false positives — 4.0% against the 5% the
+threshold promises — and it does not leave identifiability alone either: pricing
+the gate at ρ = ½ is the second thing it changes, and the effect is to stop
+rejecting 38 panels the block-priced gate was failing for a reason that lives in
+the bootstrap's renormalisation rather than in the pre-period. What it costs is
+resolution: the derived aggregate is 60% wider than the block bootstrap, so the
+effect the old MDE called detectable is caught 65.0% of the time, and even at its
+own 2.56 pp MDE the 2.802 constant delivers 76.0%, not 80%. **That is the trade
+the review gate has to price: nominal size, a 2.56 pp MDE, and a gate that stops
+failing panels it should pass — against a rule that currently makes no precision
+claim at all.** The rule is unchanged, and the decision is recorded as the gate's
+rather than taken here. If the national register turns
 out to have many designating regions of similar size, the forecast weakens in
 proportion — which is exactly what the recorded coverage will show, and why it is
 recorded rather than assumed.

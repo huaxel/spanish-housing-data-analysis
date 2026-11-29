@@ -108,7 +108,10 @@ def test_unavailable_source_is_reported_not_scored(con):
         _record((audit.Check("level", "select sum(v) from no_such_table", 30),)), con
     )
     assert r["checks"][0]["pinned"] is None
-    assert r["checks"][0]["ok"] is False
+    # Three-state: None is "could not be evaluated", not "mismatch". A missing
+    # table is not evidence that the claim is wrong, and it is not a regression
+    # either - only a pinned measurement that moved is.
+    assert r["checks"][0]["ok"] is None
     assert r["checks"][0]["error"]
     # No readable value means no evidence either way, and no regression.
     assert r["verdict"] == "REFUTED" or r["verdict"] == "UNVERIFIABLE"
@@ -252,11 +255,62 @@ def test_an_artifact_contrast_reads_its_artifact_and_refuses_to_guess(tmp_path, 
     got, ok, error = drifted.run(None)
     assert not ok and error is None and got == -6.83
 
-    # Missing path, missing file, and a non-numeric node each report why.
+    # A present artifact that lost the key is drift: False, so the gate fails.
+    # An absent artifact was simply never built: None, the n/a it is.
     _, ok, error = check(("register_quarterly", "absent"))
-    assert not ok and "artifact has no register_quarterly.absent" in error
+    assert ok is False and "artifact has no register_quarterly.absent" in error
     _, ok, error = audit.ArtifactCheck("probe", "nope.json", ("a",), 1.0).run(None)
-    assert not ok and error.startswith("artifact unavailable")
+    assert ok is None and error.startswith("artifact unavailable")
     (tmp_path / "strings.json").write_text(json.dumps({"a": "text"}))
     _, ok, error = audit.ArtifactCheck("probe", "strings.json", ("a",), 1.0).run(None)
-    assert not ok and error == "a is not a number"
+    assert ok is False and error == "a is not a number"
+    (tmp_path / "broken.json").write_text("{not json")
+    _, ok, error = audit.ArtifactCheck("probe", "broken.json", ("a",), 1.0).run(None)
+    assert ok is False and error.startswith("artifact is not JSON")
+
+
+@pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
+def test_a_drifted_artifact_key_fails_the_gate(monkeypatch, tmp_path):
+    """A renamed key is drift, and drift is a gate failure.
+
+    The contrast cannot be "n/a" here: the artifact exists, so a path that no
+    longer resolves means this repo's own estimate moved under a record it is
+    printed beside. Treating that as unreadable would let a refactor silently
+    detach the contrast from its artifact.
+    """
+    (tmp_path / "zmrt_national.json").write_text(json.dumps({"register": {}}))
+    monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+    probe = audit.Record(
+        id="probe",
+        source="probe",
+        url="about:blank",
+        quote="probe",
+        proposition="probe",
+        contrast_checks=(
+            audit.ArtifactCheck(
+                "ATT", "zmrt_national.json", ("register_quarterly", "att_pct"), -6.83
+            ),
+        ),
+    )
+    monkeypatch.setattr(audit, "RECORDS", (probe,))
+    assert audit.main() == 1
+
+
+@pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
+def test_an_unbuilt_artifact_does_not_fail_the_gate(monkeypatch, tmp_path):
+    """No artifact is not a regression: nothing was measured to drift."""
+    monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+    probe = audit.Record(
+        id="probe",
+        source="probe",
+        url="about:blank",
+        quote="probe",
+        proposition="probe",
+        contrast_checks=(
+            audit.ArtifactCheck(
+                "ATT", "zmrt_national.json", ("register_quarterly", "att_pct"), -6.83
+            ),
+        ),
+    )
+    monkeypatch.setattr(audit, "RECORDS", (probe,))
+    assert audit.main() == 0

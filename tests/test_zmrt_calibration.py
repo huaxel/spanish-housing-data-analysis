@@ -89,6 +89,13 @@ def test_too_few_regions_never_reaches_a_verdict():
     assert set(res["verdicts"]) <= {"DIRECTIONAL_ONLY", "NOT_IDENTIFIABLE_PRETREND"}
 
 
+# The whole file reads the calibration artifact, which is git-ignored: on a fresh
+# checkout there is nothing to check against, so these skip rather than pass.
+pytestmark = pytest.mark.skipif(
+    not ARTIFACT.is_file(), reason="run explorations/zmrt_calibration.py"
+)
+
+
 @pytest.mark.skipif(not ARTIFACT.is_file(), reason="run explorations/zmrt_calibration.py")
 def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     """The measured facts, pinned.
@@ -120,7 +127,8 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
         "pool20_ar08",
         "national_shape",
         "national_shape_a2_null",
-        "national_shape_a2_mde",
+        "national_shape_a2_at_block_mde",
+        "national_shape_a2_at_own_mde",
         "four_regions",
         "artifact_shape_null",
         "artifact_shape_slope_half",
@@ -184,21 +192,33 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     assert national["se_bias_block"] == pytest.approx(-0.418, abs=1e-3)
     assert national["se_bias_cell"] == pytest.approx(-0.228, abs=1e-3)
     # What the declined amendment A2 would do to the rule itself, measured on the
-    # same panels: the derived aggregate has nominal size and a coarser MDE.
-    # Size first - 6 of 200 panels reach a false ESTIMATE_DETECTED, under the 5%
-    # the threshold promises, and the 49 gate failures are untouched by pricing.
+    # same panels. The first version of this measurement substituted only the
+    # effect SE and left the pre-trend gate priced by the block bootstrap, which
+    # made A2 look like it changed nothing about identifiability; 11 gate
+    # failures, not 49, is what pricing the gate at rho = 1/2 gives, and the
+    # difference is the whole of that mistake.
+    assert national["pretrend_reject_block"] == 0.245
+    assert national["pretrend_reject_shared"] == 0.055
+    assert national["verdicts_a2"] == {"ESTIMATE_DETECTED": 189, "NOT_IDENTIFIABLE_PRETREND": 11}
     a2_null = results["national_shape_a2_null"]
-    assert a2_null["verdicts_a2"]["ESTIMATE_DETECTED"] == 6
-    assert a2_null["verdicts_a2"]["ESTIMATE_NULL"] == 145
-    assert a2_null["verdicts_a2"]["NOT_IDENTIFIABLE_PRETREND"] == 49
-    a2_mde = results["national_shape_a2_mde"]
-    assert a2_mde["verdicts_a2"]["ESTIMATE_DETECTED"] == 107
-    assert a2_mde["verdicts_a2"]["ESTIMATE_NULL"] == 44
+    assert a2_null["verdicts_a2"] == {
+        "ESTIMATE_DETECTED": 8,
+        "ESTIMATE_NULL": 181,
+        "NOT_IDENTIFIABLE_PRETREND": 11,
+    }
+    a2_block = results["national_shape_a2_at_block_mde"]
+    assert a2_block["verdicts_a2"]["ESTIMATE_DETECTED"] == 130
+    assert a2_block["verdicts_a2"]["ESTIMATE_NULL"] == 59
+    # And at A2's own quoted MDE, where the 2.802 constant promises 80%: it
+    # delivers 76%, the same optimism the block-SE row already documents.
+    a2_own = results["national_shape_a2_at_own_mde"]
+    assert a2_own["verdicts_a2"]["ESTIMATE_DETECTED"] == 152
+    assert a2_own["verdicts_a2"]["ESTIMATE_NULL"] == 37
     # The price: A2's own 80%-power MDE at this shape is 2.56 pp, 60% wider than
     # the 1.60 pp the refused block SE would have quoted. So the rule's quoted
     # MDE is not A2's MDE, and the note has to say which is which.
-    assert a2_mde["mean_derived_se"] == pytest.approx(0.009138, abs=1e-6)
-    assert a2_mde["derived_mde_80pct_power"] == pytest.approx(0.0256, abs=1e-4)
+    assert a2_own["mean_derived_se"] == pytest.approx(0.009138, abs=1e-6)
+    assert a2_own["derived_mde_80pct_power"] == pytest.approx(0.0256, abs=1e-4)
     assert national["mean_block_se"] == pytest.approx(0.005712, abs=1e-6)
     assert national["claimed_mde"] == pytest.approx(0.016006, abs=1e-5)
 

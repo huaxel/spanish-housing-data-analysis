@@ -48,9 +48,15 @@ recorded).
 Two rules keep it a service rather than an opinion column:
 
 - **A third party being wrong never fails the gate.** A `REFUTED` claim exits
-  0 — publishing a correction is not a build error. Only a *context* check
-  failing fails the gate, because that means the pinned data moved under a
-  record, which is a regression in this repo.
+  0 — publishing a correction is not a build error. Only a *pinned-data
+  regression* fails the gate: a `context_check` or a `contrast_check` that has
+  stopped matching, because that means this repo's own measurement moved under a
+  record. The check result is three-state, and the distinction matters: `True`
+  matches, `False` is a regression, and `None` means the check could not be
+  evaluated at all — an unbuilt marts database, an absent artifact. Treating
+  "could not read" as "mismatch" would fail the gate on a fresh checkout;
+  treating it as "fine" would let a renamed artifact key detach a contrast
+  silently. Neither is allowed.
 - **No upgrades.** Nothing here converts a correct number into a causal or
   evaluative claim about rent control, evictions or supply.
 

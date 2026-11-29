@@ -87,14 +87,21 @@ one, so a reviewer should treat A2 as re-openable on evidence rather than settle
 by assumption; changing the rule is the review gate's call, not a silent edit.
 
 The trade is measured, so nobody has to argue it from premises. The rule has been
-run both ways on the same national panels: with the derived SE in the block SE's
-place it reaches `ESTIMATE_DETECTED` in 6 of 200 panels at a true zero (3,0%,
-under the 5% the threshold promises) and in 107 of 200 at −2,18 pp, which makes
-its own 80%-power MDE there 2,56 pp against the 1,60 pp the refused block SE
-would have quoted. Identifiability is untouched — the 49 pre-trend failures are
-the same 49 under either pricing. So the decision is exactly one question: is a
-nominally sized verdict with a 2,56 pp MDE worth more than a rule that makes no
-precision claim at all? The matching caliper
+run both ways on the same national panels, with the derived aggregate everywhere
+the block bootstrap stood: it reaches `ESTIMATE_DETECTED` in 8 of 200 panels at a
+true zero (4,0%, under the 5% the threshold promises), in 130 of 200 at −2,18 pp
+and in 152 of 200 at its own 2,56 pp MDE — 60% wider than the 1,60 pp the refused
+block SE would have quoted, and 76,0% where the 2.802 constant promises 80%.
+
+The pre-trend gate is the second half of what A2 changes, and the first version
+of this measurement got that wrong by leaving the gate block-priced: the failure
+count is 49 of 200 under the block gate against 11 under the derived one, because
+the gate's false-failure rate is 24,5% block, 9,5% cell and 5,5% derived. So A2
+does not only price the estimate, it stops rejecting 38 panels for a reason that
+lives in the bootstrap's renormalisation rather than in the pre-period. The
+decision is therefore two questions rather than one: is a nominally sized verdict
+with a 2,56 pp MDE worth more than a rule that makes no precision claim, and is a
+gate that fails 5,5% of flat panels better than one that fails 24,5%? The matching caliper
 applied market by market is in too: controls drawn only from the treated market's
 own bin of two-year pre-growth give −6,68 / −7,04 / −6,34% across bands against
 the cohort-median −5,81 / −6,57 / −6,66%, placebos passing, at the cost of
