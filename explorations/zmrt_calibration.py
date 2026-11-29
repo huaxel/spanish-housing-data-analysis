@@ -134,7 +134,11 @@ def run_design(
     cover_block = 0
     between_se: list[float] = []
     cover_between = 0
+    shared_se: list[float] = []
+    cover_shared = 0
     pretrend_reject_between = 0
+    pretrend_reject_shared = 0
+    shared_gate_seen = 0
     pretrend_reject = 0
     pretrend_reject_block = 0
     block_gate_seen = 0
@@ -170,6 +174,11 @@ def run_design(
             between_se.append(between)
             if abs(att - tau) <= 1.96 * between:
                 cover_between += 1
+        shared = overall.get("se_shared_arm")
+        if shared:
+            shared_se.append(shared)
+            if abs(att - tau) <= 1.96 * shared:
+                cover_shared += 1
         pre_between = (res.get("pretrend") or {}).get("t_between_cells")
         if pre_between is not None and abs(pre_between) > 1.96:
             pretrend_reject_between += 1
@@ -197,6 +206,15 @@ def run_design(
                 single_window_seen += 1
                 if abs(agg["t_stat"]) > 1.96:
                     single_window_reject += 1
+        # The same pooled placebo priced with the shared-arm SE instead of the
+        # independence one. This is the experiment that says whether the gate's
+        # excess is the pricing rule or the statistic: if it is the pricing, the
+        # rate should land near nominal here.
+        agg_gate = did._weighted(res.get("placebos") or [])
+        if agg_gate.get("t_shared_arm") is not None:
+            shared_gate_seen += 1
+            if abs(agg_gate["t_shared_arm"]) > 1.96:
+                pretrend_reject_shared += 1
         pre_block = overall.get("pretrend_block_t")
         if pre_block is not None:
             block_gate_seen += 1
@@ -227,6 +245,14 @@ def run_design(
         if mean_between and true_sd
         else None,
         "pretrend_reject_between": (round(pretrend_reject_between / n, 3) if n else None),
+        "pretrend_reject_shared": (
+            round(pretrend_reject_shared / shared_gate_seen, 3) if shared_gate_seen else None
+        ),
+        "mean_shared_se": round(statistics.fmean(shared_se), 6) if shared_se else None,
+        "se_bias_shared": round(statistics.fmean(shared_se) / true_sd - 1, 3)
+        if shared_se and true_sd
+        else None,
+        "coverage_shared": round(cover_shared / len(shared_se), 3) if shared_se else None,
         "coverage_between": round(cover_between / len(between_se), 3) if between_se else None,
         "coverage_cell": round(cover_cell / len(cell_se), 3) if cell_se else None,
         "coverage_block": round(cover_block / len(block_se), 3) if block_se else None,
@@ -245,6 +271,9 @@ def run_design(
         "verdicts": dict(sorted(labels.items())),
         "note": (
             "coverage_* is the share of 95% intervals containing the true tau; "
+            "the *_shared figures price the same aggregate as if a cohort's "
+            "cells shared one error (they do: same treated markets, same base "
+            "period), grouping by (cohort, control scope); "
             "pretrend_reject is the false-failure rate of the pooled placebo on a "
             "flat pre-period priced with the cell SE, and pretrend_reject_block the "
             "same gate priced with the cluster bootstrap; "

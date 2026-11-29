@@ -245,6 +245,47 @@ def test_between_cell_variance_is_withheld_below_four_cells():
     assert tight["se_between_cells"] is None
 
 
+def test_shared_arm_variance_prices_the_error_a_cohorts_cells_have_in_common():
+    # Every cell of a cohort reuses the same treated markets and the same base
+    # period, so their treated means move together. The independence form
+    # (sum w^2 se^2) prices that as if it were noise that averages down; the
+    # shared form squares the group's total weight instead. Both are reported:
+    # the calibration measured this one at +18.8% to +57.7% of the true SD and
+    # coverage 94-100% against `se`'s -8.7% to -29.3% and 84-91%, so the truth
+    # is bracketed rather than known.
+    cells = [
+        {"att": 0.10, "se": 0.02, "n_treated": 4, "g": 2023, "control_scope": "ccaa:A"},
+        {"att": 0.12, "se": 0.02, "n_treated": 4, "g": 2023, "control_scope": "ccaa:A"},
+        {"att": 0.14, "se": 0.02, "n_treated": 4, "g": 2023, "control_scope": "ccaa:A"},
+        {"att": 0.16, "se": 0.02, "n_treated": 4, "g": 2023, "control_scope": "ccaa:A"},
+    ]
+    agg = did._weighted(cells)
+    # Four cells of equal weight: independence gives sqrt(4 * 1/16 * se^2) = se/2,
+    # the shared arm gives 1 * se because the four errors are one error.
+    assert agg["se"] == pytest.approx(0.01)
+    assert agg["se_shared_arm"] == pytest.approx(0.02)
+    assert agg["t_shared_arm"] == pytest.approx(agg["att"] / 0.02)
+    # Separate groups are separate arms, so they add like independent cells.
+    split = did._weighted([{**c, "control_scope": f"ccaa:{i}"} for i, c in enumerate(cells)])
+    assert split["se_shared_arm"] < agg["se_shared_arm"]
+    # Reported, not used: the verdict still prices with the block SE or refuses.
+    assert (
+        did.verdict(
+            {
+                "serpavi": {
+                    "n_treated_ccaas": 1,
+                    "att_gt": {
+                        "overall": {"att": -0.07, "se": 0.005, "se_shared_arm": 0.02},
+                        "pretrend": {"t_stat": 0.1},
+                        "placebos": [],
+                    },
+                }
+            }
+        )["verdict"]
+        == "DIRECTIONAL_ONLY"
+    )
+
+
 def test_att_gt_reports_missing_base_year():
     obs = [(c, y, v) for c, y, v in _synthetic_panel()[0] if y != 2022]
     treated = _synthetic_panel()[1]

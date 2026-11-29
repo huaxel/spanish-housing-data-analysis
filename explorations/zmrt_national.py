@@ -310,8 +310,33 @@ def _weighted(rows: list[dict]) -> dict:
             w = r["n_treated"] / wsum
             var_between += (w * (r["att"] - est)) ** 2
         var_between *= g / (g - 1)
+    # Shared-arm variance: the same cells, priced as if the error of a cohort's
+    # cells were common rather than independent. It is, and the design says so —
+    # every cell of a cohort reuses the same treated markets and the same base
+    # period, so their treated means move together. Grouping by (cohort, control
+    # scope) and square-summing the group's total weight is the algebra of that
+    # assumption; `max` within the group takes the most informative cell as the
+    # size of the shared error, which makes this an upper bound rather than an
+    # estimate.
+    #
+    # Measured (explorations/zmrt_calibration.py): this overstates the true SD by
+    # 18.8% and covers 96-100%, where `se` understates by 8.7-19.4% and covers
+    # 84-91%. The truth is between them, and the bracket is the honest object:
+    # pricing the pre-trend gate with this instead of `se` takes its
+    # false-failure rate from 10-15.7% to 0-3%. It is reported and not used,
+    # because switching the verdict rule's pricing is a pre-registration
+    # decision, not a code improvement.
+    var_shared = 0.0
+    groups: dict[tuple, list[dict]] = {}
+    for r in rows:
+        groups.setdefault((r.get("g"), r.get("control_scope")), []).append(r)
+    for group in groups.values():
+        share = sum(r["n_treated"] for r in group) / wsum
+        s2 = max((r["se"] or 0.0) ** 2 for r in group)
+        var_shared += share * share * s2
     se = math.sqrt(var) if var > 0 else None
     se_between = math.sqrt(var_between) if var_between > 0 else None
+    se_shared = math.sqrt(var_shared) if var_shared > 0 else None
     return {
         "att": est,
         "se": se,
@@ -319,6 +344,8 @@ def _weighted(rows: list[dict]) -> dict:
         "se2_control": var_control,
         "se_between_cells": se_between,
         "t_between_cells": est / se_between if se_between else None,
+        "se_shared_arm": se_shared,
+        "t_shared_arm": est / se_shared if se_shared else None,
         "t_stat": est / se if se and se > 0 else None,
         "cells": len(rows),
         "weight": wsum,

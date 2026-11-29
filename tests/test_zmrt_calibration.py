@@ -260,3 +260,54 @@ def test_the_gate_has_almost_no_power_where_the_real_artifact_uses_it():
     # even then the gate misses most violations.
     assert two["pretrend_reject"] == 0.37
     assert two["pretrend_reject"] < 0.5
+
+
+def test_the_shared_arm_brackets_the_truth_from_above():
+    """The cell SE is too narrow and the shared-arm SE too wide, by measurement.
+
+    Every cell of a cohort reuses the same treated markets and the same base
+    period, so their error is common rather than independent. Pricing it as
+    common (`se_shared_arm`) is the opposite mistake to pricing it as
+    independent (`se`), and the calibration says where each lands: `se` is
+    8.7-29.3% short of the true SD with 84-91% coverage, the shared arm is
+    18.8-57.7% over with 94-100% coverage. In every design both statistics
+    exist, the true SD sits between them — that ordering is the finding, and it
+    is why this note reports a bracket rather than a single interval.
+
+    The last assertion is the honest cost of repairing the gate's size. Pricing
+    the pooled placebo with the shared arm takes its false-failure rate from
+    15.7% to 3.0% at the artifact's own shape — and drops its power against a
+    1 pp/yr violation from 20.3% to 4.3%. A gate that is nearly never wrong and
+    nearly never right is not a diagnostic either way.
+    """
+    data = json.loads(ARTIFACT.read_text())
+    results = data["results"]
+
+    # The bracket, in every design that can price both.
+    bracketed = 0
+    for row in results.values():
+        if row["se_bias_cell"] is None or row["se_bias_shared"] is None:
+            continue
+        assert row["se_bias_cell"] < 0 < row["se_bias_shared"], row
+        bracketed += 1
+    assert bracketed >= 12
+
+    null = results["null"]
+    assert null["se_bias_shared"] == 0.314
+    assert null["coverage_shared"] == 0.977
+    assert null["pretrend_reject_shared"] == 0.0
+
+    pool20 = results["pool20"]
+    assert pool20["se_bias_shared"] == 0.188
+    assert pool20["coverage_shared"] == 0.977
+    assert pool20["pretrend_reject_shared"] == 0.017
+
+    shape = results["artifact_shape_null"]
+    assert shape["se_bias_shared"] == 0.229
+    assert shape["coverage_shared"] == 0.963
+    assert shape["pretrend_reject_shared"] == 0.03
+
+    # Repairing the size destroys the power, at the shape where it matters.
+    one = results["artifact_shape_slope_one"]
+    assert one["pretrend_reject"] == 0.203
+    assert one["pretrend_reject_shared"] == 0.043

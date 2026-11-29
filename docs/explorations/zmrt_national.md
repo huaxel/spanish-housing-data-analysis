@@ -391,6 +391,22 @@ the variance sum `Σ w²·se²` assumes. The cell SE understates by roughly half
 | market | 310 | 1.07 | −6.6 | −8.8% to −4.9% |
 | provincia | 4 | refused | — | — |
 | CCAA | 1 | refused | — | — |
+| shared cohort arm (upper bound) | 2 groups | 1.95 | −3.6 | −10.3% to −3.2% |
+| cell SE (lower bound) | 16 cells | 0.55 | −12.9 | −7.9% to −5.7% |
+
+The last two rows are the bracket, and the calibration is what licenses reading
+them that way rather than picking the middle. A cell's error is common across a
+cohort's cells by construction, so pricing it as common (`se_shared_arm`) is the
+opposite mistake to pricing it as independent (`se`); measured on synthetic
+panels the first overstates the true SD by 18.8–57.7% with 94–100% coverage and
+the second understates by 8.7–29.3% with 84–91%. The truth is inside, and the
+market bootstrap at 1.07 pp sits inside too. So the honest register claim is
+**t between −3.6 and −6.6**, not −6.6: the effect is large, negative and
+clearly distinguishable from zero at either end, but the two-decimal precision
+was the optimistic end of a measured bracket. One caveat on the transfer: no
+calibration design reproduces this artifact's structure — sixteen cells from two
+cohort-groups — because the generator is annual, so the bracket is inherited
+from the shapes that were measured, not measured here.
 
 Province is the finest level Catalonia offers here, and four clusters cannot be
 resampled credibly. This table first reported the province SE (0.39 pp,
@@ -599,8 +615,10 @@ So the answer to the brief is: no single variance estimator is right, because th
 question "is the dispersion between cells error or signal?" is not answerable from
 the data. What is defensible is to report both and quote the **wider** interval
 whenever they disagree materially, which is the price of not knowing — on the
-register that means the market bootstrap (1.07 pp) over the between-cell figure
-(0.75 pp) over the cell SE (0.55 pp). That rule is a reporting convention, not
+register that means a bracket rather than one number — the market bootstrap
+(1.07 pp) with the shared-arm bound (1.95 pp) above it and the between-cell
+figure (0.75 pp) and cell SE (0.55 pp) inside. That rule is a reporting
+convention, not
 code: `verdict()` prices with the block SE or refuses, and nothing in the
 estimator takes a maximum over the three. "Materially" is also undefined, and the
 rule's own coverage is unmeasured — so it is a way to present these intervals,
@@ -609,6 +627,26 @@ not a fourth interval with a calibration behind it. `se_between_cells` is report
 four cells: with two it is the half-difference between them rather than a
 variance, which on the annual outcomes would have produced a pre-trend t of −4.14
 for SERPAVI against the pooled −1.37. That artefact is why the guard exists.
+
+**Which of them is the repair?** The bracket above says the independence form is
+too narrow and the between-cell form is no better. A third pricing follows from
+the structure: if a cohort's cells share treated markets and a base period, their
+error is *common*, and the algebra of that is to square the group's total weight
+instead of summing squared weights — `se_shared_arm`, grouped by (cohort, control
+scope). Measured across every design, it overstates the true SD by 18.8–57.7% and
+covers 94–100%, so it is an upper bound rather than an estimate; the cell SE's
+−8.7% to −29.3% is the lower one. In all 14 designs that can price both, the true
+SD falls between them.
+
+It also identifies the gate's excess as a pricing rule and not a property of the
+statistic. At the artifact's own shape, pricing the pooled placebo with the
+shared arm takes the false-failure rate from **15.7% to 3.0%** — and drops its
+power against a 1 pp/yr violation from **20.3% to 4.3%**. The gate can be made
+almost never wrong or almost never right, and the measurement says there is no
+setting of this knob that makes it a usable diagnostic at two nested windows.
+That is why the field is reported and not wired into `verdict()`: switching the
+rule's pricing is a pre-registration decision with a measured cost, not a code
+improvement, and the national run should be planned with the bracket in view.
 
 One more thing fell out, and it is a caution rather than a result. Priced by the
 bootstrap, the gate fires on 9.7% of flat panels with two cohorts, 7.0% with
@@ -622,8 +660,8 @@ resolution attached: roughly 7–16% across the designs run here, against a nomi
 What this means outside the note. The national register's control pools are
 hundreds of markets, an order of magnitude past the 20 that already break the
 formula, so its cell SE will be badly optimistic — which is why the register
-section above quotes the market bootstrap (1.07 pp against the cell SE's 0.55 pp)
-rather than the cell figure, and why every t here comes from the bootstrap
+section above quotes the market bootstrap (1.07 pp against the cell SE's 0.55 pp,
+with the shared-arm bound at 1.95 pp) rather than the cell figure, and why every t here comes from the bootstrap
 wherever one exists. The bootstrap is better and it is not a cure: it is 2.5%
 optimistic with five controls and 10.6% with twenty. Precision in
 this design should be read as an upper bound on precision, and the MDE as a
@@ -718,7 +756,9 @@ outweighs a small CCAA by roughly 45:1 and the national ATT is close to the
 largest designating region's effect. **The calibration's bootstrap resamples CCAA
 blocks, while the register's headline SE comes from a market-block resample** —
 different instruments, so the optimism measured here is transferred to the
-register's 1.07 pp, not measured on it. And **the calibration runs at
+register's 1.07 pp, not measured on it (the shared-arm bound at 1.95 pp is
+inherited the same way, and the generator's annual cadence cannot reproduce this
+artifact's sixteen cells from two cohort-groups at all). And **the calibration runs at
 `min_controls=5`, below the `10` the national run uses**, which makes the real
 configuration less precise than the certified one. The calibration prices the
 machinery; Spain is not in it.

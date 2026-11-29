@@ -22,8 +22,16 @@ gate's power had never been measured. That is now measured at the artifact's own
 shape (15.7% false failures, 13.0% / 20.3% / 37.0% power at 0.5 / 1 / 2 pp per
 year), and the register's flat placebo is described as weak evidence rather than
 a pass. The advertised 80%-power MDE is also now tested at the MDE: honest for
-the effect test (78.7%), 9 pp optimistic for the rule (70.7%). Full disposition
-table in the same section of the note.
+the effect test (78.7%), 9 pp optimistic for the rule (70.7%). It also closed
+the first pass's open question about *why* the cell SE is narrow: a cohort's
+cells share their error, and pricing that (`se_shared_arm`) brackets the truth
+from above at +18.8% to +57.7% where the cell form brackets it from below at
+−8.7% to −29.3% — so the register's precision claim is now |t| between 3,6 and
+6,6, not 6,6, and the gate's over-rejection is identified as that pricing rule.
+A third pass should attack the bracket's upper end (the `max`-within-group
+choice is an arbitrary bound) and the annual generator's inability to reproduce
+the register's cell structure. Full disposition table in the same section of the
+note.
 
 One item below is now known to be unanswerable on the current data rather than
 merely unanswered: the timing sensitivity (declaration quarter vs
