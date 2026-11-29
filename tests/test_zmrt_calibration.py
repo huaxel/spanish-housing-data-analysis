@@ -115,6 +115,8 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
         "pool20_four_cohorts",
         "pool20_three_cohorts",
         "hetero_three_cohorts",
+        "unequal_cohorts",
+        "lone_cohort",
         "four_regions",
         "artifact_shape_null",
         "artifact_shape_slope_half",
@@ -311,3 +313,58 @@ def test_the_shared_arm_brackets_the_truth_from_above():
     one = results["artifact_shape_slope_one"]
     assert one["pretrend_reject"] == 0.203
     assert one["pretrend_reject_shared"] == 0.043
+
+
+def test_unequal_cohorts_make_the_estimand_the_largest_cohorts_effect():
+    """What the national ATT will actually be, now that cohort sizes differ.
+
+    Every other design gives each cohort the same number of markets, and with
+    equal sizes every weighting convention agrees — so the estimand's definition
+    was unfalsifiable. Here the cohorts hold 9, 3 and 1 markets per region with
+    effects -3%, -6% and -9%: a simple average over cohorts is -6.0%, but the
+    cell weight is treated markets x post periods, 108 : 24 : 4, which puts the
+    truth at -3.71%. The estimator lands at -3.58%, and that near-zero
+    `bias_vs_expected` is the evidence: it is cohort-time weighted, so a national
+    ATT is close to its largest designating region's effect.
+
+    The bootstrap is conservative here (+50.8%, covering 98%), which is the
+    opposite direction from the equal-size designs — worth knowing before anyone
+    calls it "slightly optimistic" as a general property.
+    """
+    data = json.loads(ARTIFACT.read_text())
+    row = data["results"]["unequal_cohorts"]
+    assert row["expected_att"] == -0.0371
+    assert row["mean_att"] == pytest.approx(-0.0371, abs=2e-3)
+    assert row["bias_vs_expected"] == pytest.approx(0.0013, abs=1e-3)
+    # Not the input tau (-5.0%), and not the simple cohort average (-6.0%).
+    assert row["mean_att"] > -0.045
+    assert row["bias"] > 0.01
+    assert row["se_bias_block"] == 0.508
+    assert row["coverage_block"] == 0.98
+
+
+def test_a_cohort_that_is_a_single_cluster_breaks_the_bootstrap():
+    """The renormalisation defect, measured in the only regime that reaches it.
+
+    `_overall_att` renormalises over the cohorts a bootstrap draw still contains,
+    so when a draw drops a whole cohort the estimand moves between draws. With
+    four clusters per cohort that happens (3/4)**12 = 3% of the time and the
+    bootstrap is a few per cent off; here one cohort is a single region holding
+    most of the treated markets — Cataluña in the national register — and a draw
+    omits it (11/12)**12 = 35% of the time. The bootstrap then understates the
+    true SD by 29.7% and covers 80%, and the block-priced gate over-rejects at
+    14.5%. An honest national run either keeps every cohort above one cluster or
+    reports this bracket rather than a single interval.
+    """
+    data = json.loads(ARTIFACT.read_text())
+    lone = data["results"]["lone_cohort"]
+    assert lone["se_bias_block"] == -0.297
+    assert lone["coverage_block"] == 0.8
+    assert lone["pretrend_reject_block"] == 0.145
+    # The same estimator on cohorts of four clusters each is far closer.
+    four = data["results"]["pool20_four_cohorts"]
+    assert four["se_bias_block"] == -0.066
+    assert lone["se_bias_block"] < four["se_bias_block"]
+    # And the shared-arm bound, which does not resample, holds up here.
+    assert lone["coverage_shared"] == 0.965
+    assert lone["coverage_shared"] > lone["coverage_block"]

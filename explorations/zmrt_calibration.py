@@ -61,6 +61,8 @@ def panel(
     time_sd: float = 0.02,
     idio_sd: float = 0.03,
     pre_slope: float = 0.0,
+    treated_by_cohort: dict[int, int] | None = None,
+    cohort_by_region: tuple[int, ...] | None = None,
 ) -> tuple[list[tuple[str, int, float]], dict[str, int]]:
     """Staggered cohorts with unit effects, a common trend and iid noise.
 
@@ -73,12 +75,30 @@ def panel(
     `pre_slope` per year, before and after designation. Parallel trends are then
     false by a known amount, which is the only way to measure what the gate is
     for — catching a violation rather than pricing a flat pre-period.
+
+    `treated_by_cohort` gives the cohorts different numbers of markets, which is
+    the register's actual shape: a national ATT weighted by treated markets x
+    post periods is mostly its largest designating region. Equal sizes would
+    hide that, because then every weighting convention agrees.
+
+    `cohort_by_region` makes a cohort a single region — the national shape, where
+    Cataluña is one bootstrap cluster holding most of the treated markets and
+    every other designating CCAA is another. That is also the only way to reach
+    the regime where a bootstrap draw drops a whole cohort: with k of C clusters
+    the chance is (1 - k/C)**C, which is 35% at one cluster out of twelve and
+    negligible at four.
     """
     obs: list[tuple[str, int, float]] = []
     treated: dict[str, int] = {}
     for i, region in enumerate(REGIONS[:regions]):
-        g = cohort_years[i % len(cohort_years)]
-        for j in range(treated_per):
+        if cohort_by_region and i < len(cohort_by_region):
+            g = cohort_by_region[i]
+        else:
+            g = cohort_years[i % len(cohort_years)]
+        size = treated_per
+        if treated_by_cohort and g in treated_by_cohort:
+            size = treated_by_cohort[g]
+        for j in range(size):
             code = f"{region}{j:03d}"
             treated[code] = g
             unit = rng.gauss(0, unit_sd)
@@ -87,7 +107,7 @@ def panel(
                 v = unit + time_sd * (y - 2019) + rng.gauss(0, idio_sd)
                 v += pre_slope * (y - 2019)
                 obs.append((code, y, v + (own if y >= g else 0.0)))
-        for j in range(treated_per, treated_per + control_per):
+        for j in range(size, size + control_per):
             code = f"{region}{j:03d}"
             unit = rng.gauss(0, unit_sd)
             for y in YEARS:
@@ -118,6 +138,9 @@ def run_design(
     control_noise: bool = True,
     tau_by_cohort: dict[int, float] | None = None,
     pre_slope: float = 0.0,
+    treated_by_cohort: dict[int, int] | None = None,
+    cohort_by_region: tuple[int, ...] | None = None,
+    expected: float | None = None,
 ) -> dict:
     """One true effect, `sims` independent panels.
 
@@ -127,6 +150,12 @@ def run_design(
     reduction, not a shared computation.
     """
     rng = random.Random(SEED)
+    # Coverage is scored against what the estimator is *supposed* to estimate. The
+    # two agree whenever every cohort gets the same effect, and they do not when
+    # cohort sizes or effects differ: there the estimand is the cohort-time
+    # weighted average, so scoring against `tau` would report a collapse in
+    # coverage that is really a mis-specified target.
+    target = expected if expected is not None else tau
     atts: list[float] = []
     cell_se: list[float] = []
     block_se: list[float] = []
@@ -156,6 +185,8 @@ def run_design(
             control_noise=control_noise,
             tau_by_cohort=tau_by_cohort,
             pre_slope=pre_slope,
+            treated_by_cohort=treated_by_cohort,
+            cohort_by_region=cohort_by_region,
         )
         res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=boot_reps)
         overall = res.get("overall") or {}
@@ -167,17 +198,17 @@ def run_design(
         se = overall.get("se")
         if se:
             cell_se.append(se)
-            if abs(att - tau) <= 1.96 * se:
+            if abs(att - target) <= 1.96 * se:
                 cover_cell += 1
         between = overall.get("se_between_cells")
         if between:
             between_se.append(between)
-            if abs(att - tau) <= 1.96 * between:
+            if abs(att - target) <= 1.96 * between:
                 cover_between += 1
         shared = overall.get("se_shared_arm")
         if shared:
             shared_se.append(shared)
-            if abs(att - tau) <= 1.96 * shared:
+            if abs(att - target) <= 1.96 * shared:
                 cover_shared += 1
         pre_between = (res.get("pretrend") or {}).get("t_between_cells")
         if pre_between is not None and abs(pre_between) > 1.96:
@@ -185,7 +216,7 @@ def run_design(
         bse = overall.get("block_se")
         if bse:
             block_se.append(bse)
-            if abs(att - tau) <= 1.96 * bse:
+            if abs(att - target) <= 1.96 * bse:
                 cover_block += 1
             if abs(att / bse) >= 1.96:
                 detected += 1
@@ -233,6 +264,13 @@ def run_design(
         "sims": n,
         "mean_att": round(statistics.fmean(atts), 6) if atts else None,
         "bias": round(statistics.fmean(atts) - tau, 6) if atts else None,
+        # What the cohort-time weighted estimand should be, worked out by hand
+        # from the cohort sizes and post periods, so agreement is evidence about
+        # the weighting convention rather than a tautology.
+        "expected_att": expected,
+        "bias_vs_expected": (
+            round(statistics.fmean(atts) - expected, 6) if atts and expected is not None else None
+        ),
         "true_sd": round(true_sd, 6) if true_sd else None,
         "mean_cell_se": round(mean_se, 6) if mean_se else None,
         "mean_block_se": round(mean_bse, 6) if mean_bse else None,
@@ -339,6 +377,47 @@ def main() -> None:
             control_per=20,
             cohort_years=(2022, 2023, 2024),
             tau_by_cohort={2022: -0.03, 2023: -0.06, 2024: -0.09},
+        ),
+        # Unequal cohorts: 9:3:1 markets per region. A national ATT is weighted by
+        # treated markets x post periods, so it is mostly the largest cohort's
+        # effect — 136 of the 136 weight units here put it at -3.71%, not the
+        # -6.0% a simple average over cohorts would give. `expected` is that
+        # arithmetic, so agreement is evidence about the weighting convention.
+        "unequal_cohorts": run_design(
+            -0.05,
+            sims=200,
+            control_per=20,
+            cohort_years=(2022, 2023, 2024),
+            tau_by_cohort={2022: -0.03, 2023: -0.06, 2024: -0.09},
+            treated_by_cohort={2022: 9, 2023: 3, 2024: 1},
+            expected=-0.0371,
+        ),
+        # One cohort is a single region holding most of the treated markets, the
+        # way Cataluña is one CCAA cluster holding 271 markets. A bootstrap draw
+        # omits that cohort (11/12)**12 = 35% of the time, `_overall_att` then
+        # renormalises over the survivors, and the estimand moves between draws —
+        # the mechanism behind the renormalisation defect, in the only regime
+        # where it is measurable above the cluster floor.
+        "lone_cohort": run_design(
+            0.0,
+            sims=200,
+            control_per=20,
+            cohort_years=(2022, 2023, 2024),
+            cohort_by_region=(
+                2022,
+                2023,
+                2023,
+                2023,
+                2023,
+                2024,
+                2024,
+                2024,
+                2024,
+                2024,
+                2024,
+                2024,
+            ),
+            treated_by_cohort={2022: 40, 2023: 2, 2024: 2},
         ),
         # Four regions is below the bootstrap's floor: the rule should refuse to
         # reach a verdict at all rather than detect something. This row prices

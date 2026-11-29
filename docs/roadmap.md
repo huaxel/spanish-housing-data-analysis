@@ -250,6 +250,22 @@ nearly never right. The field is reported and deliberately not wired into
 measured cost, and it belongs to the national run's design, not to a code change
 made after seeing the numbers.
 
+Two more rows followed from making the synthetic cohorts unequal, which is the
+register's real shape. **The estimand:** with cohorts holding 9, 3 and 1 markets
+per region at effects of −3%, −6% and −9%, the cell weight (treated markets ×
+post periods, 108 : 24 : 4) puts the truth at −3,71% and the estimator lands at
+−3,58%. So a national ATT is cohort-time weighted and therefore close to its
+largest designating region's effect — Cataluña's 271 markets against a
+six-market CCAA — which is the right answer to "what did the cap do where it was
+strongest" and the wrong one if quoted as the average effect. The national
+report has to say which. **The renormalisation:** how much the bootstrap's
+cohort renormalisation costs depends on how many clusters a cohort holds. Four
+of twelve: (3/4)^12 = 3% of draws drop the cohort and the bootstrap is within a
+few per cent. One of twelve — Cataluña as its own cluster — (11/12)^12 = 35%,
+and the bootstrap then understates the true SD by 29,7% with 80% coverage and a
+gate over-rejecting at 14,5%. That replaces the ~59% that used to sit here with
+no artifact behind it, and it is pinned by a test.
+
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still
 2011–2024 (the pinned file, now covering all 52 provinces). So the annual

@@ -628,6 +628,31 @@ four cells: with two it is the half-difference between them rather than a
 variance, which on the annual outcomes would have produced a pre-trend t of −4.14
 for SERPAVI against the pooled −1.37. That artefact is why the guard exists.
 
+**What the national ATT will actually mean.** Every design above gives each
+cohort the same number of markets, and with equal sizes every weighting
+convention agrees — so the estimand's definition could not be tested. The
+register is not like that: Cataluña's 271 markets against a six-market CCAA is a
+45:1 skew, and the weight of a cell is treated markets × post periods. So
+`unequal_cohorts` gives the three cohorts 9, 3 and 1 markets per region with
+effects of −3%, −6% and −9%. A simple average over cohorts is −6.0%; the weights
+are 108 : 24 : 4, which put the true estimand at **−3.71%**. The estimator lands
+at −3.58%.
+
+That is the whole reading: the ATT is cohort-time weighted, so **a national
+figure is close to its largest designating region's effect** — 82% of the weight
+in this design sits on the largest cohort, and the -6% and -9% cohorts are
+almost invisible in the headline. Nothing about the estimator is wrong here; the
+estimand is doing what it is defined to do. The thing that would be wrong is
+quoting a national ATT as if it described the policy in Spain when it describes
+Cataluña. If the national run wants a policy-wide number it needs the design to
+say which one — a cohort-weighted ATT is the right answer to "what did the cap do
+where it was strongest", not to "what did the cap do on average".
+
+The bootstrap changes character as well: with 9:3:1 sizes it overstates the true
+SD by 50.8% and covers 98%, the opposite direction from the equal-size designs.
+"Slightly optimistic" was never a property of the bootstrap, and this row is the
+proof.
+
 **Which of them is the repair?** The bracket above says the independence form is
 too narrow and the between-cell form is no better. A third pricing follows from
 the structure: if a cohort's cells share treated markets and a base period, their
@@ -665,7 +690,11 @@ with the shared-arm bound at 1.95 pp) rather than the cell figure, and why every
 wherever one exists. The bootstrap is better and it is not a cure: it is 2.5%
 optimistic with five controls and 10.6% with twenty. Precision in
 this design should be read as an upper bound on precision, and the MDE as a
-lower bound on what the design can detect.
+lower bound on what the design can detect. Two properties of the national run
+follow from the shape rather than from the estimator, and both are measured
+below: its ATT will be cohort-time weighted and therefore close to its largest
+designating region's effect, and if that region is its own bootstrap cluster the
+bootstrap's renormalisation gets much worse than anything in this note.
 
 One piece of the excess is the pooled statistic rather than the variance. A
 cohort contributes two placebo windows that share the same base period and nest
@@ -749,11 +778,9 @@ produce no verdict at all rather than a weak one.
 What this does **not** cover, and the national run must: absent or late
 never-treated controls, markets entering and leaving the panel, anticipation, and
 the outcome measurement itself. Three gaps are worth naming because they are
-invisible in the tables. **Cohort size is constant in the generator**, so the
-cohort-time weighted estimand is always a flat average over cells; in the register
-the weight is treated markets × post periods, so a 271-market Cataluña cohort
-outweighs a small CCAA by roughly 45:1 and the national ATT is close to the
-largest designating region's effect. **The calibration's bootstrap resamples CCAA
+invisible in the tables. **The generator is annual**, so no design reproduces the register's sixteen cells
+from two cohort-groups; the bracket above is inherited across that gap rather
+than measured on it. **The calibration's bootstrap resamples CCAA
 blocks, while the register's headline SE comes from a market-block resample** —
 different instruments, so the optimism measured here is transferred to the
 register's 1.07 pp, not measured on it (the shared-arm bound at 1.95 pp is
@@ -836,12 +863,17 @@ Still open, and named rather than fixed:
   SE ran far above a Monte-Carlo truth whenever whole cohorts dropped out of some
   draws: `_overall_att` silently renormalises over the surviving cohorts, so the
   estimand moves between draws. The floor and the distinct-market floors stop the
-  worst of it; the renormalisation is still there. The size of that error is
-  *not* in the artifact — an earlier version of this bullet quoted ~59%, a figure
-  measured ad hoc with no field behind it and no test pinning it, which is the
-  same defect as the "~317 declared" retraction above. The calibration never
-  reaches that regime because no cell ever drops out, and wiring the
-  renormalisation into it is the next piece of work rather than a measurement.
+  worst of it; the renormalisation is still there. How much it costs depends on
+  one thing — how many clusters a cohort holds. With four of twelve the chance a
+  draw drops the whole cohort is (3/4)^12 = 3%, and the bootstrap is a few per
+  cent off (−2.5% to −10.6% across the designs above). With **one** of twelve it
+  is (11/12)^12 = 35%, and `lone_cohort` — one region holding most of the treated
+  markets, which is exactly Cataluña's position in the national register —
+  measures the bootstrap understating the true SD by 29.7% with 80% coverage and
+  the block-priced gate over-rejecting at 14.5%. That is the regime the national
+  run lands in if a designating region is its own cluster. An earlier version of
+  this bullet quoted ~59% from an ad-hoc run with nothing in the artifact behind
+  it; that number is gone and this one is pinned by a test.
 - **Small-cluster behaviour is refused, not fixed.** Below the floor the
   bootstrap declines to price variance rather than reporting an SE that shrinks
   as clusters are removed. The better tool is a wild-cluster bootstrap-t, which
