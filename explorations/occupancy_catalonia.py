@@ -359,6 +359,28 @@ def build() -> dict:
                 + [(2026, q) for q in ("1T", "2T")],
             )
         ),
+        # The Barcelona quarter the November 2026 ABC piece headlines ("solo
+        # 88 nuevos contratos"): the city's own saldo, and the series the
+        # piece's superlative and its third-quarter claim walk through.
+        "barcelona_habitual_2026Q2": triple(add(city_balances, "barcelona_city", [(2026, "2T")])),
+        "barcelona_habitual_2025Q3": triple(add(city_balances, "barcelona_city", [(2025, "3T")])),
+        "barcelona_habitual_2024Q3": triple(add(city_balances, "barcelona_city", [(2024, "3T")])),
+        # The lowest second-quarter saldo of the pinned series: 2020's
+        # -2,452, the pandemic quarter the ABC superlative forgot.
+        "barcelona_habitual_min_2T_2019_2026": min(
+            cell[2]
+            for year, quarters in city_balances["barcelona_city"].items()
+            for quarter, cell in quarters.items()
+            if quarter == "2T"
+        ),
+        # Negative third quarters among the last two years the piece counts:
+        # 3T2024 (-58) and 3T2025 (-244); 3T2020 (-1,952, pandemia) is older.
+        "barcelona_habitual_3T_negativos_2024_2025": sum(
+            1
+            for year, quarters in city_balances["barcelona_city"].items()
+            for quarter, cell in quarters.items()
+            if quarter == "3T" and int(year) in (2024, 2025) and cell[2] < 0
+        ),
         # The superlative the April 2026 piece rests on: no quarter of the
         # seasonal balance was negative before 2025Q4, in the whole pinned
         # series (2023Q1 onward), so "first decline since the cap" holds

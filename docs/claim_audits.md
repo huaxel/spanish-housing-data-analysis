@@ -122,6 +122,9 @@ Two rules keep it a service rather than an opinion column:
 | "el esfuerzo de compra: 33% del salario en Catalunya; 39%→42,2% en Madrid" | Público, quoting Territorio | `UNVERIFIABLE` |
 | "el coste de compra por m² subió un 17,6% en Barcelona y un 34,5% en Madrid" | Público, quoting Territorio | `UNVERIFIABLE` |
 | "los pisos en venta en Catalunya han aumentado un 18% desde 3T2023" | Público, quoting Territorio | `UNVERIFIABLE` |
+| "en Barcelona: 7.845 altas, 7.757 bajas, saldo +88, la cifra más baja en un 2T desde 2019" | ABC | `PARTIAL` (3/4) |
+| "los terceros trimestres ya dan saldos negativos: −244 en 2025 y −58 en 2024" | ABC | `SUPPORTED` (3/3) |
+| "el incremento interanual es del 2,62% en zonas tensionadas y del 4,14% en las no tensionadas" | ABC, quoting the Govern | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -558,11 +561,11 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Fifty-eight claims from sixteen pieces, read across outlets, sort into a
+Sixty-one claims from seventeen pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
-Three of the pieces cover one Incasòl release each (the 2025 one-year
-balance, the 4T2025 quarter, the 2T2026 analysis), and those are the ones
-that show the service working: the same numbers, printed by different
+Two releases were covered by more than one outlet — the 2025 one-year
+balance by EFE and El País, the 2T2026 analysis by four — and those are the
+ones that show the service working: the same numbers, printed by different
 outlets, sometimes reproduce and sometimes do not, and the difference is
 never ideology — it is precision, window and scope.
 
@@ -640,6 +643,7 @@ here:
 | Xataka Magnet, 2026-11 (2T2026) | 7 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3, `REFUTED` |
 | eldiario.es, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×4, `UNVERIFIABLE` ×5 |
 | Público, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×2, `UNVERIFIABLE` ×7 |
+| ABC, 2026-11-02 (2T2026) | 3 | `SUPPORTED`, `PARTIAL`, `UNVERIFIABLE` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -650,7 +654,7 @@ decides most verdicts.
 
 **The missing inputs, as named by the records that needed them** — the
 ledger's refusal surface, with a count behind each: a stock of tenancies in
-force (four claims), the unsuppressed aggregate (four), the Govern's
+force (four claims), the unsuppressed aggregate (five), the Govern's
 counterfactual model (two), the surface of rented floors in m² (two), the
 quarterly Catalan CPI (two), portal listings (two), and the enforcement
 statistics (one). Three more are one-offs the coverage table already
@@ -659,6 +663,33 @@ declares: the national ZMRT totals (awaiting the seven BOE resolutions in
 and the mortgage-effort and transaction-price pair behind the purchase
 paragraph. Each is publishable by whoever owns it, and until then each
 converts a debate into an audit finding.
+
+### The twelfth pass: the fifth outlet of the same release, and the superlative that under-reaches
+
+The ABC piece of 2 November 2026 covers the same Incasòl quarter again —
+blocked to automated access, so its quotes are pinned from its indexed text —
+and its three records close the release's coverage at five outlets. Its
+Barcelona arithmetic is exact: 7.845 altas, 7.757 bajas, saldo +88, and the
+third-quarter negatives (−244 in 3T2025, −58 in 3T2024) reproduce with the
+series' own composition. Its superlative fails in a new direction: «la cifra
+más baja en un segundo trimestre desde 2019» is false because the truth is
+more extreme — 2T2020 was −2.452, the pandemic quarter the piece forgot. 88
+is the lowest positive second quarter and the lowest since 2021, but the
+series refuses the sentence as printed: the first superlative the audit has
+seen fail by under-reaching.
+
+And its third record closes the «+11%» case file. The Govern's own
+interanual figures, as quoted by ABC: tensioned +2,62%, non-tensioned
++4,14%. The tensioned one sits 0,02 points from the published-only series
+(+2,60% — Barcelona dominates that aggregate, so suppression barely moves
+it); the non-tensioned one confirms, from the Govern's own mouth, that its
+interanual sin-tope is 4,14% — not 11. The 11% was always the cap-window
+figure (584 → 648,2 €); eldiario grafted it into an interanual sentence
+where its own Govern's figure was less than half of that. Three frames,
+three figures of the same aggregate, and now every one of them printed by
+somebody: +4,14% interanual (Govern, via ABC), +11% since March 2024
+(Govern, via Xataka and Público), +5,35% and +13,81% over the same windows
+on the published-only register.
 
 ## Limits
 

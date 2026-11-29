@@ -3242,6 +3242,164 @@ RECORDS: tuple[Record, ...] = (
             "oferta publicada (portales o Registradores), que no está clavada.",
         ),
     ),
+    Record(
+        id="abc-saldo-88",
+        source="ABC, 2026-11-02 (citing Incasòl deposit data)",
+        url=(
+            "https://www.abc.es/espana/cataluna/"
+            "saldo-pisos-alquiler-barcelona-sigue-estancado-solo-20261102144804-nt.html"
+        ),
+        quote=(
+            "Los datos del segundo trimestre del mercado de la vivienda en Cataluña "
+            "registrados en el Incasòl señalan que en Barcelona se firmaron 7.845 "
+            "nuevos contratos de alquiler y se dieron de baja 7.757. El saldo es "
+            "positivo en solo 88 contratos, la cifra más baja en un segundo trimestre "
+            "desde 2019."
+        ),
+        proposition=(
+            "2T2026 en Barcelona ciudad: 7.845 contratos nuevos, 7.757 bajas, saldo "
+            "+88 — y es el saldo de segundo trimestre más bajo desde 2019."
+        ),
+        checks=(
+            ArtifactCheck(
+                "altas de fianza Barcelona 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_2026Q2", "entries"),
+                7845,
+            ),
+            ArtifactCheck(
+                "bajas de fianza Barcelona 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_2026Q2", "cancellations"),
+                7757,
+            ),
+            ArtifactCheck(
+                "saldo Barcelona 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_2026Q2", "balance"),
+                88,
+            ),
+            ArtifactCheck(
+                "el saldo de 2T más bajo de la serie clavada (la afirmación: 88)",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_min_2T_2019_2026"),
+                88,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Tres de cuatro reproducen exactamente: 7.845 altas, 7.757 bajas y saldo "
+            "+88, del workbook de la Generalitat. El superlativo no: el saldo de 2T "
+            "más bajo de la serie clavada (2019–2026) es el −2.452 de 2020, el "
+            "trimestro pandémico — 88 es el más bajo de los segundos trimestres "
+            "positivos, y el más bajo desde 2021, pero la frase dice «desde 2019» y "
+            "la serie se niega. Es el modo de fallo superlativo por exceso de "
+            "memoria corta: la cifra es más extrema todavía de lo que la pieza "
+            "afirma.",
+            "El titular de la propia pieza («solo 88 nuevos contratos») nombra mal "
+            "el número que acierta: 88 es el saldo neto —el cuerpo de la pieza lo "
+            "define bien—, no los contratos nuevos, que son 7.845. La pieza bloquea "
+            "el acceso automatizado; las citas se fijan de su texto indexado.",
+        ),
+    ),
+    Record(
+        id="abc-tercers-negatius",
+        source="ABC, 2026-11-02 (citing Incasòl deposit data)",
+        url=(
+            "https://www.abc.es/espana/cataluna/"
+            "saldo-pisos-alquiler-barcelona-sigue-estancado-solo-20261102144804-nt.html"
+        ),
+        quote=(
+            "Todos los trimestres muestran un freno en la oferta desde 2022-2023 y "
+            "los terceros periodos de cada año ya dan saldos negativos en los dos "
+            "últimos años. En 2025, -244 contratos (de restar las altas y las bajas "
+            "en el Incasòl) y en 2024, -58 contratos."
+        ),
+        proposition=(
+            "En Barcelona ciudad, el saldo del tercer trimestre fue −244 en 2025 y "
+            "−58 en 2024: los dos últimos años, negativo."
+        ),
+        checks=(
+            ArtifactCheck(
+                "saldo Barcelona 3T2025",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_2025Q3", "balance"),
+                -244,
+            ),
+            ArtifactCheck(
+                "saldo Barcelona 3T2024",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_2024Q3", "balance"),
+                -58,
+            ),
+            ArtifactCheck(
+                "terceros trimestres en negativo entre los dos últimos años",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_3T_negativos_2024_2025"),
+                2,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Reproduce exactamente: −244 (7.855 altas, 8.099 bajas) y −58 (7.484 "
+            "altas, 7.542 bajas), y los dos terceros trimestres de los dos últimos "
+            "años son los negativos. El matiz que la frase no dice: 3T2020 también "
+            "fue negativo (−1.952, pandemia), así que «ya» no significa "
+            "inédito — significa nuevo fuera de la anomalía pandémica.",
+        ),
+    ),
+    Record(
+        id="abc-interanual-govern",
+        source="ABC, 2026-11-02 (citing the Departament de Territorio's 2T2026 presentation)",
+        url=(
+            "https://www.abc.es/espana/cataluna/"
+            "saldo-pisos-alquiler-barcelona-sigue-estancado-solo-20261102144804-nt.html"
+        ),
+        quote=(
+            "Siempre según Incasòl, el incremento medio de las zonas tensionadas, en "
+            "el mismo periodo, es decir, en el segundo trimestre de un año a otro, "
+            "es del 2,62% y en las no tensionadas del 4,14%."
+        ),
+        proposition=(
+            "2T2025→2T2026: la renta media subió un 2,62% en las zonas tensionadas y "
+            "un 4,14% en las no tensionadas."
+        ),
+        unverifiable=(
+            "Son los interanuales del agregado sin supresión del Govern (73 y 708 "
+            "contratos suprimidos en 2T2026 en zonas tensionadas y sin tope): el "
+            "registro clavado no publica esas rentas, así que ni el 2,62% ni el "
+            "4,14% son calculables aquí (el mismo estimando que "
+            "publico-sin-tope-584-648)."
+        ),
+        contrast_checks=(
+            Check(
+                "zonas tensionadas interanual sobre los municipios publicados %",
+                _cat_rent("wave in (1, 2)", "2025Q2", "2026Q2"),
+                2.6042,
+                0.05,
+            ),
+            Check(
+                "zonas sin tope interanual sobre los municipios publicados %",
+                _cat_rent("wave = 0", "2025Q2", "2026Q2"),
+                5.3491,
+                0.05,
+            ),
+        ),
+        sources=("incasol", "zmrt"),
+        caveats=(
+            "El contraste tensionado queda a 0,02 puntos del citado (+2,60% sobre "
+            "los publicados frente al 2,62% del Govern): con Barcelona dominando el "
+            "agregado, la supresión apenas lo mueve. El sin tope no: +5,35% sobre "
+            "los publicados frente al 4,14% del Govern, 1,2 puntos del hueco de "
+            "agregación de siempre (los municipios suprimidos crecen menos).",
+            "Esta frase es la que cierra el caso del «+11%» de eldiario: el "
+            "interanual «sin tope» del propio Govern es 4,14%, no 11 — el 11% es su "
+            "cifra de la ventana del tope (584→648,2 €, ver publico-sin-tope-584-648 "
+            "y eldiario-sin-tope-11). Tres marcos, tres cifras del mismo agregado: "
+            "+4,14% interanual, +11% desde marzo de 2024, y el registro publicado "
+            "que da +5,35% y +13,81%.",
+        ),
+    ),
 )
 
 

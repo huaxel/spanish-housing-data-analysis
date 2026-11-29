@@ -440,6 +440,24 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert all(c["ok"] is True for c in results["publico-compraventa-m2"]["contrast_checks"])
     assert results["publico-pisos-venda-18"]["verdict"] == "UNVERIFIABLE"
 
+    # The ABC piece closes the release at five outlets: the Barcelona
+    # arithmetic is exact, the superlative under-reaches (2T2020 was -2,452),
+    # and the Govern's own interanuals (2,62 / 4,14) close the +11% case.
+    saldo88 = results["abc-saldo-88"]
+    assert saldo88["verdict"] == "PARTIAL"
+    assert saldo88["checks_passed"] == "3/4"
+    assert [c["pinned"] for c in saldo88["checks"]] == [7845, 7757, 88, -2452]
+    assert [c["ok"] for c in saldo88["checks"]] == [True, True, True, False]
+
+    ters = results["abc-tercers-negatius"]
+    assert ters["verdict"] == "SUPPORTED"
+    assert ters["checks_passed"] == "3/3"
+    assert sorted(c["pinned"] for c in ters["checks"]) == [-244, -58, 2]
+
+    interanual = results["abc-interanual-govern"]
+    assert interanual["verdict"] == "UNVERIFIABLE"
+    assert sorted(c["pinned"] for c in interanual["contrast_checks"]) == [2.6042, 5.3491]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):
