@@ -684,10 +684,10 @@ the table above. The second was that the regional control pools were too thin
 (five markets per region in this generator), and quadrupling them makes
 everything *worse*, not better:
 
-| Controls per region | Cell SE vs true SD | Block SE vs true SD | Coverage (cell/block) | Gate (cell) | Effect test size at τ = 0 |
+| Controls per region | Cell SE vs true SD | Block SE vs true SD | Coverage (cell/block) | Gate (cell) | \|t\| test size at τ = 0 |
 | --- | --- | --- | --- | --- | --- |
-| 5 | −8.7% | −2.5% | 91% / 91% | 10.0% | 7.3% |
-| 20 | −19.4% | −10.6% | 88% / 87% | 13.7% | **10.0%** |
+| 5 | −8.7% | −2.5% | 91% / 91% | 10.0% | 9.0% |
+| 20 | −19.4% | −10.6% | 88% / 87% | 13.7% | **12.7%** |
 
 Two further experiments locate the mechanism, and the first one refuted the
 explanation that wrote itself: if the shared *control* arm were the culprit, a
@@ -697,8 +697,8 @@ noiseless control arm should repair the rate. It does not.
 | --- | --- | --- | --- | --- |
 | 5 controls, 2 cohorts | −8.7% | −2.5% | 91% / 91% | 10.0% |
 | 20 controls, 2 cohorts | −19.4% | −10.6% | 88% / 87% | 13.7% |
-| 20 controls, noiseless control arm | −10.8% | −2.7% | 91% / 91% | 13.0% |
-| 20 controls, 4 independent cohorts | −29.3% | −6.6% | 86% / 91% | 11.0% |
+| 20 controls, noiseless control arm | −10.8% | −2.7% | 91% / 92% | 13.0% |
+| 20 controls, 4 independent cohorts | −29.3% | −6.6% | 86% / 90% | 11.0% |
 
 Removing the control arm's noise halves the SE bias and leaves the gate at
 13.0%, so the control arm is not the cause. Adding independent cohorts moves the
@@ -737,7 +737,7 @@ preserves the 3:2:1 weights that put the true effect at −5.0%.
 | Design | Cell SE vs true | Between-cell SE vs true | Block SE vs true | Coverage (cell / between / block) |
 | --- | --- | --- | --- | --- |
 | constant effect | −20.9% | **−25.4%** | −8.9% | 87% / 84% / 92% |
-| effects differ (−3%, −6%, −9%) | −20.9% | **+0.4%** | +41.1% | 87% / 94% / 99% |
+| effects differ (−3%, −6%, −9%) | −20.9% | **+0.4%** | +41.1% | 87% / 94% / 98% |
 
 The between-cell estimator is not a better default: with a constant effect it is
 *worse* than the cell SE, because the cells barely differ and their dispersion is
@@ -1013,12 +1013,17 @@ its own — which is why the artifact reports per-cell placebos
 And the error runs in the safe direction. An over-rejecting *gate* withholds a
 verdict it could have issued; it does not invent an effect. The failure mode the
 project actually fears — a design that claims a cap worked when it did not —
-would be an over-rejecting *effect* test. The "effect test size" column above is
-`ESTIMATE_DETECTED` at τ = 0, i.e. the whole rule; that is 7.3% in the null row
-and 10.0% at twenty controls, against a nominal 5%. The bare |t| test is worse
-still and is reported separately as `detection_rate`: 9.0% and 12.7%. An earlier
-version of this sentence said 6.3%, which is in no field of the artifact. The
-gate is biased towards
+would be an over-rejecting *effect* test. The last column above is that test: at
+a true zero effect it clears |t| ≥ 1.96 in 9.0% of panels with five controls per
+region and 12.7% with twenty, against a nominal 5% — worse than the gate, and the
+one number in this section that a reader should worry about. It is reported as
+`detection_rate`, the bare statistic, because the *rule's* size can no longer be
+measured: before amendment A1 it labelled 7.3% of null panels and 10.0% of the
+twenty-control ones `ESTIMATE_DETECTED` (22 and 30 of 300), and now it labels
+none of them, since the block SE it would act on is refused. Those two figures
+are recorded and not recomputable from the artifact, which is why the column
+carries the statistic instead of the label. An earlier version of this sentence
+said 6.3%, which is in no field of the artifact. The gate is biased towards
 `NOT_IDENTIFIABLE_PRETREND`, which is the label that costs the author, not the
 reader.
 
@@ -1114,6 +1119,8 @@ on.
 | The generator never violated parallel trends, so the gate's *power* was unmeasured and every rate was a size | Fixed by construction — `pre_slope` — and measured at the artifact's own shape: 15.7% false failures, 13.0% / 20.3% / 37.0% power at 0.5 / 1 / 2 pp per year. The register's flat placebo is now described as weak evidence, which is what it is |
 | The 80%-power MDE label had never been tested *at* the MDE | Measured: honest for the test (78.7%), 9 pp optimistic for the rule (70.7%) |
 | "report both and quote the wider" read as an implemented rule | Marked as a reporting convention: `verdict()` prices with the block SE or refuses, and the wider-interval rule has no calibration behind it |
+| Three coverage cells off by one point against the artifact — noiseless control arm 91% instead of 92%, four independent cohorts 91% instead of 90%, heterogeneous effects 99% instead of 98% | Corrected from `artifacts/zmrt_calibration.json`. Found by checking the calibration tables row by row rather than figure by figure; the note had quoted the older run |
+| This note's "effect test size at τ = 0" column mixed two statistics | Split: the column now carries the bare \|t\| test (9.0% and 12.7%) from `detection_rate`, and the text records that the *rule's* size was 7.3% / 10.0% before amendment A1 and is now zero, because the rule refuses the SE it would act on |
 
 Still open, and named rather than fixed:
 

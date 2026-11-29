@@ -480,6 +480,108 @@ def test_the_aggregate_se_table_matches_the_artifact_row_by_row():
         assert _first_number(row[3]) == pytest.approx(overall[t_key], abs=0.05), label
 
 
+def _assert_cell(cell: str, expected: float, dp: int, label: str) -> None:
+    """One table cell: the number printed must be `expected` at `dp` decimals."""
+    want = round(expected, dp)
+    got = _first_number(cell)
+    assert abs(got - want) <= 0.5 * 10.0**-dp + 1e-9, f"{label}: {got} is not {want}"
+
+
+def test_the_calibration_tables_match_the_artifact_row_by_row():
+    """The calibration section's five tables, row by row against `results.*`.
+
+    These are the numbers that decide whether the instrument measures anything,
+    and they are quoted once per design. Pinning them as a table means a row
+    copied from the wrong design fails here, which no list of values can catch.
+    """
+    results = json.loads(CALIB.read_text())["results"]
+
+    # True effect row: the same panel with tau = 0, -3% and -7%.
+    for row in _table("| True effect | Bias | True SD |"):
+        design = {"0": "null", "−3.0%": "small", "−7.0%": "headline"}[row[0].replace("-", "−")]
+        source = results[design]
+        _assert_cell(row[1], source["bias"], 4, f"{design} bias")
+        _assert_cell(row[2], source["true_sd"], 5, f"{design} true SD")
+        _assert_cell(row[3], source["mean_cell_se"], 5, f"{design} cell SE")
+        _assert_cell(row[4], source["mean_block_se"], 5, f"{design} block SE")
+        cell_cov, block_cov = row[5].split("/")
+        _assert_cell(cell_cov, 100 * source["coverage_cell"], 0, f"{design} cell coverage")
+        _assert_cell(block_cov, 100 * source["coverage_block"], 0, f"{design} block coverage")
+        _assert_cell(row[6], 100 * source["pretrend_reject"], 0, f"{design} gate")
+
+    # The gate, priced three ways.
+    gate_rows = {row[0]: row[1] for row in _table("| Gate | P(fail) on a flat pre-period |")}
+    for label, key in (
+        ("pooled placebo, cell SE", "pretrend_reject"),
+        ("pooled placebo, cluster bootstrap SE", "pretrend_reject_block"),
+        ("one window per cohort (nearest the base), cell SE", "pretrend_reject_single_window"),
+    ):
+        _assert_cell(gate_rows[label], 100 * results["headline"][key], 0, label)
+
+    # Thin against thick control pools.
+    for row in _table("| Controls per region | Cell SE vs true SD |"):
+        design = {"5": "headline", "20": "pool20"}[row[0]]
+        source = results[design]
+        _assert_cell(row[1], 100 * source["se_bias_cell"], 1, f"{design} cell bias")
+        _assert_cell(row[2], 100 * source["se_bias_block"], 1, f"{design} block bias")
+        cell_cov, block_cov = row[3].split("/")
+        _assert_cell(cell_cov, 100 * source["coverage_cell"], 0, f"{design} cell coverage")
+        _assert_cell(block_cov, 100 * source["coverage_block"], 0, f"{design} block coverage")
+        _assert_cell(row[4], 100 * source["pretrend_reject"], 1, f"{design} gate")
+        # The size column is measured at a true zero effect, so it comes from the
+        # tau = 0 design at the same control thickness, not from `source`.
+        size_design = {"5": "null", "20": "pool20"}[row[0]]
+        _assert_cell(row[5], 100 * results[size_design]["detection_rate"], 1, f"{design} size")
+
+    # Four designs, including the two that isolate the cause of the gate's excess.
+    designs = {
+        "5 controls, 2 cohorts": "headline",
+        "20 controls, 2 cohorts": "pool20",
+        "20 controls, noiseless control arm": "pool20_noiseless_controls",
+        "20 controls, 4 independent cohorts": "pool20_four_cohorts",
+    }
+    for row in _table("| Design | Cell SE vs true SD | Block SE vs true SD |"):
+        source = results[designs[row[0]]]
+        _assert_cell(row[1], 100 * source["se_bias_cell"], 1, f"{row[0]} cell bias")
+        _assert_cell(row[2], 100 * source["se_bias_block"], 1, f"{row[0]} block bias")
+        cell_cov, block_cov = row[3].split("/")
+        _assert_cell(cell_cov, 100 * source["coverage_cell"], 0, f"{row[0]} cell coverage")
+        _assert_cell(block_cov, 100 * source["coverage_block"], 0, f"{row[0]} block coverage")
+        _assert_cell(row[4], 100 * source["pretrend_reject"], 1, f"{row[0]} gate")
+
+    # Between-cell pricing, under a constant effect and under heterogeneity.
+    # The constant-effect row is the twenty-control, three-cohort design; the
+    # heterogeneity row holds the cohort sizes and effects fixed and varies only
+    # whether the effect is constant. Naming them the wrong way round is the
+    # mistake this mapping exists to make impossible.
+    between = {
+        "constant effect": "pool20_three_cohorts",
+        "effects differ (−3%, −6%, −9%)": "hetero_three_cohorts",
+    }
+    for row in _table("| Design | Cell SE vs true | Between-cell SE vs true |"):
+        source = results[between[row[0].replace("-", "−")]]
+        _assert_cell(row[1], 100 * source["se_bias_cell"], 1, f"{row[0]} cell")
+        _assert_cell(row[2], 100 * source["se_bias_between"], 1, f"{row[0]} between")
+        _assert_cell(row[3], 100 * source["se_bias_block"], 1, f"{row[0]} block")
+        cell_cov, between_cov, block_cov = row[4].split("/")
+        _assert_cell(cell_cov, 100 * source["coverage_cell"], 0, f"{row[0]} cell coverage")
+        _assert_cell(between_cov, 100 * source["coverage_between"], 0, f"{row[0]} between coverage")
+        _assert_cell(block_cov, 100 * source["coverage_block"], 0, f"{row[0]} block coverage")
+
+
+def test_the_cohort_median_matching_table_matches_the_artifact_row_by_row():
+    block = json.loads(ZMRT.read_text())["register_quarterly"]["sensitivity"]
+    for row in _table("| Band (log points) | All active markets | t | Controls/cell |"):
+        band = f"{float(row[0]):.1f}"
+        source = block["full"]["matching"][band]
+        _assert_cell(row[1], source["pct"], 2, f"band {band} ATT")
+        _assert_cell(row[2], source["t"], 1, f"band {band} t")
+        _assert_cell(row[3], source["mean_controls"], 0, f"band {band} controls")
+        _assert_cell(row[4], source["placebo"]["pct"], 2, f"band {band} placebo")
+        _assert_cell(row[4].split("(")[1], source["placebo"]["t"], 1, f"band {band} placebo t")
+        _assert_cell(row[5], block["balanced"]["matching"][band]["pct"], 2, f"band {band} balanced")
+
+
 def test_the_note_states_the_number_of_figures_this_file_pins():
     """The count in the prose is part of the contract, not a flourish.
 
