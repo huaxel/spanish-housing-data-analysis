@@ -571,6 +571,39 @@ def test_register_variant_reports_both_estimators_on_one_sample():
     assert "error" in out or {"att_overall", "twfe", "n_active"} <= set(out)
 
 
+def test_verdict_carries_the_estimand_drift_beside_the_block_se_it_uses():
+    """The number that decides the verdict arrives with its own caveat.
+
+    `att_gt` now measures how much of the reported estimand each bootstrap
+    replicate actually carried. The verdict uses the block SE, so that
+    measurement belongs beside it — and only beside it: applying a threshold now
+    would be tightening a pre-registered rule after seeing the number it acts on,
+    which is the post-hoc standard the pre-registration exists to prevent.
+    """
+    block = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
+    block["att_gt"]["overall"]["block_weight_mean"] = 0.626
+    block["att_gt"]["overall"]["block_weight_min"] = 0.417
+    block["att_gt"]["overall"]["block_cohort_drops"] = 58
+    v = did.verdict({"serpavi": block})
+    assert v["verdict"] == "ESTIMATE_DETECTED"
+    assert v["precision"]["block_weight_mean"] == 0.626
+    assert v["precision"]["block_weight_min"] == 0.417
+    assert v["precision"]["block_cohort_drops"] == 58
+    assert "0.626" in v["precision"]["block_se_estimand"]
+
+    # The rule itself is untouched: low coverage changes the disclosure, never
+    # the verdict.
+    thin = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
+    thin["att_gt"]["overall"]["block_weight_mean"] = 0.10
+    thin["att_gt"]["overall"]["block_weight_min"] = 0.05
+    assert did.verdict({"serpavi": thin})["verdict"] == v["verdict"]
+
+    # No measurement, no claim: an artifact without the field reports nothing
+    # rather than a reassuring default.
+    plain = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
+    assert "block_weight_mean" not in did.verdict({"serpavi": plain})["precision"]
+
+
 def test_verdict_reports_exclusion_bounds_so_nulls_are_bounded():
     # A null must carry its precision: 95% half-width and 80% power MDE.
     block = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=0.5, block_se=0.01)

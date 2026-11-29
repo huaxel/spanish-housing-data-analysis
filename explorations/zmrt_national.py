@@ -2255,6 +2255,23 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
         "se_used": round(se, 5),
         "se_kind": "block (CCAA)",
     }
+    # Disclosure, not a change to the rule. The block SE prices replicates that
+    # renormalise over whatever cohorts they kept, so its draws are not all draws
+    # of the reported estimand. How far they drifted is measured in `att_gt`
+    # (`block_weight_*`); carrying it here means the number that decides the
+    # verdict arrives with its own caveat instead of leaving a reader to find it
+    # in the sensitivity block. The threshold is not applied to the verdict: a
+    # rule tightened after seeing the measurement is the post-hoc standard the
+    # pre-registration exists to prevent.
+    if att.get("block_weight_mean") is not None:
+        bounds["block_weight_mean"] = att["block_weight_mean"]
+        bounds["block_weight_min"] = att.get("block_weight_min")
+        bounds["block_cohort_drops"] = att.get("block_cohort_drops")
+        bounds["block_se_estimand"] = (
+            f"replicates carried {att['block_weight_mean']} of the reported weight "
+            f"on average (floor {att.get('block_weight_min')}): the SE prices draws "
+            "that renormalise over the cohorts they kept"
+        )
     reasons.append(f"within-CCAA ATT t {t:.2f}, pre-trend flat, {treated_ccaas} treated clusters")
     return {
         "verdict": "ESTIMATE_DETECTED" if abs(t) >= 1.96 else "ESTIMATE_NULL",

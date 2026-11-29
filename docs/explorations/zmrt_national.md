@@ -564,7 +564,14 @@ error was used — always the CCAA block, because a missing block SE is
 therefore reported as a bound ("effects beyond ±X% are excluded") rather than
 as an absence, the same standard `explorations/panel_saiz.py` applies to its
 null. Both the bound and the rule itself are measured against synthetic panels
-with a known effect in the calibration section below. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
+with a known effect in the calibration section below. The block SE now arrives
+carrying its own caveat: `block_weight_mean`, `block_weight_min` and
+`block_cohort_drops` travel inside `precision`, so a reader sees that the SE
+prices replicates which renormalised over the cohorts they kept. The threshold is
+deliberately *not* applied to the verdict — tightening a pre-registered rule after
+measuring the number it acts on is the post-hoc standard the pre-registration
+exists to prevent — and a test pins that low coverage changes the disclosure and
+never the label. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
 a statement about what this design cannot see, not about the policy.
 
 ## Calibration: does the instrument measure what it claims? (2026-11)
