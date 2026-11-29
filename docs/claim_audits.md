@@ -96,6 +96,19 @@ Two rules keep it a service rather than an opinion column:
 | "temporada: del 2%-5% de los contratos nuevos antes de 2024 al 24% en la segunda mitad de ese año" | Xataka, quoting Cigna | `REFUTED` (0/2) |
 | "anuncios de alquiler −22,2% en la provincia de Barcelona; 462 contactos por anuncio" | Xataka, quoting Fedea | `UNVERIFIABLE` |
 | "los pisos alquilados en Barcelona miden de media 71,1 m², un 5,2% menos" | Xataka, quoting Crónica Global | `UNVERIFIABLE` |
+| "los contratos de temporada cayeron un 40,2% en 2T2026; en 1T2026, una bajada del 32%" | eldiario.es | `REFUTED` (0/2) |
+| "los alquileres de temporada caen un 40% en Catalunya" | eldiario.es (titular) | `SUPPORTED` (1/1) |
+| "se han registrado 963 contratos de temporada menos en el conjunto de Catalunya" | eldiario.es | `SUPPORTED` (1/1) |
+| "la crecida de precios ha sido de un 2,6% interanual en las zonas tensionadas" | eldiario.es, quoting the Govern | `SUPPORTED` (1/1) |
+| "la inflación, que se sitúa en el 3,2%" | eldiario.es, quoting the Govern | `UNVERIFIABLE` |
+| "en Barcelona, la subida es del 0,5%" | eldiario.es, quoting the Govern | `SUPPORTED` (1/1) |
+| "en el conjunto de las zonas no tensionadas, ha sido del 11%" | eldiario.es, quoting the Govern | `REFUTED` (0/1) |
+| "el precio medio es de 877 euros en Catalunya" | eldiario.es, quoting the Govern | `UNVERIFIABLE` |
+| "y de 1.140 en Barcelona" | eldiario.es, quoting the Govern | `REFUTED` (0/1) |
+| "el tope ha conseguido que los precios sean entre un 8,9% y un 10,6% menores de lo que habrían sido" | eldiario.es, quoting the Govern | `UNVERIFIABLE` |
+| "el precio por m² es 11 € menor en Barcelona; 13 en Girona; 9 en Tarragona y 22 en Lleida" | eldiario.es, quoting the Govern | `UNVERIFIABLE` |
+| "en los dos años en vigor, 23.506 contratos más" | eldiario.es, quoting Paneque | `REFUTED` (0/1) |
+| "unas 2.000 viviendas más en el mercado" | eldiario.es, quoting Paneque | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -420,6 +433,62 @@ arithmetic of the piece's own two numbers — monthly −4,4%, surface −5,2% �
 implies rent per m² rose ~0,9% while the headline said rents fell. The article
 admits this itself; what the audit adds is that the series which would settle
 it, floor size of new contracts, is published by nobody this repo pins.
+
+### The tenth pass: the law's first live quarter, and a sentence that changes frame halfway
+
+The eldiario piece of 2 November 2026 covers the same Incasòl release as the
+Xataka piece — the 2T2026 quarter, the newest pinned — but from the Govern's
+own presentation, and it is the first coverage audited here where the
+seasonal-let law (18 December 2025) has a full quarter inside the claim's
+window. Thirteen records, one per assertion; it is also the first piece with
+no `PARTIAL`: everything the register decides, it decides outright.
+
+The seasonal fall is real and the decimals don't reproduce. The register gives
+−40,48% for 2T2026 (3.177 → 1.891 deposits) and −32,69% for 1T2026 — the
+piece prints −40,2% and −32%, both failing at the precision they were printed
+with, both in the same direction. The piece's own headline («un 40%») passes at
+its precision: the same measurement, three precisions, three outcomes. The
+composition pins the attribution the piece makes — «efectos visibles ya en el
+primer trimestre»: the series peaked in 3T2025 (5.072 altas) and its first
+negative saldo is 4T2025, a quarter whose thirteen weeks precede the norm, so
+the decline started before the law existed. The 963 «contratos de temporada
+menos» is the quarter's net saldo (1.891 − 2.854), the same convention the
+EFE wire's 1.233 set.
+
+The interanual frame is where the piece is strongest and weakest at once. The
+tensioned +2,6% reproduces to the decimal (+2,60%) — the first time the
+Generalitat's tensioned figure reproduces interanually rather than over the
+cap window — and Barcelona's +0,5% reproduces too (+0,47%). That second one
+is the finding hiding in a rounding: every previously audited window had
+Barcelona falling (−6,4%, −8,9%, −2,7%, −4,4%); in the 2T2026 interanual the
+rent on new contracts rises again. But the «+11%» for the uncapped zones
+fails by 5,65 points in the sentence's own frame — the register gives +5,35%
+interanual — and matches no cap window either (+12,45% to 4T2025, +13,81% to
+2T2026). It is the Govern's own cap-window «sin tope» figure, the same 11%
+Xataka printed for «los que quedan fuera», grafted into an interanual
+sentence: the third vintage of the systematic sin-tope gap, and the first
+where the frame itself is inconsistent inside one sentence.
+
+The anniversary saldo misses by three contracts: Paneque's 23.506 over «los
+dos años en vigor» against the workbook's own sum of 23.503 (2T2024–2T2026,
+the nine quarters fully in force). Direction and order are exact; an exact
+integer from a discrete series gets tolerance 0, so it fails — with the
+plausible origin (a slightly revised extract) recorded rather than assumed.
+The «2.000 viviendas más» beside it is the recurring stock claim: the flow
+side is now pinned over the claim's own window (+23.503), and the stock side
+is published by nobody, again.
+
+And the levels close the pass with the two familiar failure modes at once: the
+877 € Catalan mean is uncomputable (suppression: it needs the 781 suppressed
+contracts to average ~619 €, below the published median but plausible), while
+the «1.140 en Barcelona» truncates a register that gives 1.140,89 — and the
+verb decides: Xataka's «rondaría los 1.140» passed because «rondar» admits
+the 0,89 €, eldiario's «es de» does not. Same quarter, same register, two
+outlets, two verdicts. The Govern's counterfactual (rents 8,9%–10,6% lower
+than they would have been) is printed beside this repo's DiD on the same
+register (−6,83%, −5,73%, −7,56% — `DIRECTIONAL_ONLY`), and the four
+province €/m² figures name the two missing inputs at once: a counterfactual
+model nobody pins and the surface column nobody publishes.
 
 ## Limits
 

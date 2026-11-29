@@ -341,6 +341,53 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert results["xataka-superficie-711"]["verdict"] == "UNVERIFIABLE"
     assert results["xataka-superficie-711"]["unverifiable_reason"]
 
+    # The eldiario piece of the same Incasòl release, whole: thirteen records,
+    # no PARTIAL. The seasonal fall fails at the printed decimals while the
+    # headline passes at its own precision, the 963 is the saldo the EFE wire
+    # convention already set, and the interanual frame holds for the
+    # tensioned zones and Barcelona but not for the uncapped 11%.
+    caiguda = results["eldiario-temporada-caiguda"]
+    assert caiguda["verdict"] == "REFUTED"
+    assert caiguda["checks_passed"] == "0/2"
+    assert sorted(c["pinned"] for c in caiguda["checks"]) == [-40.4784, -32.6895]
+    assert all(c["ok"] is True for c in caiguda["context_checks"])
+
+    titol = results["eldiario-temporada-titol"]
+    assert titol["verdict"] == "SUPPORTED"
+    assert titol["checks_passed"] == "1/1"
+
+    saldo963 = results["eldiario-temporada-saldo-963"]
+    assert saldo963["verdict"] == "SUPPORTED"
+    assert saldo963["checks_passed"] == "1/1"
+    assert all(c["pinned"] == -963 for c in saldo963["checks"])
+
+    assert results["eldiario-tensio-interanual"]["verdict"] == "SUPPORTED"
+    assert results["eldiario-bcn-interanual"]["verdict"] == "SUPPORTED"
+
+    sintope = results["eldiario-sin-tope-11"]
+    assert sintope["verdict"] == "REFUTED"
+    assert sintope["checks_passed"] == "0/1"
+    assert sintope["checks"][0]["pinned"] == 5.3491
+    assert sorted(c["pinned"] for c in sintope["contrast_checks"]) == [12.4496, 13.8087]
+
+    nivel = results["eldiario-nivel-bcn-1140"]
+    assert nivel["verdict"] == "REFUTED"
+    assert nivel["checks_passed"] == "0/1"
+    assert nivel["checks"][0]["pinned"] == 1140.89
+
+    assert results["eldiario-inflacio-32"]["verdict"] == "UNVERIFIABLE"
+    assert results["eldiario-nivel-cat-877"]["verdict"] == "UNVERIFIABLE"
+    assert results["eldiario-contrafactual-89-106"]["verdict"] == "UNVERIFIABLE"
+    assert all(c["ok"] is True for c in results["eldiario-contrafactual-89-106"]["contrast_checks"])
+    assert results["eldiario-metro-quadrat"]["verdict"] == "UNVERIFIABLE"
+    assert results["eldiario-vivendes-2000"]["verdict"] == "UNVERIFIABLE"
+    assert all(c["ok"] is True for c in results["eldiario-vivendes-2000"]["contrast_checks"])
+
+    dos_anys = results["eldiario-saldo-dos-anys"]
+    assert dos_anys["verdict"] == "REFUTED"
+    assert dos_anys["checks_passed"] == "0/1"
+    assert dos_anys["checks"][0]["pinned"] == 23503
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

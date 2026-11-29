@@ -333,6 +333,21 @@ def build() -> dict:
             add(city_balances, "tensioned", [(2025, "4T")])
         ),
         "temporada_saldo_2025Q4": triple(add(region_balances, "seasonal", [(2025, "4T")])),
+        "temporada_saldo_2026Q2": triple(add(region_balances, "seasonal", [(2026, "2T")])),
+        # The two years the Govern itself counts as the cap's life so far:
+        # the nine quarters fully in force since 16 March 2024. The
+        # November 2026 eldiario piece quotes a cumulative balance of 23.506
+        # contracts for this window; the workbook's own sum is 23.503, and the
+        # record that quotes it grades the gap, not the window.
+        "catalonia_habitual_2024Q2_2026Q2": triple(
+            add(
+                city_balances,
+                "catalonia",
+                [(2024, q) for q in ("2T", "3T", "4T")]
+                + [(2025, q) for q in QUARTERS]
+                + [(2026, q) for q in ("1T", "2T")],
+            )
+        ),
         # The superlative the April 2026 piece rests on: no quarter of the
         # seasonal balance was negative before 2025Q4, in the whole pinned
         # series (2023Q1 onward), so "first decline since the cap" holds
