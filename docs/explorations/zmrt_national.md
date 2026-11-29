@@ -195,14 +195,15 @@ test enforces that the counts have not dropped below what is claimed here.) What
 exists instead is a deliberately narrower contract,
 `tests/test_zmrt_national_doc.py`: **69 hand-listed figures** — the ones an
 argument depends on, out of the 400-odd distinct values this file contains — plus
-five tables compared row by row (the spillover battery, the base-quarter battery,
-the two matching comparisons, the aggregate-SE family and the ρ family's ranges),
-all resolved from the
-artifacts and required to appear in the prose. So an artifact that moves, or a
+table checks against the artifacts: the spillover battery, the base-quarter
+battery, the two matching comparisons, the aggregate-SE family, the calibration
+batteries, the ρ family's ranges and the A2 table. Each cell is resolved from the
+artifact and required to appear in the prose, so an artifact that moves, or a
 sentence edited to a different number, fails a gate rather than waiting for a
-reviewer to notice. The table checks cover the rest of those four tables without
-listing every cell as a claim, and the hand-listed count is asserted against the
-pin list itself, so this paragraph cannot overstate its own coverage.
+reviewer to notice. The A2 rows are matched whole rather than as bare numbers,
+because `8 of 200` was satisfied by any stray 8 until a reviewer showed it. The
+hand-listed count is asserted against the pin list itself, so this paragraph
+cannot overstate its own coverage.
 Everything else remains reviewer-checked, and every limit above
 is a measured number rather than a plausible one — an earlier version of this
 paragraph claimed 122 tokens with 39 unmatched, borrowed from a review instead of
@@ -695,7 +696,8 @@ reported under two names — each is the right name in its own block, and treati
 their agreement as corroboration would be a mistake.
 
 So A2 does not buy its power with false positives — 4.0% against the 5% the
-threshold promises — and it does not leave identifiability alone either: pricing
+threshold promises, and 4.2% of the panels that pass the gate — and it does not
+leave identifiability alone either: pricing
 the gate at ρ = ½ is the second thing it changes, and the effect is to stop
 rejecting 38 panels the block-priced gate was failing for a reason that lives in
 the bootstrap's renormalisation rather than in the pre-period. What it costs is

@@ -65,7 +65,12 @@ make gates   # lint -> fetch -> build -> analysis -> rental-registers ->
   the six model freshness keys — run `make analysis` after a rebuild
   (their numbers must not move; if they do, the rebuild changed
   the data, not just the container).
-- `make test` / `make lint` — offline parser/join-rule tests, ruff.
+- `make test` / `make lint` — ruff, plus the test suite. Most of it is offline
+  parser/join-rule work, but the artifact pin tests need `make analysis` to have
+  run: `artifacts/` is git-ignored, so on a fresh checkout those skip with the
+  reason named rather than fail. A green run therefore says "nothing I could
+  check moved", and the skip count is part of reading it — which is why the
+  skips name the missing artifact instead of staying silent.
 
 Record a reproduction with: checkout revision, `uv --version`, input-manifest
 snapshot date, `coverage.json`, and test summary. `data/` is git-ignored by

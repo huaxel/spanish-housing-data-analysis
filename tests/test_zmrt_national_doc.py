@@ -939,3 +939,11 @@ def test_the_a2_table_cannot_be_satisfied_by_a_stray_number():
     assert not missing, "the A2 table no longer states what its artifact produces:\n" + "\n".join(
         missing
     )
+
+    # The prose also reports the false-detection rate among the panels that pass
+    # the gate: the number a reader who cares about the gate wants, and the one
+    # the marginal 4.0% can hide.
+    passing = null["ESTIMATE_DETECTED"] + null["ESTIMATE_NULL"]
+    assert (
+        f"{100 * null['ESTIMATE_DETECTED'] / passing:.1f}% of the panels that pass the gate" in text
+    )
