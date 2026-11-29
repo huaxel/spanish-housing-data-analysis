@@ -434,7 +434,9 @@ def test_spec_curve_reports_error_when_no_spec_is_estimable():
     assert res.get("error") == "no estimable specification"
 
 
-def _verdict_block(pre_t=None, treated_ccaas=3, block_t=None, block_se=None, t_stat=None):
+def _verdict_block(
+    pre_t=None, treated_ccaas=3, block_t=None, block_se=None, t_stat=None, coverage=0.98
+):
     overall = {"att": -0.01}
     if block_t is not None:
         overall["block_t"] = block_t
@@ -442,6 +444,11 @@ def _verdict_block(pre_t=None, treated_ccaas=3, block_t=None, block_se=None, t_s
         overall["block_se"] = block_se
     if t_stat is not None:
         overall["t_stat"] = t_stat
+    if coverage is not None:
+        # Amendment A1: a block SE without recorded coverage is not a price.
+        overall["block_weight_mean"] = coverage
+        overall["block_weight_min"] = coverage - 0.05
+        overall["block_cohort_drops"] = 0
     pre = {"t_stat": pre_t} if pre_t is not None else None
     return {
         "n_treated_ccaas": treated_ccaas,
@@ -571,37 +578,42 @@ def test_register_variant_reports_both_estimators_on_one_sample():
     assert "error" in out or {"att_overall", "twfe", "n_active"} <= set(out)
 
 
-def test_verdict_carries_the_estimand_drift_beside_the_block_se_it_uses():
-    """The number that decides the verdict arrives with its own caveat.
+def test_verdict_refuses_a_block_se_whose_estimand_moved():
+    """Amendment A1: an SE for an estimand that moves is not a price.
 
-    `att_gt` now measures how much of the reported estimand each bootstrap
-    replicate actually carried. The verdict uses the block SE, so that
-    measurement belongs beside it — and only beside it: applying a threshold now
-    would be tightening a pre-registered rule after seeing the number it acts on,
-    which is the post-hoc standard the pre-registration exists to prevent.
+    At the twelve-cluster shape of the national design the block bootstrap's
+    replicates carried 62.6% of the reported weight on average and every draw
+    lost a cohort, so its SE prices draws of a slightly different estimand. The
+    rule now refuses that SE rather than acting on it, and refuses it before any
+    national data exists to see the answer first.
     """
-    block = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
-    block["att_gt"]["overall"]["block_weight_mean"] = 0.626
-    block["att_gt"]["overall"]["block_weight_min"] = 0.417
-    block["att_gt"]["overall"]["block_cohort_drops"] = 58
-    v = did.verdict({"serpavi": block})
-    assert v["verdict"] == "ESTIMATE_DETECTED"
-    assert v["precision"]["block_weight_mean"] == 0.626
-    assert v["precision"]["block_weight_min"] == 0.417
-    assert v["precision"]["block_cohort_drops"] == 58
-    assert "0.626" in v["precision"]["block_se_estimand"]
+    moved = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01, coverage=0.626)
+    moved["att_gt"]["overall"]["block_weight_min"] = 0.417
+    moved["att_gt"]["overall"]["block_cohort_drops"] = 58
+    v = did.verdict({"serpavi": moved})
+    assert v["verdict"] == "DIRECTIONAL_ONLY"
+    assert "prices a different estimand" in v["reasons"][0]
+    assert v["block_coverage"] == {"mean": 0.626, "min": 0.417, "cohort_drops": 58, "floor": 0.90}
+    # No precision block: there is no priced SE to make a bound from.
+    assert "precision" not in v
 
-    # The rule itself is untouched: low coverage changes the disclosure, never
-    # the verdict.
-    thin = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
-    thin["att_gt"]["overall"]["block_weight_mean"] = 0.10
-    thin["att_gt"]["overall"]["block_weight_min"] = 0.05
-    assert did.verdict({"serpavi": thin})["verdict"] == v["verdict"]
+    # Unrecorded coverage is refused for the same reason a missing placebo is:
+    # a fact nobody measured is not a fact that passed.
+    silent = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01, coverage=None)
+    assert did.verdict({"serpavi": silent})["verdict"] == "DIRECTIONAL_ONLY"
+    assert "unrecorded" in did.verdict({"serpavi": silent})["reasons"][0]
 
-    # No measurement, no claim: an artifact without the field reports nothing
-    # rather than a reassuring default.
-    plain = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
-    assert "block_weight_mean" not in did.verdict({"serpavi": plain})["precision"]
+    # A design whose clusters are not its cohorts keeps its verdict, and carries
+    # the coverage beside the bound it qualifies.
+    clean = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01, coverage=0.97)
+    v2 = did.verdict({"serpavi": clean})
+    assert v2["verdict"] == "ESTIMATE_DETECTED"
+    assert v2["precision"]["block_weight_mean"] == 0.97
+    assert "0.97" in v2["precision"]["block_se_estimand"]
+    # No field, no claim: an artifact without the measurement reports nothing.
+    assert "block_weight_mean" not in did.verdict(
+        {"serpavi": _verdict_block(pre_t=1.0, treated_ccaas=3, t_stat=0.5)}
+    ).get("precision", {})
 
 
 def test_verdict_reports_exclusion_bounds_so_nulls_are_bounded():

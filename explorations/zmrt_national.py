@@ -48,6 +48,16 @@ MIN_PRE_OBS = 4  # active market: >= 4 of 5 annual rent obs in 2019-2023
 # below this the bootstrap refuses rather than reporting a number that reads as
 # precision. Spain has 17 CCAA, so a national run is unaffected.
 MIN_BOOT_CLUSTERS = 10
+# Pre-registered amendment A1 (2026-11, recorded before the national run, and
+# therefore before any national data exists to see): a block SE is only priced
+# for the verdict when its replicates carry at least this share of the reported
+# estimand's weight on average. The reason is measured, not aesthetic - at the
+# twelve-cluster synthetic shape of the national design the mean coverage is
+# 0.626 and every draw drops a cohort, so the bootstrap prices draws of a
+# slightly different estimand (`_target_weight_covered`). At 0.90 the floor
+# leaves a design with many balanced cohorts able to price its own variance
+# while refusing one whose clusters double as cohorts.
+BLOCK_COVERAGE_FLOOR = 0.90
 # Below this the between-cell variance is a difference of a few numbers, not a
 # variance; report nothing rather than a figure that looks like inference.
 MIN_BETWEEN_CELLS = 4
@@ -2167,6 +2177,8 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
     - pre-trend placebo fails, or is missing -> NOT_IDENTIFIABLE_PRETREND
     - fewer than 2 treated CCAAs, or no      -> DIRECTIONAL_ONLY
       usable CCAA block SE
+    - the block SE's replicates carried      -> DIRECTIONAL_ONLY
+      under BLOCK_COVERAGE_FLOOR of the reported weight (amendment A1)
     - otherwise, |t| on the within-CCAA ATT  -> ESTIMATE_DETECTED / ESTIMATE_NULL
 
     Two branches are deliberately strict. A pre-trend that cannot be tested is
@@ -2180,6 +2192,14 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
     reported under `pretrend_cells` for the reader to weigh. That is disclosure,
     not a change to the rule: adding a test after seeing which cell fails would
     be the post-hoc standard the pre-registration exists to prevent.
+
+    Amendment A1 (2026-11) is the one rule change made since, and it was made
+    before the national data exists to act on: a block SE is only priced for the
+    verdict when its replicates carried at least `BLOCK_COVERAGE_FLOOR` of the
+    reported estimand's weight on average. It is a tightening in the same
+    direction as the two branches above — an SE for an estimand that moves is not
+    a price — and it was written down with the measurement that motivated it
+    while the measurement was all there was.
     """
     block = outcomes.get(headline, {})
     if not block or "error" in block:
@@ -2244,6 +2264,31 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
             "reasons": reasons,
             "pretrend_cells": watch,
             "pretrend_test": pre_kind,
+        }
+
+    # Amendment A1. A block SE whose replicates renormalise onto whichever
+    # cohorts they happened to draw is a SE for an estimand that moves, so it
+    # cannot be the t the rule acts on. Unrecorded coverage is refused for the
+    # same reason a missing placebo is: a fact nobody measured is not a fact
+    # that passed.
+    coverage = att.get("block_weight_mean")
+    if coverage is None or coverage < BLOCK_COVERAGE_FLOOR:
+        have = "unrecorded" if coverage is None else f"{coverage:.3f}"
+        reasons.append(
+            f"block SE prices a different estimand: replicates carried {have} of "
+            f"the reported weight on average (floor {BLOCK_COVERAGE_FLOOR:.2f})"
+        )
+        return {
+            "verdict": "DIRECTIONAL_ONLY",
+            "reasons": reasons,
+            "pretrend_cells": watch,
+            "pretrend_test": pre_kind,
+            "block_coverage": {
+                "mean": coverage,
+                "min": att.get("block_weight_min"),
+                "cohort_drops": att.get("block_cohort_drops"),
+                "floor": BLOCK_COVERAGE_FLOOR,
+            },
         }
 
     # Precision, so a null is a bounded claim rather than an absence:

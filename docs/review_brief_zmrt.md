@@ -60,7 +60,14 @@ replicate is scored against the point estimate's cell weights, and on the
 twelve-cluster synthetic panel of the national shape the mean coverage is 62,6%
 with every draw losing at least one cohort — so the cluster route cannot price
 the reported estimand there at all, which is a second reason (independent of the
-CR1 cancellation) to keep it out of the verdict. The matching caliper
+CR1 cancellation) to keep it out of the verdict. That measurement has since been
+acted on rather than filed: **amendment A1** prices a block SE for the verdict
+only when its replicates carried at least 0,90 of the reported estimand's weight
+on average, and refuses one whose coverage was never recorded. It was written
+before the national data existed, and it wants the reviewer's eye rather than a
+second opinion from me — its effect is that a twelve-cluster national design
+lands `DIRECTIONAL_ONLY` whatever the point estimate says, so if it is wrong it is
+wrong in a way that visibly suppresses a result. The matching caliper
 applied market by market is in too: controls drawn only from the treated market's
 own bin of two-year pre-growth give −6,68 / −7,04 / −6,34% across bands against
 the cohort-median −5,81 / −6,57 / −6,66%, placebos passing, at the cost of

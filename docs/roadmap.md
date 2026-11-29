@@ -235,8 +235,14 @@ selection story the matching was introduced to fix is answered at both grains.
 The cost is published beside it: at a tenth of a log point 115 treated markets
 have no stratum with three controls in it. The cohort renormalisation inside the
 block bootstrap is measured rather than merely admitted (62,6% mean target-weight
-coverage at the twelve-cluster shape, every draw losing a cohort). Nothing on the
-review's list is now simply open.
+coverage at the twelve-cluster shape, every draw losing a cohort) and then acted
+on: **amendment A1**, recorded before the national run, prices a block SE for the
+verdict only when its replicates carried at least 0,90 of the reported weight on
+average, and refuses one whose coverage was never recorded. At the measured
+twelve-cluster shape the national design therefore lands `DIRECTIONAL_ONLY`
+whatever the point estimate says — which is the calibration's conclusion about the
+cluster route written into the rule, rather than left to a footnote. Nothing on
+the review's list is now simply open.
 
 **Independent review, second pass (2026-11):** the arithmetic held, and the
 *calibration* section came back `OVERCLAIMED` — sixteen findings, most of them

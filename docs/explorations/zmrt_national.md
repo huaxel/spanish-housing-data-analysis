@@ -550,6 +550,7 @@ returns one of five labels, mechanically:
 | fewer than 2 treated CCAAs | `DIRECTIONAL_ONLY` |
 | ≥ 2 treated CCAAs, flat placebo, \|t\| ≥ 1.96 | `ESTIMATE_DETECTED` |
 | ≥ 2 treated CCAAs, flat placebo, \|t\| < 1.96 | `ESTIMATE_NULL` |
+| block SE replicates carried < 0.90 of the reported weight, or the coverage was never recorded | `DIRECTIONAL_ONLY` (amendment A1) |
 
 Current smoke-test verdict: **`DIRECTIONAL_ONLY`** — treated CCAA clusters 1
 < 2, so cluster inference is not available. Recording the rule now means the
@@ -570,8 +571,23 @@ carrying its own caveat: `block_weight_mean`, `block_weight_min` and
 prices replicates which renormalised over the cohorts they kept. The threshold is
 deliberately *not* applied to the verdict — tightening a pre-registered rule after
 measuring the number it acts on is the post-hoc standard the pre-registration
-exists to prevent — and a test pins that low coverage changes the disclosure and
-never the label. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
+exists to prevent.
+
+**Amendment A1 (2026-11), recorded before the national run.** That last sentence is
+now the older reading. The rule was amended while the national data did not exist:
+a block SE is priced for the verdict only when its replicates carried at least
+**0.90** of the reported estimand's weight on average, and a block SE with no
+recorded coverage is refused outright, the same way a missing placebo is. Two
+reasons make it a tightening rather than a loosening. The measured drift is not
+small — 62.6% mean coverage at the twelve-cluster national shape, every draw
+losing a cohort — so the SE the rule was acting on was partly the variance of a
+different estimand. And the direction of the error is known: that drift is what
+made the resampled SE run far above Monte-Carlo truth in the calibration, so
+using it was not conservative, it was noisy in a way nobody had priced. The floor
+leaves a design whose clusters are not its cohorts able to price its own variance,
+and refuses one whose clusters double as cohorts — which is the position the
+national register may well be in, since a region that designates alone is a
+cohort of one. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
 a statement about what this design cannot see, not about the policy.
 
 ## Calibration: does the instrument measure what it claims? (2026-11)
