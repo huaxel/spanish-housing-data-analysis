@@ -294,9 +294,11 @@ def _weighted(rows: list[dict]) -> dict:
     # V = G/(G-1) * sum_i w_i^2 (att_i - est)^2. It prices exactly what the sum
     # above assumes away — cells that share markets and a base period cannot
     # average each other's error down — at the cost of counting genuine
-    # effect heterogeneity as noise. Measured on synthetic panels with a
-    # constant effect it is the calibrated one of the two
-    # (explorations/zmrt_calibration.py).
+    # effect heterogeneity as noise. Measured on synthetic panels
+    # (explorations/zmrt_calibration.py): the worst of the three under a
+    # constant effect (-25.4% / -20.5% / -12.1% of the true SD against the cell
+    # SE's -20.9% / -19.4% / -8.7%) and exact under genuine heterogeneity
+    # (+0.4%), where the cell SE is -20.9% and the cluster bootstrap +41.1%.
     var_between = 0.0
     # Four cells is the floor: with two, G/(G-1) * sum w^2 (att_i - est)^2 is
     # just the half-difference between them, which reads as a variance and is

@@ -1,7 +1,7 @@
 # Independent review brief: national ZMRT staggered DiD (roadmap 1a)
 
-Status: **FIRST PASS DONE (2026-11), second pass wanted before the national
-run.** Prepared 2026-11. Same protocol as the milestone-5 brief
+Status: **SECOND PASS DONE (2026-11); the national run still needs a networked
+fetch and a licence decision.** Prepared 2026-11. Same protocol as the milestone-5 brief
 (`docs/review_brief.md`): read-only, attack the analysis, cite file+line for
 every objection, distinguish "wrong" from "under-disclosed".
 
@@ -13,6 +13,17 @@ difference SE, three `verdict()` branches, the undisclosed event-study
 pre-leads, `n_ccaa`, the within-CCAA fallback, "~317"). Disposition table and
 the list of what is still open: `docs/explorations/zmrt_national.md` §
 "Independent review".
+
+Second-pass outcome: the arithmetic held and the *calibration section* was
+`OVERCLAIMED` — sixteen findings, most of them numerical errors that flattered
+the instrument, plus one real gap: the synthetic generator never violated
+parallel trends, so every gate rate in the note was a false-failure rate and the
+gate's power had never been measured. That is now measured at the artifact's own
+shape (15.7% false failures, 13.0% / 20.3% / 37.0% power at 0.5 / 1 / 2 pp per
+year), and the register's flat placebo is described as weak evidence rather than
+a pass. The advertised 80%-power MDE is also now tested at the MDE: honest for
+the effect test (78.7%), 9 pp optimistic for the rule (70.7%). Full disposition
+table in the same section of the note.
 
 One item below is now known to be unanswerable on the current data rather than
 merely unanswered: the timing sensitivity (declaration quarter vs
@@ -26,15 +37,21 @@ shrinks as clusters are removed. A second pass should start from what is still
 open — within-comarca FE, the matching caliper, and the cohort renormalisation
 inside the bootstrap — and from the national run itself. It should also take
 the measured calibration
-(`explorations/zmrt_calibration.py`, 300 synthetic panels per design) as an
-input rather than re-deriving it: the estimator is unbiased and slightly narrow,
-the quoted MDE is honest, and the pre-trend gate fires at 10% instead of 5%
-whether priced by the cell SE or the cluster bootstrap, falling to 7% with one
-window per cohort — and the pool-size experiment answers the obvious follow-up in the other
+(`explorations/zmrt_calibration.py`) as an
+input rather than re-deriving it, including its corrections from the second
+review: the estimator is unbiased and slightly narrow, the quoted MDE is honest
+for the effect test (78,7% at exactly that effect) and 9 pp optimistic for the
+rule (70,7%, because the gate takes its cut), and the pre-trend gate fires at 10%
+instead of 5% whether priced by the cell SE or the cluster bootstrap. It fires at
+15,7% at the one-CCAA, two-window shape this brief's subject actually has, where
+it catches 13% of half-a-point-per-year violations and 20% of one-point ones — so
+the register's flat placebo is weak evidence rather than a pass, and the
+one-window variant (9,7%) buys its size by being nearly powerless. The pool-size
+experiment answers the obvious follow-up in the other
 direction: four times the control pool drives the cell SE to −19,4% of the true
-SD and the effect test's size to 10% at a true zero effect, so the defect scales
-with the pool and the national register (hundreds of controls per cell) is the
-worst case, not the best. If any of those numbers is itself wrong, that is the
+SD and the rule's size to 10% at a true zero effect (12,7% for the bare |t|), so
+the defect scales with the pool and the national register (hundreds of controls
+per cell) is the worst case, not the best. If any of those numbers is itself wrong, that is the
 finding. The between-cell variance was the obvious candidate and is now measured: it is
 worse than the cell SE under a constant effect (−25,4%) and exact under genuine
 heterogeneity (+0,4%), while the cluster bootstrap is the mirror image (−8,9% /

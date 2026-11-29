@@ -27,7 +27,8 @@ effect on the treated (ATT) of designation on log municipal median rent.
   cross-sectional, staggered variation: 1T2024 → latest, across all
   declaring CCAA. The Catalonia-only DiD
   (`catalonia_rent_control.md`) proved the template works (Design A: −3.8%
-  rent, wild_p=0.001, clean pre-trends vs not-yet-treated Wave 2). This
+  rent, wild_p=0.001, and pre-leads the artifact labels `mixed_pretrends` — 1 of
+  7 above |t| = 1.96, not flat). This
 design generalizes it to every declaring CCAA.
 
 ## Treatment register
@@ -82,7 +83,8 @@ Staggered adoption DiD on the annual panel municipio × year:
 - Controls: never-ZMRT municipalities in the same CCAA (active rental markets:
   ≥ N published annual rent observations 2019–2023, as in the Catalonia
   design). Secondary spec: not-yet-treated as controls (Callaway–Sant'Anna
-  style), which is what made the Catalonia Design A pre-trends clean.
+  style), which kept most of Design A's pre-leads below |t| = 1.96 without
+  making them flat (1 of 7 above the line; the artifact says `mixed`).
 - FE: municipio + CCAA×year. CR1V SEs clustered by municipio + Rademacher
   wild-cluster bootstrap (seed fixed), per repo convention.
 - Event study around first-treated year; pre-trend flatness reported, not
@@ -170,15 +172,22 @@ cancels and adding the two SEs would count it twice. Right direction on the outc
 the same honest "mechanism right-signed but indistinguishable" verdict the
 terrain design earned, and a target for the national run's extra power.
 
-Audit status: the *artifact* is gated — `zmrt_national` sits in
-`scripts/audit_claims.py`'s freshness list (47/47) and six of its values are
-pinned as claims. The *document* is not: `docs/explorations/zmrt_national.md`
+Audit status, in two halves that are easy to confuse. The *artifact* is gated:
+`zmrt_national` and `zmrt_calibration` both sit in `scripts/audit_claims.py`'s
+freshness list (48/48), and six register figures are pinned as claims (the
+group-time ATT, the TWFE, the market count and the balanced variants). The
+calibration numbers are pinned by `tests/test_zmrt_calibration.py` instead — a
+test that fails when the artifact moves, which protects the same thing from the
+other side. The *document* is not gated: `docs/explorations/zmrt_national.md`
 is excluded from `make audit-docs` for the reasons in
-`scripts/audit_doc_numbers.py`, and no claim pins the four annual outcomes or
-any register figure, so a wrong edit here passes the gate. Of 122 result-like
-numbers in this note, 39 match no claim. Adding it to `COVERED_DOCS` needs an
-allowlist per number; until then treat prose here as reviewer-checked, not
-gate-checked.
+`scripts/audit_doc_numbers.py`, so a wrong figure in this prose passes every
+gate until a reviewer reads it. The size of the job is measured rather than
+guessed: the gate's own number extractor returns **447 numeric tokens** for this
+file, and putting it under `COVERED_DOCS` means pinning or allowlisting them one
+at a time. An earlier version of this paragraph claimed 122 tokens with 39
+unmatched — a number borrowed from a review rather than computed, which is
+exactly the failure the gate exists to catch. Until that work is done, treat
+prose here as reviewer-checked, not gate-checked.
 
 Read (revised same session, after adding pre-period placebo cells): the
 within-CCAA specification is the defensible one, and the pre-trend test says
@@ -246,8 +255,9 @@ unchanged. The effect is not a composition artifact. Two caveats now attach to
 it. First, the balanced filter conditions on reporting in every quarter of
 2023Q1–2026Q2, and whether a landlord files in 2024–26 is plausibly affected by
 the cap, so this is selection on a post-treatment variable even when it moves
-the estimate the harmless way. Second, the panel thins the control pool to 25
-markets per cell, against 56–159 unbalanced, so it is not a nested comparison.
+the estimate the harmless way. Second, the panel thins the control pool to 25 markets per cell, against a
+per-cell pool of 42–159 unbalanced (the 56 in the table above is a sample total,
+not a pool), so it is not a nested comparison.
 Taken together the balanced number is a robustness note, not a second vote.
 
 **An outcome check, which bounds how a national SERPAVI number may be read.**
@@ -294,10 +304,15 @@ its own pre-leads, and they are not flat:
 
 | Outcome | k = −5 | k = −4 | k = −3 | k = −2 |
 | --- | --- | --- | --- | --- |
-| SERPAVI median | — | — | +0.58% (t 1.90) | +0.79% (**t 2.41**) |
-| SERPAVI P25 | — | −0.92% (**t −2.18**) | — | — |
+| SERPAVI median | +0.12% (t 0.40) | +0.36% (t 1.30) | +0.58% (t 1.90) | +0.79% (**t 2.40**) |
+| SERPAVI P25 | −0.31% (t −0.70) | −0.91% (**t −2.18**) | −0.68% (t −1.65) | −0.24% (t −0.53) |
 | SERPAVI P75 | +1.05% (**t 3.27**) | +1.14% (**t 3.63**) | +1.22% (**t 3.85**) | +0.99% (**t 2.74**) |
-| IPVA | −0.34% (**t −3.28**) | — | — | — |
+| IPVA | −0.34% (**t −3.28**) | +0.05% (t 0.49) | +0.03% (t 0.28) | −0.08% (t −0.89) |
+
+Every cell is reported, and each is `100·(exp(β) − 1)`. An earlier version of
+this table used a dash wherever a lead existed but was not significant, which in
+a table whose point is that the leads are *not* all flat reads as suppression:
+the median's two smallest positive leads were the ones left out.
 
 For P75 every lead is significantly *positive*: treated markets sat above their
 own pre-treatment path for four years, so the −0.72% post figure is measured
@@ -332,28 +347,33 @@ shrink as the base moves back.
 
 | Base quarter | All active markets | Placebo | Balanced | Placebo |
 | --- | --- | --- | --- | --- |
-| g − 1 (pre-registered) | −6.83% (t −6.6) | +0.33% (t 0.3) | −7.56% (t −6.6) | +1.49% (t 1.4) |
-| g − 2 | −8.37% (t −6.9) | +0.36% (t 0.3) | −9.36% (t −7.9) | **+2.74% (t 3.0)** |
-| g − 3 | −6.72% (t −5.0) | +0.46% (t 0.5) | −6.29% (t −4.3) | +0.43% (t 0.5) |
-| g − 4 | −7.85% (t −5.7) | −0.97% (t −1.0) | −5.98% (t −5.1) | **−1.70% (t −2.0)** |
+| g − 1 (pre-registered) | −6.83% (t −6.64) | +0.33% (t 0.31) | −7.56% (t −6.55) | +1.50% (t 1.42) |
+| g − 2 | −8.37% (t −6.89) | +0.36% (t 0.34) | −9.36% (t −7.82) | **+2.78% (t 2.95)** |
+| g − 3 | −6.72% (t −4.97) | +0.46% (t 0.52) | −6.29% (t −4.32) | +0.44% (t 0.47) |
+| g − 4 | −7.85% (t −5.70) | −0.97% (t −1.04) | −5.98% (t −5.04) | **−1.68% (t −2.00)** |
+
+Both columns of each sample are `100·(exp(att) − 1)`: the artifact stores the
+post ATT pre-converted as `pct` but the placebo aggregate only as a raw log
+point, and an earlier version of this table converted the first and not the
+second.
 
 Every t in that table is the market-block bootstrap, not the cell SE. The
 placebo aggregate is built by the same `_weighted` call as the post ATT, so its
 cell SE carries the same independence assumption; the calibration section below
 shows that repricing it does *not* change how often the gate fires, so the
 bootstrap is used here for consistency with the estimate rather than as a fix. No monotone signature: the estimate wobbles
-between −6.7% and −8.4% rather than decaying towards zero, and every base
-period keeps |t| above 4. Both samples, all four bases. The anticipation
+between −6.7% and −9.4% across the two samples rather than decaying towards zero,
+and every base period in every sample keeps |t| above 4. The anticipation
 hypothesis is therefore not supported — but the point estimate is genuinely
 base-sensitive at the 1–2 pp level, and "the register says −6.83%" should be
-read as "−6% to −8% depending on where the base is set".
+read as "−6% to −9% depending on where the base is set".
 
 This paragraph was first written the other way, and the correction is worth
 recording. On the cell SE the balanced panel appeared to fail its placebo at
-the pre-registered base (+1.49%, t +2.3), and that was published here as a
+the pre-registered base (+1.50%, t +2.3), and that was published here as a
 retraction. On the honest SE the same cell is t +1.4 and it passes. What
 survives is narrower: the balanced panel fails *with* the effect at g − 2
-(+2.74%, t 3.0) — which is the base where it also reports its largest effect,
+(+2.78%, t 2.95) — which is the base where it also reports its largest effect,
 −9.36%, so the two cannot be separated — and fails *against* it at g − 4. The
 unbalanced sample is flat at all four bases. Using an understated SE to retract
 a robustness check is the same error as using it to claim precision, in the
@@ -416,7 +436,7 @@ passes. The one cell that does not is the balanced sample at band 0.40
 
 Taken together: the register says the cap moved filed rents by −6% to −8%, with
 −5.8% the most conservative defensible figure once controls are matched and
-−8.4% the largest the base period will give. The sign, the order of magnitude
+−9.4% the largest the base period will give. The sign, the order of magnitude
 and the flow-versus-stock comparison against SERPAVI all survive; what does not
 survive is quoting a two-decimal number with a ±0.5 pp interval.
 
@@ -441,7 +461,8 @@ tests pin each path.
 Every `ESTIMATE_DETECTED` and `ESTIMATE_NULL` verdict also carries a
 `precision` block — the 95% exclusion half-width (`1.96 × se`) and the
 minimum detectable effect at 80% power (`2.802 × se`), plus which standard
-error was used (CCAA block, or cell-level as a labelled fallback). A null is
+error was used — always the CCAA block, because a missing block SE is
+`DIRECTIONAL_ONLY` and never reaches this block. A null is
 therefore reported as a bound ("effects beyond ±X% are excluded") rather than
 as an absence, the same standard `explorations/panel_saiz.py` applies to its
 null. Both the bound and the rule itself are measured against synthetic panels
@@ -452,11 +473,19 @@ a statement about what this design cannot see, not about the policy.
 
 Every interval in this note, and the whole five-branch verdict rule, was argued
 rather than measured. `explorations/zmrt_calibration.py` measures them: 300
-synthetic panels per design with a known ATT, 12 CCAA, staggered cohorts in 2023
-and 2024, never-treated controls, unit effects, a common trend and iid noise.
-Controls are never treated and every treated market gets the same effect, so
-this is the estimator's **best case** — a failure here cannot be blamed on the
-design, and a pass here does not license the hard cases below.
+synthetic panels per design — 200 for the four rows that carry extra computation
+— with a known ATT, 12 CCAA, staggered cohorts in 2023 and 2024, never-treated
+controls, unit effects, a common trend and iid noise. Controls are never treated
+and every treated market gets the same effect in every row but one, so these are
+the estimator's **easy cases**: a failure here cannot be blamed on the design,
+and a pass does not license the hard cases below. The exception is the
+`hetero_three_cohorts` row, which prices what happens when the cohorts differ on
+purpose. Every design draws from one seed, so the rows are paired panels rather
+than independent experiments — which is why `bias` and `true_sd` repeat down the
+table, and is variance reduction, not three confirmations. A 200-draw row puts a
+±2 pp band on a rate near 10%; none of the rates below carries its interval, and
+that is the one place where this note asserts about a measurement rather than
+reporting one.
 (`artifacts/zmrt_calibration.json`, under the freshness gate.)
 
 | True effect | Bias | True SD | Mean cell SE | Mean block SE | Coverage (cell / block) | Pre-trend gate fires |
@@ -465,7 +494,8 @@ design, and a pass here does not license the hard cases below.
 | −3.0% | −0.0003 | 0.00797 | 0.00728 | 0.00777 | 91% / 91% | **10%** |
 | −7.0% | −0.0003 | 0.00797 | 0.00728 | 0.00777 | 91% / 91% | **10%** |
 
-Five readings.
+The readings that follow: the point estimate, the MDE, the gate, the variance
+estimators, and then the gate's power at the shape this note actually uses.
 
 **The estimator is unbiased and its intervals are slightly narrow.** Bias is
 0.03 pp. A nominal 95% interval contains the true effect 91% of the time; the
@@ -474,10 +504,16 @@ figures are wrong in the same direction, both by less than the design's own
 sloppiness elsewhere, and the bootstrap is the better of the two — which is why
 this note quotes it wherever it exists.
 
-**The MDE claim is honest.** The verdict reports `2.802 x se` as the 80%-power
-minimum detectable effect; that comes to 2.18 pp here, and a true effect 1.38x
-that size is detected 95% of the time, 3.2x it 100%. So the bound a null would
-carry is not marketed.
+**The MDE label is honest for the effect test and optimistic for the rule.** The
+verdict reports `2.802 × se` as the 80%-power minimum detectable effect, which is
+2.18 pp here. Run at exactly that effect, the effect test clears |t| ≥ 1.96 in
+78.7% of panels — so 2.802 is not a marketed number. The *rule* reaches
+`ESTIMATE_DETECTED` in 70.7%, because it also requires the pre-trend gate to
+pass, and the gate fails on 10% of flat pre-periods. The verdict's own power at
+its own advertised MDE is therefore about 71%, not 80%, and the nine-point gap
+is the gate's false-failure rate taking its cut. A null reported as a bound
+inherits that caveat. (1.38× the MDE is detected 94.7% of the time by the test
+and 85.0% by the rule; 3.2× it, 100% and 90.0%.)
 
 **The pre-trend gate fires twice as often as its nominal rate, and repricing it
 does not fix that.** On panels whose pre-period is flat by construction, the
@@ -524,8 +560,12 @@ they share the same markets and the same base period.** The gap therefore widens
 with the number of pooled cells and with the precision of each cell — which is
 why a bigger pool hurts. The cluster bootstrap captures the sharing, so it
 converges as the number of independent groups grows, and the national run should
-want many treated CCAAs for exactly that reason: at the rule's floor of two, the
-bootstrap itself is 13% optimistic here.
+want many treated CCAAs for exactly that reason. The bootstrap is not immune to
+the same problem, only later to it: it is 2.5% optimistic with five controls per
+region and 10.6% with twenty, because a precise cell makes the missing shared
+component larger relative to the cell's own noise. An earlier version of this
+sentence said 13% at the rule's floor of two; no field in the artifact produces
+13%, and the two-control case refuses to price an SE at all.
 
 The cost of getting this wrong is not confined to the pre-trend gate. At 20
 controls the *effect* test's size reaches 10% at a true zero effect, against a
@@ -535,8 +575,12 @@ exists to avoid.
 **Does a better variance estimator fix it?** Partly, and the way it fails is the
 interesting part. The review brief asked whether a variance estimated *between*
 cells — each cell as a cluster, `G/(G-1) · Σ w²(att_i − est)²` — would remove the
-scaling. Three cohorts, 20 controls each, so there are six cells to estimate it
-from:
+scaling. Three cohorts, 20 controls each. Since cells are keyed by (year, CCAA)
+that is **24** post cells — six cohort-periods × four regions — 18 of which are
+same-τ region twins differing only by sampling noise. An earlier version of this
+paragraph said six, written before the cohort renormalisation; the estimand is
+unaffected, because multiplying every cohort's cell count by the same four
+preserves the 3:2:1 weights that put the true effect at −5.0%.
 
 | Design | Cell SE vs true | Between-cell SE vs true | Block SE vs true | Coverage (cell / between / block) |
 | --- | --- | --- | --- | --- |
@@ -556,17 +600,24 @@ question "is the dispersion between cells error or signal?" is not answerable fr
 the data. What is defensible is to report both and quote the **wider** interval
 whenever they disagree materially, which is the price of not knowing — on the
 register that means the market bootstrap (1.07 pp) over the between-cell figure
-(0.75 pp) over the cell SE (0.55 pp). `se_between_cells` is reported alongside
+(0.75 pp) over the cell SE (0.55 pp). That rule is a reporting convention, not
+code: `verdict()` prices with the block SE or refuses, and nothing in the
+estimator takes a maximum over the three. "Materially" is also undefined, and the
+rule's own coverage is unmeasured — so it is a way to present these intervals,
+not a fourth interval with a calibration behind it. `se_between_cells` is reported alongside
 `se` and `block_se` for exactly that comparison, and only when there are at least
 four cells: with two it is the half-difference between them rather than a
 variance, which on the annual outcomes would have produced a pre-trend t of −4.14
 for SERPAVI against the pooled −1.37. That artefact is why the guard exists.
 
-One more thing fell out. With three cohorts the gate priced by the bootstrap
-fires on 7.0% of flat panels rather than 10.0%, and the four-cohort design on
-11.5% — so part of the excess in the headline row is a two-cohort artefact of
-this generator rather than a property of the test. On the evidence available the
-honest summary of the gate is: 7–13% depending on design, against a nominal 5%.
+One more thing fell out, and it is a caution rather than a result. Priced by the
+bootstrap, the gate fires on 9.7% of flat panels with two cohorts, 7.0% with
+three and 11.5% with four. Those are not a trend: a 200-draw row puts a ±2.1 pp
+band on a 10% rate, so all three are one distribution — and the four-cohort row
+is *higher* than the two-cohort row, which kills the "two-cohort artefact" story
+an earlier version of this paragraph told. The honest summary is a range with its
+resolution attached: roughly 7–16% across the designs run here, against a nominal
+5%, with no design-specific ordering that survives its own sampling error.
 
 What this means outside the note. The national register's control pools are
 hundreds of markets, an order of magnitude past the 20 that already break the
@@ -574,7 +625,7 @@ formula, so its cell SE will be badly optimistic — which is why the register
 section above quotes the market bootstrap (1.07 pp against the cell SE's 0.55 pp)
 rather than the cell figure, and why every t here comes from the bootstrap
 wherever one exists. The bootstrap is better and it is not a cure: it is 2.5%
-optimistic with five controls and 13% with two cohorts at twenty. Precision in
+optimistic with five controls and 10.6% with twenty. Precision in
 this design should be read as an upper bound on precision, and the MDE as a
 lower bound on what the design can detect.
 
@@ -583,7 +634,47 @@ cohort contributes two placebo windows that share the same base period and nest
 inside each other, and the aggregate treats them as independent draws: gating on
 one window per cohort drops 10% to 7% at five controls.
 
-Two things follow, and the second is the reassuring one.
+**The gate's power, at the shape this note actually uses.** Every design above
+draws twelve CCAAs, so its pooled placebo aggregates 24 cells. The register check
+this note reports has one CCAA, one cohort and two nested windows: two cells, and
+a refused block SE. The gate's behaviour there is not the same, so
+`artifact_shape_*` re-runs the calibration at that shape, injecting a known
+differential pre-trend in the treated arm — the one thing no other row does,
+because a flat pre-period can only measure a gate's size.
+
+| Design (1 CCAA, 1 cohort, 2 windows) | Pooled gate fires | Last-window gate fires |
+| --- | --- | --- |
+| flat pre-period (this note's shape) | **15.7%** | 9.7% |
+| violated by 0.5 pp/yr | 13.0% | 9.0% |
+| violated by 1 pp/yr | 20.3% | 9.3% |
+| violated by 2 pp/yr | 37.0% | 16.0% |
+
+Three readings, none reassuring. First, at this shape the gate is worse than the
+twelve-CCAA rate: 15.7% of flat pre-periods fail it, and the cell SE is 23.4% too
+tight (coverage 84.3%), because two nested windows share a base period and one
+treated cluster means there is no cross-cluster information at all. Second, a
+violation of half a percentage point per year is caught **less often than a flat
+pre-period is flagged** (13.0% against 15.7%): at this shape the gate cannot
+separate the two, which makes the flat placebo in the register section above weak
+evidence rather than a pass. Only a violation of 2 pp/yr — larger than anything
+plausible in a two-year window — lifts it to 37%, and even then it misses most
+violations. Third, the one-window-per-cohort variant the review asked about is
+not a fix: it keeps the size down (9.7%) by being nearly powerless, sitting at its
+own false-failure rate all the way to 1 pp/yr (9.3%). It gates on the window
+nearest the base, which under a linear violation is the least informative one.
+
+What follows for the register check is a limit, not a correction. Its one placebo
+number (pooled, t −1.37 on SERPAVI) was produced by an instrument that fails
+15.7% of the time when nothing is wrong and catches 20.3% of real violations of
+1 pp/yr.
+The reason the section above rests on the base-period battery, the cluster-level
+sweep and the matching run rather than on the placebo is that the placebo could
+not have carried it. That is stated here at the strength the measurement
+supports; the estimate's sign does not depend on it, and the sensitivity battery
+does not either.
+
+Two consequences for how a national verdict should be read, and the second is
+the reassuring one.
 
 What a marginal failure *means* changes. A national run whose pooled placebo
 lands at |t| = 2.1 is more likely a clean design mislabelled than a real
@@ -594,8 +685,12 @@ its own — which is why the artifact reports per-cell placebos
 And the error runs in the safe direction. An over-rejecting *gate* withholds a
 verdict it could have issued; it does not invent an effect. The failure mode the
 project actually fears — a design that claims a cap worked when it did not —
-would be an over-rejecting *effect* test, and that one is measured at 6.3% in
-the null row above against a nominal 5%. The gate is biased towards
+would be an over-rejecting *effect* test. The "effect test size" column above is
+`ESTIMATE_DETECTED` at τ = 0, i.e. the whole rule; that is 7.3% in the null row
+and 10.0% at twenty controls, against a nominal 5%. The bare |t| test is worse
+still and is reported separately as `detection_rate`: 9.0% and 12.7%. An earlier
+version of this sentence said 6.3%, which is in no field of the artifact. The
+gate is biased towards
 `NOT_IDENTIFIABLE_PRETREND`, which is the label that costs the author, not the
 reader.
 
@@ -614,9 +709,19 @@ honest answer, but it is worth knowing that a small-sample national run would
 produce no verdict at all rather than a weak one.
 
 What this does **not** cover, and the national run must: absent or late
-never-treated controls, more than two cohorts, markets entering and leaving the
-panel, anticipation, and the outcome measurement itself. The calibration prices
-the machinery; Spain is not in it.
+never-treated controls, markets entering and leaving the panel, anticipation, and
+the outcome measurement itself. Three gaps are worth naming because they are
+invisible in the tables. **Cohort size is constant in the generator**, so the
+cohort-time weighted estimand is always a flat average over cells; in the register
+the weight is treated markets × post periods, so a 271-market Cataluña cohort
+outweighs a small CCAA by roughly 45:1 and the national ATT is close to the
+largest designating region's effect. **The calibration's bootstrap resamples CCAA
+blocks, while the register's headline SE comes from a market-block resample** —
+different instruments, so the optimism measured here is transferred to the
+register's 1.07 pp, not measured on it. And **the calibration runs at
+`min_controls=5`, below the `10` the national run uses**, which makes the real
+configuration less precise than the certified one. The calibration prices the
+machinery; Spain is not in it.
 
 ## Independent review
 
@@ -649,17 +754,54 @@ what happened to it:
 | "~317 declared" had no artifact behind it | Removed |
 | Spec-curve range and mechanism halves were quoted in log points as percentages | Corrected |
 
+**Second pass, 2026-11**, after four commits of estimator and calibration work.
+Two read-only reviewers again: one on whether `zmrt_calibration.py` is a fair test
+of what it claims, one on whether the prose still matches the artifacts.
+Verdict: **the arithmetic held; the calibration section was OVERCLAIMED and this
+note's own audit paragraph was wrong about itself.** Most of the findings were
+numerical errors in the direction of flattering the instrument. The rows that
+matter most are the last three: the gate's power had never been measured, and the
+two claims it was propping up — that a flat placebo licenses the register result,
+and that `2.802 × se` is the rule's 80% power — were the ones this note leaned
+on.
+
+| Finding | Disposition |
+| --- | --- |
+| "the bootstrap itself is 13% optimistic" — no field in either artifact is 13% | Corrected to 10.6% and to the design it comes from (twenty controls, two cohorts); 13% was a gate rate read as an SE bias |
+| "six cells to estimate it from" — cells have been keyed by (year, CCAA) since the cohort renormalisation | Corrected to 24, with the note that the 3:2:1 weights survive the multiplication |
+| "the effect test's size reaches 10% … measured at 6.3%" — the artifact has 7.3% there, and the column is the *rule's* size, not the bare test's | Corrected: 7.3% for the rule, 9.0% for the bare test, 12.7% at twenty controls |
+| "300 synthetic panels per design" — four of the rows use 200 | Disclosed, with the ±2 pp band that follows for a 10% rate |
+| "with three cohorts the gate fires on 7.0% … so part of the excess is a two-cohort artefact" — the four-cohort row is *higher*, at 11.5% | Withdrawn: the three figures are one distribution at that resolution |
+| "clean pre-trends" for Catalonia Design A | Corrected: the artifact says `mixed_pretrends`, 1 of 7 leads above \|t\| = 1.96 |
+| "No block SE fell back to the cell t" as a *current* description | The fallback was removed; the sentence describing it survived the removal |
+| "What this does not cover … more than two cohorts" while three- and four-cohort rows are reported | Replaced with the three gaps that are real: constant cohort size, a bootstrap resampling a different unit than the register's, and `min_controls=5` against the run's 10 |
+| Three figures quoted as `100·β` inside tables whose neighbours are log-converted | Converted; the event-study table now reports every cell rather than only the significant ones |
+| "56–159 unbalanced" compared a sample total with a per-cell pool | Corrected to 42–159 per cell |
+| This note's audit paragraph: "47/47", "no claim pins … any register figure", "122 result-like numbers, 39 unmatched" | Rewritten: 48/48, six register figures are pinned, and the extractor returns 447 tokens. The 122/39 pair was borrowed from a review rather than computed |
+| "~59%" for the bootstrap's renormalisation error — no artifact, no test | Removed, and named as the next piece of work instead |
+| A code comment asserting the between-cell SE was "the calibrated one of the two" | Corrected: it is the worst of the three under a constant effect |
+| The generator never violated parallel trends, so the gate's *power* was unmeasured and every rate was a size | Fixed by construction — `pre_slope` — and measured at the artifact's own shape: 15.7% false failures, 13.0% / 20.3% / 37.0% power at 0.5 / 1 / 2 pp per year. The register's flat placebo is now described as weak evidence, which is what it is |
+| The 80%-power MDE label had never been tested *at* the MDE | Measured: honest for the test (78.7%), 9 pp optimistic for the rule (70.7%) |
+| "report both and quote the wider" read as an implemented rule | Marked as a reporting convention: `verdict()` prices with the block SE or refuses, and the wider-interval rule has no calibration behind it |
+
 Still open, and named rather than fixed:
 
 - **The caliper is 0.10–0.40 log points of two-year growth**, i.e. 10–40 pp of
-  cumulative growth, which is coarser than "coarsened exact" suggests, and the
-  cohort is matched at its *median* pre-growth rather than market by market.
+  cumulative growth measured from `b − 8` quarters to the base — a cumulative
+  change over two years, not an annual rate — which is coarser than "coarsened
+  exact" suggests, and the cohort is matched at its *median* pre-growth rather
+  than market by market.
 - **Cluster resampling still over-corrects above the floor.** Ten or more blocks
   get a priced SE, but on synthetic panels of the national shape the resampled
-  SE ran ~59% above a Monte-Carlo truth whenever whole cohorts dropped out of
-  some draws: `_overall_att` silently renormalises over the surviving cohorts,
-  so the estimand moves between draws. The floor and the distinct-market floors
-  stop the worst of it; the renormalisation is still there.
+  SE ran far above a Monte-Carlo truth whenever whole cohorts dropped out of some
+  draws: `_overall_att` silently renormalises over the surviving cohorts, so the
+  estimand moves between draws. The floor and the distinct-market floors stop the
+  worst of it; the renormalisation is still there. The size of that error is
+  *not* in the artifact — an earlier version of this bullet quoted ~59%, a figure
+  measured ad hoc with no field behind it and no test pinning it, which is the
+  same defect as the "~317 declared" retraction above. The calibration never
+  reaches that regime because no cell ever drops out, and wiring the
+  renormalisation into it is the next piece of work rather than a measurement.
 - **Small-cluster behaviour is refused, not fixed.** Below the floor the
   bootstrap declines to price variance rather than reporting an SE that shrinks
   as clusters are removed. The better tool is a wild-cluster bootstrap-t, which

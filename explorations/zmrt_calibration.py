@@ -60,6 +60,7 @@ def panel(
     unit_sd: float = 0.05,
     time_sd: float = 0.02,
     idio_sd: float = 0.03,
+    pre_slope: float = 0.0,
 ) -> tuple[list[tuple[str, int, float]], dict[str, int]]:
     """Staggered cohorts with unit effects, a common trend and iid noise.
 
@@ -67,6 +68,11 @@ def panel(
     the estimand is exactly `tau`. Controls are never treated, which is the
     easiest case for the estimator — if calibration fails here it fails
     everywhere.
+
+    `pre_slope` breaks that ease on purpose: treated markets trend an extra
+    `pre_slope` per year, before and after designation. Parallel trends are then
+    false by a known amount, which is the only way to measure what the gate is
+    for — catching a violation rather than pricing a flat pre-period.
     """
     obs: list[tuple[str, int, float]] = []
     treated: dict[str, int] = {}
@@ -79,6 +85,7 @@ def panel(
             own = tau_by_cohort[g] if tau_by_cohort and g in tau_by_cohort else tau
             for y in YEARS:
                 v = unit + time_sd * (y - 2019) + rng.gauss(0, idio_sd)
+                v += pre_slope * (y - 2019)
                 obs.append((code, y, v + (own if y >= g else 0.0)))
         for j in range(treated_per, treated_per + control_per):
             code = f"{region}{j:03d}"
@@ -110,6 +117,7 @@ def run_design(
     cohort_years: tuple[int, ...] = COHORTS,
     control_noise: bool = True,
     tau_by_cohort: dict[int, float] | None = None,
+    pre_slope: float = 0.0,
 ) -> dict:
     """One true effect, `sims` independent panels.
 
@@ -143,6 +151,7 @@ def run_design(
             cohort_years=cohort_years,
             control_noise=control_noise,
             tau_by_cohort=tau_by_cohort,
+            pre_slope=pre_slope,
         )
         res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=boot_reps)
         overall = res.get("overall") or {}
@@ -242,8 +251,13 @@ def run_design(
             "pretrend_reject_single_window applies the gate to the last pre-period "
             "only, which separates a mispriced SE from the pooled windows being "
             "nested within a cohort (5% is correct for all three); "
-            "detection_rate is how often the rule reaches "
-            "ESTIMATE_DETECTED, which at tau = 0 is the test's size; "
+            "artifact_shape_* rows use one CCAA and one cohort so their placebo "
+            "structure matches the real artifact, which makes pretrend_reject "
+            "there the gate's size when pre_slope is 0 and its power otherwise; "
+            "detection_rate is how often |att / block_se| clears 1.96, which is "
+            "the effect test alone and not the rule (the rule also needs the gate "
+            "to pass and a block SE to exist) — verdicts holds the rule's actual "
+            "labels, and at tau = 0 verdicts['ESTIMATE_DETECTED'] is the size; "
             "tau_over_claimed_mde puts the true effect in units of the verdict's "
             "own 80%-power minimum detectable effect."
         ),
@@ -255,6 +269,11 @@ def main() -> None:
         "null": run_design(0.0),
         "small": run_design(-0.03),
         "headline": run_design(-0.07),
+        # The verdict's own 80%-power minimum detectable effect, run at that
+        # effect. 2.802 x the mean block SE at tau = 0 is 2.18 pp, so this row
+        # is the only one that tests the label where it is actually used: 1.38x
+        # and 3.2x the MDE say nothing about the power at the MDE.
+        "at_mde": run_design(-0.0218),
         # Same null with a four-times-larger control pool. This row is the
         # experiment that refuted "thin pools cause the gate's excess": the defect
         # goes the other way, because the reported SE tightens with the pool while
@@ -296,6 +315,23 @@ def main() -> None:
         # reach a verdict at all rather than detect something. This row prices
         # what the floor costs.
         "four_regions": run_design(-0.07, regions=4),
+        # The gate's own job, at the shape the real artifact has: one CCAA, one
+        # cohort, two nested pre-period windows. Every row above draws a flat
+        # pre-period, so they all measure the gate's *size* — what it costs when
+        # the design is identifiable. These four measure its *power*: the null
+        # gives the false-failure rate at that shape, and the three slopes give
+        # the share of violations it catches. A gate that fires on 14% of flat
+        # pre-periods and 11% of genuinely broken ones is not a diagnostic.
+        "artifact_shape_null": run_design(0.0, regions=1, cohort_years=(2023,)),
+        "artifact_shape_slope_half": run_design(
+            -0.07, regions=1, cohort_years=(2023,), pre_slope=0.005
+        ),
+        "artifact_shape_slope_one": run_design(
+            -0.07, regions=1, cohort_years=(2023,), pre_slope=0.01
+        ),
+        "artifact_shape_slope_two": run_design(
+            -0.07, regions=1, cohort_years=(2023,), pre_slope=0.02
+        ),
     }
     result = {
         "design": {

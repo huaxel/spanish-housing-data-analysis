@@ -109,12 +109,17 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
         "null",
         "small",
         "headline",
+        "at_mde",
         "pool20",
         "pool20_noiseless_controls",
         "pool20_four_cohorts",
         "pool20_three_cohorts",
         "hetero_three_cohorts",
         "four_regions",
+        "artifact_shape_null",
+        "artifact_shape_slope_half",
+        "artifact_shape_slope_one",
+        "artifact_shape_slope_two",
     }
     headline = results["headline"]
     assert headline["bias"] == pytest.approx(-0.000342, abs=1e-5)
@@ -125,6 +130,15 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     assert headline["se_bias_cell"] == -0.087
     assert headline["se_bias_block"] == -0.025
     assert headline["detection_rate"] == 1.0
+    # At its own advertised 80%-power MDE (2.802 x the mean block SE), the effect
+    # test fires 78.7% of the time — the label is honest for the test. The rule
+    # fires 70.7%, because it also requires the gate to pass, and the gate fails
+    # on 10% of flat pre-periods. So `2.802 x se` overstates the rule's power by
+    # ~9 pp, which is the label the verdict actually prints.
+    at_mde = results["at_mde"]
+    assert at_mde["tau_over_claimed_mde"] == 1.0
+    assert at_mde["detection_rate"] == 0.787
+    assert at_mde["verdicts"]["ESTIMATE_DETECTED"] == 212
     # The finding, in numbers: a flat pre-period fails a 5% gate 10% of the time,
     # and repricing the gate with the cluster bootstrap does not change it — so
     # the cause is the pooled statistic, not the SE. Gating on the window nearest
@@ -188,3 +202,61 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     }
     assert data["design"]["sims"] == 300
     assert data["_meta"]["script_sha"]
+
+
+def test_the_gate_has_almost_no_power_where_the_real_artifact_uses_it():
+    """The gate's power, at the placebo shape the register check actually has.
+
+    Every other design draws twelve CCAAs and so pools 24 placebo cells. The
+    real artifact has one CCAA, one cohort and two nested windows: two cells,
+    which is also why its block SE is refused. `artifact_shape_*` re-runs the
+    calibration at that shape, with a known differential pre-trend in the treated
+    arm, so the gate is measured on its own job — catching a violation — rather
+    than only on its false-failure rate.
+
+    What it shows is worse than an over-sensitive gate. At that shape the gate
+    fires on 15.7% of flat pre-periods, and a violation of half a percentage
+    point per year is *less* likely to be caught (13.0%) than a flat pre-period
+    is to be flagged: the gate cannot separate the two. Even 1 pp/yr only raises
+    it to 20.3%, and the last-window variant — the "fix" the review brief asked
+    about — stays at its own false-failure rate all the way to 1 pp/yr (9.3%
+    against 9.7%). Not until 2 pp/yr does the pooled gate reach 37%.
+
+    This is the reason the register check's flat placebo is weak evidence and the
+    sensitivity battery carries the argument instead. It is a statement about two
+    nested cells with one treated cluster, not about the treatment.
+    """
+    data = json.loads(ARTIFACT.read_text())
+    results = data["results"]
+    flat = results["artifact_shape_null"]
+    half = results["artifact_shape_slope_half"]
+    one = results["artifact_shape_slope_one"]
+    two = results["artifact_shape_slope_two"]
+
+    # Its placebo structure matches the real artifact, and the bootstrap refuses.
+    assert flat["sims"] == 300
+    assert flat["mean_block_se"] is None
+    assert set(flat["verdicts"]) == {"DIRECTIONAL_ONLY", "NOT_IDENTIFIABLE_PRETREND"}
+
+    # A flat pre-period fails a 5% gate about three times too often here, worse
+    # than the twelve-CCAA shape's 10% — and the cell SE is 23% too tight.
+    assert flat["pretrend_reject"] == 0.157
+    assert flat["pretrend_reject_single_window"] == 0.097
+    assert flat["se_bias_cell"] == -0.234
+    assert flat["coverage_cell"] == 0.843
+
+    # A real violation no larger than half a point per year is caught less often
+    # than a flat pre-period is flagged, so the gate has no power to speak of.
+    assert half["pretrend_reject"] == 0.13
+    assert half["pretrend_reject"] < flat["pretrend_reject"]
+
+    # One point per year barely moves it, and the single-window variant is stuck
+    # at its own false-failure rate.
+    assert one["pretrend_reject"] == 0.203
+    assert one["pretrend_reject_single_window"] == 0.093
+    assert abs(one["pretrend_reject_single_window"] - flat["pretrend_reject_single_window"]) < 0.01
+
+    # Only a two-point-per-year violation is caught often enough to matter, and
+    # even then the gate misses most violations.
+    assert two["pretrend_reject"] == 0.37
+    assert two["pretrend_reject"] < 0.5

@@ -126,8 +126,9 @@ design note does not claim. Design note: `docs/explorations/zmrt_national.md`.
 
 **Review-brief attack surfaces, executed (2026-11):** `register_sensitivity()`
 now answers three of them on the same sample instead of leaving them to the
-reviewer, and each one binds. *Base period*: −6,72% to −8,37% across g − 1 to
-g − 4 with |t| > 4 on the market bootstrap everywhere and no monotone decay, so
+reviewer, and each one binds. *Base period*: −6,0% to −9,4% across g − 1 to
+g − 4 in the two samples with |t| > 4 on the market bootstrap everywhere and no
+monotone decay, so
 quarter-before filing is not manufacturing the result — but the point estimate
 is base-sensitive at the 1–2 pp level. *Inference*: the cell SE (0,55 pp,
 t −12,9) understates by about half because the 16 cells reuse the same controls
@@ -139,27 +140,35 @@ t −10,5, so selection is worth about 1 pp of a 7 pp effect. Net effect on the
 claim: sign and size survive, the two-decimal precision does not.
 
 **Calibration measured (2026-11):** `explorations/zmrt_calibration.py` runs the
-estimator and the verdict rule over 300 synthetic panels per design with a known
-ATT, so the intervals stop being arithmetic and become measurements. Best case
-(never-treated controls, one effect size, two cohorts): bias −0,03 pp, a nominal
-95% interval covers 91% of the time, and the 2,18 pp MDE the verdict quotes is
-honest — an effect 1,38× that size is detected 95% of the time. The one number
-that is not nominal is the pre-trend gate: it fires on 10% of genuinely flat
-panels, twice its 5% rate. The cause turned out to be the variance bookkeeping, and
-three experiments replaced two wrong guesses. Repricing the gate with the cluster
-bootstrap leaves the rate at 10%; a noiseless control arm halves the SE bias and
-still leaves it at 13%; four independent cohorts push the two instruments apart,
-the cell formula to −29,3% of the true SD while the bootstrap closes to −6,6%.
-So the defect is structural and scales: the cell SE is a within-cell variance,
-the aggregate treats a cohort's cells as independent draws when they share the
-same markets and base period, and enlarging the pool or adding cells widens the
-gap. The consequence lands on the national run, whose pools are hundreds of
-markets: its cell SE will be badly optimistic, the bootstrap is 2,5%–13%
-optimistic depending on how many independent groups exist, and precision here
-should be read as an upper bound — with as many treated CCAA as possible, since
-the bootstrap converges on the truth only as their number grows. At 20 controls
-the *effect* test's own size reaches 10% at a true zero effect, which is the
-failure mode the project exists to avoid. (The pooled placebo statistic adds one
+estimator and the verdict rule over synthetic panels with a known ATT (300 per
+design, 200 for the four costlier rows), so the intervals stop being arithmetic
+and become measurements. Easy case (never-treated controls, one effect size, two
+cohorts): bias −0,03 pp, a nominal 95% interval covers 91% of the time, and the
+2,18 pp MDE the verdict quotes is honest for the effect test — an effect of
+exactly that size is detected 78,7% of the time. It is not honest for the rule,
+which reaches `ESTIMATE_DETECTED` 70,7% of the time there, because it also has to
+pass the gate. The one number that is not nominal is the pre-trend gate: it fires
+on 10% of genuinely flat panels, twice its 5% rate — and on 15,7% at the
+one-CCAA, two-window shape the register check actually uses, where it catches
+13% of half-a-point-per-year violations and 20% of one-point ones. That is the
+finding that changes how the register result should be read: its flat placebo was
+produced by an instrument with almost no power, which is why the base-period,
+cluster-level and matching batteries carry the argument instead. The cause of the
+10% excess is the variance bookkeeping, and three experiments replaced two
+wrong guesses. Repricing the gate with the cluster bootstrap leaves the rate at
+10%; a noiseless control arm halves the SE bias and leaves the gate where it was;
+four independent cohorts push the two instruments apart, the cell formula to
+−29,3% of the true SD while the bootstrap closes to −6,6%. So the defect is
+structural and scales: the cell SE is a within-cell variance, the aggregate
+treats a cohort's cells as independent draws when they share the same markets and
+base period, and enlarging the pool or adding cells widens the gap. The
+consequence lands on the national run, whose pools are hundreds of markets: its
+cell SE will be badly optimistic, the bootstrap is 2,5%–10,6% optimistic
+depending on how precise each cell is, and precision here should be read as an
+upper bound — with as many treated CCAA as possible, since the bootstrap
+converges on the truth only as their number grows. At 20 controls the rule
+reaches `ESTIMATE_DETECTED` on 10% of true zeros and the bare |t| test on 12,7%,
+against a nominal 5% — the failure mode the project exists to avoid. (The pooled placebo statistic adds one
 piece: gating on one window per cohort instead of two nested ones drops 10% to
 7%, and with three cohorts the block-priced gate sits at 7%.)
 
@@ -200,6 +209,26 @@ cohort median, 0.10-0.40 log points of two-year growth, coarser than
 "coarsened exact" suggests), and the cohort renormalisation inside the block
 bootstrap — the bootstrap now refuses below 10 blocks and its duplicate-counts
 problem is fixed, but draws that drop a whole cohort still move the estimand.
+
+**Independent review, second pass (2026-11):** the arithmetic held, and the
+*calibration* section came back `OVERCLAIMED` — sixteen findings, most of them
+numbers that flattered the instrument (a "13% bootstrap optimism" that exists in
+no field, six cells described where the design has 24, "300 panels per design"
+for four 200-panel rows, "6.3%" where the artifact says 7,3%). The finding that
+changes how the register result reads is different in kind: the synthetic
+generator never violated parallel trends, so every gate rate in the design note
+was a *false-failure* rate and the gate's power had never been measured. It is
+now measured at the shape the register check actually has (one CCAA, two nested
+windows): 15,7% false failures, and 13,0% / 20,3% / 37,0% power against
+violations of 0,5 / 1 / 2 pp per year. A gate that catches half-a-point-per-year
+drift less often than it flags a flat pre-period cannot license a result, so the
+register's flat placebo is now described as weak evidence and the base-period,
+cluster-level and matching batteries carry the argument. The advertised 80%-power
+MDE was measured at the MDE too: honest for the effect test (78,7%) and 9 pp
+optimistic for the rule (70,7%), because the gate takes its cut. Disclosure
+rather than repair, in both cases: the threshold stays at 1,96 because moving it
+after seeing the measurement is the post-hoc standard pre-registration exists to
+stop.
 
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still
