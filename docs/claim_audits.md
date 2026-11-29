@@ -80,6 +80,11 @@ Two rules keep it a service rather than an opinion column:
 | "las rentas han subido un 0,7% [en los municipios tensionados]; en los que quedan fuera, un 11%" | Xataka Magnet | `PARTIAL` (1/2) |
 | "los contratos de larga duración activos pasaron de unos 206.400 a unos 212.400" | Xataka Magnet | `UNVERIFIABLE` |
 | "26.449 contratos [habituales] firmados, 23.937 extinguidos, saldo 2.512 a favor" | Xataka Magnet, quoting the Generalitat | `SUPPORTED` (3/3) |
+| "1.233 contratos de temporada menos en 4T2025, el primer descenso desde el tope" | El Economista | `SUPPORTED` (2/2) |
+| "saldo positivo de 1.882 contratos habituales en 4T2025, 1.495 en municipios tensionados" | El Economista | `SUPPORTED` (2/2) |
+| "precios: −2,7% en Barcelona, +1,6% en zonas tensionadas, +9,4% sin tope" | El Economista | `PARTIAL` (2/3) |
+| "el precio medio mensual en 4T2025 se situó en 884,19 € en Cataluña" | El Economista | `UNVERIFIABLE` |
+| "inflación acumulada del 4,1% en Cataluña desde 1T2024 hasta el cierre de 2025" | El Economista | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -198,7 +203,7 @@ by no claim — a series with no claim is a promise, not a capability.
 | --- | --- | --- |
 | `desahucios` (CGPJ lanzamientos) | levels, shares and like-period changes by province | tenure composition, court-days denominators, causes |
 | `serpavi` (contract rents) | provincial mean rent per m², nominal and IPC-deflated | asking prices, stock in force, a single municipality |
-| `ipc` (national CPI) | deflating a nominal series | any regional or municipal deflator |
+| `ipc` (CPI, national and per CCAA, annual) | deflating a nominal series; inflation between calendar years | a quarterly or monthly index, so point-to-point rates inside a year; any sub-CCAA deflator |
 | `incasol` (deposit register) | new-deposit counts and contract-weighted rent by Catalan municipality and quarter | the stock of tenancies in force; causal attribution |
 | `incasol_saldos` (deposit balances) | net registry flows — entries minus cancellations — for Barcelona city and Catalonia, by quarter and cumulative windows | a stock of tenancies in force (the workbooks publish flows, never a level); linking a filing to a contract |
 | `zmrt` (ZMRT register) | which Catalan municipality was a tourist-rental zone in which quarter | national totals until the seven BOE resolutions are fetched |
@@ -276,6 +281,46 @@ tenancy stock. Meanwhile the counter-argument's flows reproduce exactly:
 
 So both sides of the Catalan rent debate cite the same register correctly where
 the register speaks, and both rest their case where it is silent.
+
+### The sixth pass: the register's own headline finding, and the numbers it cannot give back
+
+The El Economista piece of April 2026 carries the register's own headline
+finding — the first quarterly fall in seasonal lets since the cap — and it
+reproduces exactly: −1.233 (1.486 entries, 2.719 cancellations), and no quarter
+of the pinned seasonal series (2023Q1 onward) is negative before it, so "first
+since the cap" holds against a longer window than the claim needs. The piece
+attributes the fall to the seasonal-let regulation approved on 18 December
+2025; the saldo belongs to the quarter ending 31 December, thirteen of whose
+thirteen weeks precede the norm — and the composition points the same way: the
+fall is in entries (1.486 against 5.072 the previous quarter), not in
+cancellations. The attribution is the Government's to argue; the number and
+the superlative are the register's, and both hold.
+
+The habitual balance beside it also reproduces exactly: +1.882 in Catalonia for
+4T2025, +1.495 of it in tensioned municipios, the remaining +387 outside the
+cap. The one thing to watch is a single word: the sentence says contracts "en
+vigor" kept growing. A positive register balance is a flow, not a stock in
+force — the register does not cover every tenancy — so the numbers are
+measurement and "en vigor" is reading.
+
+The rent split at this vintage is two-thirds right: −2,7% in Barcelona
+(−2,73% pinned) and +1,6% in the tensioned zones (+1,61%) both reproduce. The
++9,4% "sin tope" does not: the register gives +12,45% in the same window. That
+is the same hole, in the same direction, as the 11% in the Xataka piece at the
+2026Q2 vintage (+13,81% pinned): across two data vintages, the uncapped-zone
+figure the Generalitat publishes sits ~3 points below what its own register
+yields when weighted by contracts. The audit does not know their construction;
+it can only pin that the two disagree, consistently.
+
+And two numbers in the piece are honestly beyond the pin. The 884,19 € mean
+rent for 4T2025 needs the unsuppressed aggregate the Generalitat publishes:
+the pinned register suppresses rent for small municipios (791 contracts in 627
+municipios that quarter), and the published-only mean is 891,69 € — the claim
+closes only if the suppressed contracts average ~636 €, plausible for the
+smallest towns but not measured here. The 4,1% accumulated Catalan inflation is
+a point-to-point quarterly rate, and the repo pins only annual CPI, which
+brackets it without settling it: +2,44% between the 2024 and 2025 averages,
++5,35% between 2023 and 2025.
 
 ## Limits
 

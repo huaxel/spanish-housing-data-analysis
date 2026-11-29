@@ -199,9 +199,15 @@ SOURCES: dict[str, Series] = {
     ),
     "ipc": Series(
         name="ipc",
-        settles="the national deflator: turning a nominal series into a real one",
-        cannot="any regional or municipal deflator, and nothing about rents by itself",
-        source="marts.duckdb:ipc_anual (Nacional)",
+        settles=(
+            "annual CPI, national and per CCAA: deflating a nominal series, and "
+            "inflation between calendar years"
+        ),
+        cannot=(
+            "a quarterly or monthly index, so a point-to-point rate inside a year "
+            "is out of reach, and any sub-CCAA deflator"
+        ),
+        source="marts.duckdb:ipc_anual (all territories)",
     ),
     "incasol": Series(
         name="incasol",
@@ -1260,6 +1266,268 @@ RECORDS: tuple[Record, ...] = (
             "Un saldo positivo del registro no es un parque creciente: los depósitos no "
             "cubren todos los contratos vigentes, así que el 2.512 dice que el registro "
             "entró más de lo que salió, no que existan 2.512 alquileres más.",
+        ),
+    ),
+    Record(
+        id="economista-temporada-primer-descenso",
+        source="El Economista, 2026-04 (citing Incasòl deposit data)",
+        url=(
+            "https://www.eleconomista.es/vivienda-inmobiliario/noticias/13877902/04/26/"
+            "los-alquileres-de-temporada-caen-por-primera-vez-en-cataluna-desde-el-tope-a-los-precios.html"
+        ),
+        quote=(
+            "Cataluña registró una reducción de los alquileres de temporada durante el "
+            "cuarto trimestre de 2025, con 1.233 contratos menos, el primer descenso de "
+            "esta modalidad desde la entrada en vigor del tope de precios, según los "
+            "últimos datos de las fianzas depositadas en el Instituto Catalán del Suelo "
+            "(Incasòl)."
+        ),
+        proposition=(
+            "4T2025: el saldo de los contratos de temporada (altas menos bajas del "
+            "registro) fue −1.233, y es el primer trimestre en negativo desde la "
+            "entrada en vigor del tope (marzo de 2024)."
+        ),
+        checks=(
+            ArtifactCheck(
+                "saldo de temporada 4T2025",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "temporada_saldo_2025Q4", "balance"),
+                -1233,
+            ),
+            ArtifactCheck(
+                "trimestres de temporada en negativo antes de 2025Q4 (la noticia afirma: ninguno)",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "temporada_trimestres_negativos_antes_2025Q4"),
+                0,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Reproduce exactamente: −1.233 (1.486 altas, 2.719 bajas), y ningún trimestre "
+            "de la serie pinned (2023T1–2025T3) está en negativo, así que «el primer "
+            "descenso desde la entrada en vigor del tope» se sostiene incluso contra la "
+            "ventana completa, que empieza antes del tope.",
+            "La caída es de altas, no de bajas: 1.486 altas frente a 5.072 el trimestre "
+            "anterior y 4.278 un año antes, mientras las bajas (2.719) quedan cerca de "
+            "su nivel de 4T2024 (2.275). El saldo es negativo porque se firma poco, no "
+            "porque se cancele mucho. La pieza lo atribuye a la nueva regulación de "
+            "temporada aprobada el 18 de diciembre de 2025 —lectura causal que este "
+            "registro no decide—, pero el saldo es del trimestre que acaba el 31 de "
+            "diciembre: trece de sus trece semanas son anteriores a la norma.",
+        ),
+    ),
+    Record(
+        id="economista-saldo-habitual-tensio",
+        source="El Economista, 2026-04 (citing Incasòl deposit data)",
+        url=(
+            "https://www.eleconomista.es/vivienda-inmobiliario/noticias/13877902/04/26/"
+            "los-alquileres-de-temporada-caen-por-primera-vez-en-cataluna-desde-el-tope-a-los-precios.html"
+        ),
+        quote=(
+            "el número de contratos de alquiler habitual en vigor siguió creciendo, con "
+            "un saldo positivo de 1.882 contratos en Cataluña durante el cuarto "
+            "trimestre de 2025, de los que 1.495 corresponden a municipios declarados "
+            "como mercado tensionado"
+        ),
+        proposition=(
+            "4T2025: saldo del registro de alquiler habitual +1.882 en Cataluña, de los "
+            "que +1.495 corresponden a municipios tensionados."
+        ),
+        checks=(
+            ArtifactCheck(
+                "saldo habituales Cataluña 4T2025",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2025Q4", "balance"),
+                1882,
+            ),
+            ArtifactCheck(
+                "saldo habituales municipios tensionados 4T2025",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "zonas_tensionades_habitual_2025Q4", "balance"),
+                1495,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Reproduce exactamente: +1.882 (26.931 altas, 25.049 bajas) y +1.495 en los "
+            "municipios tensionados que clasifica el propio workbook, con los 387 "
+            "restantes fuera del tope. La propia frase define bien el saldo —«la "
+            "diferencia entre los nuevos contratos que depositaron fianza y las "
+            "cancelaciones»—.",
+            "El desliz está en «en vigor»: un saldo positivo del registro es un flujo, "
+            "no un parque (docs/occupancy_catalonia_deposit_balances.md). El registro "
+            "no cubre todos los contratos vigentes, así que «el número de contratos en "
+            "vigor siguió creciendo» es una lectura, no una medida; los números sí son "
+            "medida.",
+        ),
+    ),
+    Record(
+        id="economista-preus-27-16-94",
+        source="El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+        url=(
+            "https://www.eleconomista.es/vivienda-inmobiliario/noticias/13877902/04/26/"
+            "los-alquileres-de-temporada-caen-por-primera-vez-en-cataluna-desde-el-tope-a-los-precios.html"
+        ),
+        quote=(
+            "Los precios bajan un 2,7% en Barcelona y suben un 9,4% en las zonas sin "
+            "tope […] los precios del alquiler han caído un 2,7% en la ciudad de "
+            "Barcelona en ese periodo y se han mantenido prácticamente estables en los "
+            "municipios declarados zonas de mercado residencial tensionado (+1,6%)."
+        ),
+        proposition=(
+            "1T2024→4T2025: la renta media de los contratos nuevos cae un 2,7% en "
+            "Barcelona ciudad, sube un 1,6% en los municipios tensionados y un 9,4% "
+            "en los municipios sin tope."
+        ),
+        checks=(
+            Check(
+                "renta Barcelona ciudad 1T2024→4T2025 %",
+                _cat_rent("codi = '08019'", "2024Q1", "2025Q4"),
+                -2.7,
+                0.15,
+            ),
+            Check(
+                "zonas tensionadas (dos oleadas, 271 municipios) %",
+                _cat_rent("wave in (1, 2)", "2024Q1", "2025Q4"),
+                1.6,
+                0.15,
+            ),
+            Check(
+                "municipios sin tope %",
+                _cat_rent("wave = 0", "2024Q1", "2025Q4"),
+                9.4,
+                0.15,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "sólo oleada 1 (140 municipios, en vigor 2024Q2) %",
+                _cat_rent("wave = 1", "2024Q1", "2025Q4"),
+                1.6748,
+                0.05,
+            ),
+        ),
+        sources=("incasol", "zmrt"),
+        caveats=(
+            "Dos de tres reproducen: −2,73% frente a −2,7% en Barcelona y +1,61% frente "
+            "a +1,6% en las zonas tensionadas, contando las dos oleadas del ZMRT (con "
+            "la oleada 1 sola, +1,67%).",
+            "El 9,4% de las zonas sin tope no reproduce: el registro da +12,45% en la "
+            "misma ventana. Es el mismo hueco, en la misma dirección, que el 11% de la "
+            "pieza de Xataka sobre 2026Q2 (+13,81% pinned): en dos vintages distintos, "
+            "la cifra «sin tope» de la Generalitat queda unos 3 puntos por debajo de lo "
+            "que su propio registro da ponderado por contratos (ver "
+            "xataka-zones-tensionades).",
+            "La ventana la fija la frase anterior de la propia pieza: «desde el primer "
+            "trimestre de 2024 -el último sin contención de rentas- hasta el cierre de "
+            "2025».",
+        ),
+    ),
+    Record(
+        id="economista-nivel-884",
+        source="El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+        url=(
+            "https://www.eleconomista.es/vivienda-inmobiliario/noticias/13877902/04/26/"
+            "los-alquileres-de-temporada-caen-por-primera-vez-en-cataluna-desde-el-tope-a-los-precios.html"
+        ),
+        quote=(
+            "El precio medio mensual de los contratos de alquiler habitual en el cuarto "
+            "trimestre de 2025 se situó en 884,19 euros en Cataluña."
+        ),
+        proposition=(
+            "4T2025: el precio medio mensual de los contratos de alquiler habitual en "
+            "Cataluña fue de 884,19 €."
+        ),
+        unverifiable=(
+            "Reproducir el 884,19 requiere el agregado sin supresión que publica la "
+            "Generalitat: el registro pinned suprime la renta de los municipios con "
+            "pocos contratos (791 contratos en 627 municipios en 4T2025), así que la "
+            "media sobre todos los depósitos no es calculable aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "media ponderada de los municipios publicados 4T2025 (€/mes)",
+                _cat_level("1=1", "2025Q4", 2),
+                891.69,
+                0.05,
+            ),
+            Check(
+                "contratos en municipios con renta suprimida 4T2025",
+                (
+                    f"(select sum(contractes) from '{CAT}' where quarter_label='2025Q4' "
+                    "and lloguer_eur is null)"
+                ),
+                791,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El nivel pinned sobre los municipios publicados es 891,69 €, 7,50 € por "
+            "encima del citado. Para que el 884,19 cierre, los 791 contratos "
+            "suprimidos tendrían que promediar ~636 €/mes: por debajo de la mediana "
+            "publicada (677,51 €), pero plausible para los municipios más pequeños. El "
+            "dato es consistente con el registro, no reproducible desde él.",
+            "Observación sin veredicto: el nivel pinned de 3T2025 es 883,79 €, a "
+            "0,40 € del citado. La frase dice 4T; si el 884,19 fuera el 3T completo, "
+            "sería una etiqueta de trimestre desplazada, pero este repo no puede "
+            "decidirlo.",
+        ),
+    ),
+    Record(
+        id="economista-inflacio-41",
+        source="El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+        url=(
+            "https://www.eleconomista.es/vivienda-inmobiliario/noticias/13877902/04/26/"
+            "los-alquileres-de-temporada-caen-por-primera-vez-en-cataluna-desde-el-tope-a-los-precios.html"
+        ),
+        quote=(
+            "Desde el primer trimestre de 2024 -el último sin contención de rentas- "
+            "hasta el cierre de 2025, la inflación acumulada en Cataluña se sitúa en el "
+            "4,1%, mientras que los precios del alquiler han seguido una senda más "
+            "contenida."
+        ),
+        proposition=(
+            "La inflación acumulada en Cataluña entre 1T2024 y el cierre de 2025 fue del 4,1%."
+        ),
+        unverifiable=(
+            "Es una tasa puntual (nivel del IPC en 1T2024 contra nivel en 4T2025) y el "
+            "repo sólo fija el IPC anual de Cataluña; la deriva entre medias anuales "
+            "no es el mismo estimando que la tasa punto a punto que la frase cita."
+        ),
+        contrast_checks=(
+            Check(
+                "IPC Cataluña, deriva entre medias anuales 2024→2025 %",
+                (
+                    "select 100.0 * (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2025) / (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2024) - 100.0"
+                ),
+                2.4443,
+                0.05,
+            ),
+            Check(
+                "IPC Cataluña 2023→2025 %",
+                (
+                    "select 100.0 * (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2025) / (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2023) - 100.0"
+                ),
+                5.3508,
+                0.05,
+            ),
+        ),
+        sources=("ipc",),
+        caveats=(
+            "El 4,1% cae entre los dos contrastes que el IPC anual puede fijar: +2,44% "
+            "entre las medias de 2024 y 2025 y +5,35% entre 2023 y 2025. Ninguno es el "
+            "estimando de la frase, así que ninguno lo confirma ni lo refuta; para eso "
+            "haría falta el índice trimestral catalán, que este repo no fija.",
+            "La comparación que la frase construye —alquiler «más contenido» que la "
+            "inflación— se sostiene en la parte decidable de su propia pieza: en "
+            "1T2024→4T2025 Barcelona cae (−2,73%) y las zonas tensionadas suben menos "
+            "que la deriva anual del IPC (+1,61% frente a +2,44%), mientras el IPC "
+            "catalán sólo sube. Las zonas sin tope, +12,45%, no siguen ninguna senda "
+            "contenida.",
         ),
     ),
 )

@@ -253,6 +253,27 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert saldo["verdict"] == "SUPPORTED"
     assert saldo["checks_passed"] == "3/3"
 
+    # The April 2026 piece: the register's own headline finding reproduces
+    # exactly (first negative seasonal quarter, -1233), the habitual saldo and
+    # its tensioned share too, the rent split is two-thirds right with the same
+    # "sin tope" shortfall as Xataka's, and two numbers the pinned series
+    # cannot give back are named as such rather than graded.
+    assert results["economista-temporada-primer-descenso"]["verdict"] == "SUPPORTED"
+    assert results["economista-temporada-primer-descenso"]["checks_passed"] == "2/2"
+    assert results["economista-saldo-habitual-tensio"]["verdict"] == "SUPPORTED"
+    assert results["economista-saldo-habitual-tensio"]["checks_passed"] == "2/2"
+
+    preus = results["economista-preus-27-16-94"]
+    assert preus["verdict"] == "PARTIAL"
+    assert [c["label"] for c in preus["checks"] if c["ok"] is False] == ["municipios sin tope %"]
+    assert [c["pinned"] for c in preus["checks"] if c["ok"] is False] == [12.4496]
+
+    assert results["economista-nivel-884"]["verdict"] == "UNVERIFIABLE"
+    assert results["economista-inflacio-41"]["verdict"] == "UNVERIFIABLE"
+    for undecidable in ("economista-nivel-884", "economista-inflacio-41"):
+        assert results[undecidable]["unverifiable_reason"]
+        assert all(c["ok"] is True for c in results[undecidable]["contrast_checks"])
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

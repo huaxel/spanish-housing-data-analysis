@@ -280,7 +280,9 @@ def build() -> dict:
             )
         scale[str(year)] = row
 
-    city_balances = quarterly_totals(SALDOS_MUN, {"barcelona_city": 2, "catalonia": 18})
+    city_balances = quarterly_totals(
+        SALDOS_MUN, {"barcelona_city": 2, "catalonia": 18, "tensioned": 22}
+    )
     region_balances = quarterly_totals(SALDOS_HT, {"habitual": 2, "seasonal": 6, "total": 10})
     for year in (2024, 2025):
         periods = [(year, quarter) for quarter in QUARTERS]
@@ -326,6 +328,21 @@ def build() -> dict:
             )
         ),
         "catalonia_habitual_2026Q2": triple(add(city_balances, "catalonia", [(2026, "2T")])),
+        "catalonia_habitual_2025Q4": triple(add(city_balances, "catalonia", [(2025, "4T")])),
+        "zonas_tensionades_habitual_2025Q4": triple(
+            add(city_balances, "tensioned", [(2025, "4T")])
+        ),
+        "temporada_saldo_2025Q4": triple(add(region_balances, "seasonal", [(2025, "4T")])),
+        # The superlative the April 2026 piece rests on: no quarter of the
+        # seasonal balance was negative before 2025Q4, in the whole pinned
+        # series (2023Q1 onward), so "first decline since the cap" holds
+        # against a longer window than the claim needs.
+        "temporada_trimestres_negativos_antes_2025Q4": sum(
+            1
+            for year, quarters in region_balances["seasonal"].items()
+            for quarter, cell in quarters.items()
+            if (int(year), quarter) < (2025, "4T") and cell[2] < 0
+        ),
     }
     assert add(city_balances, "catalonia", [(2026, "2T")]) == add(
         region_balances, "habitual", [(2026, "2T")]
