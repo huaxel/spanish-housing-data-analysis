@@ -107,7 +107,11 @@ Staggered adoption DiD on the annual panel municipio × year:
    listings; the cap binds contract rents, which is exactly the measured
    margin — but coverage gaps (small municipios) restrict the sample.
 5. **Spillovers**: non-ZMRT municipalities in the same CCAA may absorb
-   demand. Within-comarca FE (Catalonia Design D) is the sensitivity.
+   demand, which contaminates a next-door control and biases the comparison
+   towards zero. Implemented two ways, both reported: the within-comarca FE
+   specification (Catalan Design D) and a pair of control scopes — neighbours
+   only versus other comarcas only. Neither reproduces the bias the threat
+   predicts; the sensitivity battery has the numbers.
 
 ## First proof and kill criteria
 
@@ -212,6 +216,38 @@ new-contract rents moves the flow (SERPAVI) and barely moves a whole-stock
 index (IPVA). Still not a finding: one post year, thin within-region IPVA
 controls (20), 2×2 standard errors that do not absorb CCAA shocks, a
 Catalonia-only register, and the review gate ahead.
+
+**Spillover, measured in the direction the threat predicts.** If a capped
+market's displaced demand lifts rents next door, a next-door control is
+contaminated and the ATT shrinks towards zero. So the comparison is rebuilt with
+the control pool defined by comarca, and the prediction is directional: the
+same-comarca row should be the *smallest* in magnitude.
+
+| Sample | Control pool | ATT | t | thinnest cell |
+| --- | --- | --- | --- | --- |
+| all active | within CCAA (headline) | −6.83% | −12.87 | 42 |
+| all active | same comarca only | **−7.23%** | −13.34 | 37 |
+| all active | other comarcas only | −7.17% | −12.23 | 10 |
+| balanced | within CCAA | −7.56% | −13.44 | 25 |
+| balanced | same comarca only | −7.74% | −13.29 | 23 |
+| balanced | other comarcas only | −7.56% | −13.44 | 25 |
+
+The next-door comparison is the *largest* of the three, not the smallest, so
+contamination is not what the estimate is made of — the fall the threat predicts
+does not appear. Two caveats keep that from being a clean pass. The
+outside-comarca row rests on ten controls in its thinnest cell against the
+baseline's 42, so it is the weakest evidence of the three. And in the balanced
+sample the outside-comarca pool cannot clear the floor at all, so that row falls
+back to all controls and simply equals the baseline — `scopes` is one entry long,
+identical to the headline row. That is a check that could not run, not a check
+that passed, which is why the balanced-row comparison carries no information and
+the full-sample one does the work.
+
+The fixed-effects version agrees. Adding comarca×quarter FE to the TWFE
+regression (Catalan Design D) moves the coefficient from −5.79% to **−5.73%**
+(t −8.01), identified off the 26 comarcas that hold both treated and untreated
+markets (193 treated). In the balanced sample it moves −6.31% (t −7.77) over 17
+mixed comarcas. Absorbing the local shock leaves the estimate where it was.
 
 ## Outcome grain and timing: the register check (2026-11)
 
@@ -1034,8 +1070,12 @@ Still open, and named rather than fixed:
   or understates it. The tools that hold are the ones that treat the cell as the
   unit — the ρ = ½ aggregate (94–96%) and the market bootstrap (95.5% at the
   register's own shape) — and that is now an argument rather than a preference.
-- **Within-comarca FE**, named as the spillover sensitivity at the top of this
-  note, is implemented nowhere.
+- **Within-comarca FE is implemented, and so is its ATT analogue**, and both
+  agree that spillover is not manufacturing the estimate (see the sensitivity
+  battery). What is *not* implemented is the placebo for the within-comarca
+  specification: Design D carries a within-comarca pre-trend t, and this harness
+  reports the pooled one only. That is the remaining piece of the spillover
+  check, not of the headline claim.
 - **Power.** Wave-1 cohorts have one post year on SERPAVI. The reviewers both
   asked whether the first national estimate is worth reviewing at all; the
   pre-registered rule answers it with a bound rather than a promise, and

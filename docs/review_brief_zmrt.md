@@ -45,9 +45,15 @@ component at 0,8 the ρ = ½ derivation falls to 88,5% coverage while the market
 bootstrap rises to 98,5%, Estimating the parameter from the register then took
 the sting out of it — the residual after market and quarter effects has a lag-one
 autocorrelation of −0,006 (SE 0,02), so the sample is in the iid regime where both
-legs hold and 0,8 is the stress case that identifies the robust one. What is still
-open: within-comarca fixed effects, and the matching caliper applied market by
-market. Full disposition table in the same section of the
+legs hold and 0,8 is the stress case that identifies the robust one. Within-comarca
+fixed effects are now in, both as FE (comarca×quarter: −5,73%, t −8,01, against
+−5,79% for plain TWFE) and as a control-scope battery, and they falsify the
+spillover threat rather than confirming it: the next-door control produces the
+largest ATT of the three scopes, and the balanced sample's outside-comarca pool
+cannot clear the control floor and falls back to all controls, which is a check
+that could not run. What is still open: the within-comarca placebo (the local pre-trend t,
+as distinct from the pooled one this harness reports), and the matching caliper
+applied market by market. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than

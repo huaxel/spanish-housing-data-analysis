@@ -945,3 +945,57 @@ def test_register_persistence_is_estimated_not_assumed():
     # is about.
     assert abs(block["rho_quarterly"]) < 0.05
     assert abs(block["rho_quarterly"]) <= 2 * block["se"]
+
+
+def test_spillover_sensitivity_brackets_the_threat_it_names():
+    """Neighbouring markets absorbing displaced demand would bias the ATT to zero.
+
+    The design note's fifth threat is that non-ZMRT markets beside a capped one
+    take its demand, so a next-door control is contaminated and the comparison
+    shrinks. That is testable in the direction it predicts: if controls are
+    contaminated, the *same-comarca* comparison comes out smaller in magnitude
+    than the baseline and the clean (outside-comarca) one comes out larger.
+
+    Measured on the register, it points the other way. The same-comarca ATT is
+    -7.23% against the baseline's -6.83%, and the outside-comarca ATT is -7.17%,
+    so the next-door comparison is the *largest* of the three and contamination
+    is not inflating the controls. The outside-comarca row is the weakest
+    evidence of the three — its thinnest cell has 10 controls against the
+    baseline's 42 — which is why the whole point of reporting the pair is that
+    neither alone would settle it.
+
+    The within-comarca fixed-effects version (the Catalan Design D specification)
+    agrees: absorbing comarca-by-quarter shocks moves the TWFE coefficient from
+    -5.79% to -5.73%, on 26 comarcas that contain both treated and untreated
+    markets.
+    """
+    import json
+
+    artifact = ROOT / "artifacts" / "zmrt_national.json"
+    data = json.loads(artifact.read_text())
+    block = data["register_quarterly"]
+
+    spill = block["sensitivity"]["full"]["spillover"]
+    assert spill["baseline"]["pct"] == -6.83
+    assert spill["same"]["pct"] == -7.23
+    assert spill["outside"]["pct"] == -7.17
+    # The threat predicts the same-comarca comparison is the *smallest* in
+    # magnitude. It is the largest, which is the whole finding.
+    assert abs(spill["same"]["att"]) > abs(spill["baseline"]["att"])
+    assert spill["same"]["scopes"] == ["comarca:same"]
+    # The clean comparison rests on a much thinner pool, and says so.
+    assert spill["baseline"]["min_controls"] == 42
+    assert spill["outside"]["min_controls"] == 10
+
+    # In the balanced sample the outside-comarca pool cannot clear the floor at
+    # all, so that row falls back to all controls and equals the baseline: it is
+    # a disclosure that the check could not run there, not a result.
+    balanced = block["sensitivity"]["balanced"]["spillover"]
+    assert balanced["outside"]["scopes"] == ["all"]
+    assert balanced["outside"]["pct"] == balanced["baseline"]["pct"]
+
+    comarca = block["twfe_comarca"]
+    assert comarca["pct"] == -5.73
+    assert comarca["t"] == -8.01
+    assert comarca["mixed_comarcas"] == 26
+    assert comarca["treated_in_mixed"] == 193

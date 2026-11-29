@@ -212,7 +212,18 @@ which several CCAA designate no longer collapses every cell of that cohort onto
 the national control pool — the specification the design note rejects on placebo
 grounds. The change is behaviour-preserving where it must be: on the
 single-CCAA smoke test the artifact is byte-identical apart from the new
-`group_ccaas` label. What remains open: within-comarca FE, the matching caliper (matched at the
+`group_ccaas` label. Within-comarca fixed effects, named as the spillover sensitivity, are now
+implemented rather than listed, and they did not move the estimate: adding
+comarca×quarter FE to the TWFE regression gives −5,73% (t −8,01, 26 mixed
+comarcas) against −5,79% without, and rebuilding the comparison on a
+comarca-defined control pool makes the next-door control the *largest* ATT of the
+three scopes (−7,23% neighbours, −7,17% other comarcas, −6,83% within-CCAA
+headline on the full sample) where the threat predicts it should be the smallest.
+The one place the check could not run is the balanced sample, whose
+outside-comarca pool cannot clear the control floor and silently falls back to all
+controls — reported as a fallback rather than a pass. What remains open: the
+within-comarca *placebo* (Design D's local pre-trend t is not yet reproduced),
+the matching caliper (matched at the
 cohort median, 0.10-0.40 log points of two-year growth, coarser than
 "coarsened exact" suggests), and the cohort renormalisation inside the block
 bootstrap — the bootstrap now refuses below 10 blocks and its duplicate-counts

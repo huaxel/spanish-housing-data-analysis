@@ -152,8 +152,18 @@ CPRO_TO_CCAA = {
 }
 
 
+# Filled by `_register_panel`: the register knows each market's comarca, and the
+# spillover sensitivity needs it while cells are being built.
+COMARCA_OF: dict[str, str] = {}
+
+
 def ccaa_of(codigo: str) -> str:
     return CPRO_TO_CCAA.get(codigo[:2], codigo[:2])
+
+
+def comarca_of(codigo: str) -> str:
+    """The market's comarca, or its CCAA when the register does not map it."""
+    return COMARCA_OF.get(codigo) or ccaa_of(codigo)
 
 
 def two_way_demean(
@@ -211,6 +221,8 @@ def _cell(
     horizon: int | None = None,
     exclude_group: bool = False,
     keep_dy: bool = False,
+    local_of=None,
+    local_mode: str = "off",
 ) -> dict | None:
     """One 2x2 cell: ATT(g,t) from outcome changes between b and t.
 
@@ -231,7 +243,22 @@ def _cell(
         and (c, b) in ymap
     ]
     scope = "all"
-    if prefer_same_ccaa and group:
+    # Spillover sensitivity. The threat is that a cap moves rents in the markets
+    # beside it, so a control next door is contaminated and the ATT is biased
+    # towards zero. "same" compares a treated market only with its neighbours
+    # (contaminated controls, so the ATT should shrink if the threat bites);
+    # "outside" compares only with markets in other comarcas (clean controls).
+    # The pair brackets the threat instead of asserting it away.
+    if local_of is not None and local_mode in ("same", "outside") and group:
+        group_local = {local_of(c) for c in group}
+        if local_mode == "same":
+            local = [c for c in eligible if local_of(c) in group_local]
+        else:
+            local = [c for c in eligible if local_of(c) not in group_local]
+        if len(set(local)) >= min_controls:
+            eligible = local
+            scope = f"comarca:{local_mode}"
+    if local_mode == "off" and prefer_same_ccaa and group:
         group_ccaa = {ccaa_of(c) for c in group}
         if len(group_ccaa) == 1:
             only = group_ccaa.pop()
@@ -675,6 +702,8 @@ def att_gt(
     boot_reps: int = 200,
     seed: int = SEED,
     keep_dy: bool = False,
+    local_of=None,
+    local_mode: str = "off",
 ) -> dict:
     """Group-time ATT with not-yet-treated controls (Callaway–Sant'Anna style).
 
@@ -727,6 +756,8 @@ def att_gt(
                 min_controls,
                 prefer_same_ccaa,
                 keep_dy=keep_dy,
+                local_of=local_of,
+                local_mode=local_mode,
             )
             if cell is None or cell["n_treated_distinct"] < min_treated:
                 skipped.append(
@@ -1176,6 +1207,9 @@ def _register_panel() -> dict:
         if qi in window_q:
             seen[code] += 1
     balanced = {c for c, n in seen.items() if n == len(window_q) and c in active}
+    # Comarca lookup, published for the spillover sensitivity.
+    comarca_map = {r["codi"]: r["comarca"] for r in rows if r.get("comarca")}
+    COMARCA_OF.update(comarca_map)
     return {
         "panel": panel,
         "treated": treated,
@@ -1184,6 +1218,9 @@ def _register_panel() -> dict:
         "window": window,
         "pre_q": pre_q,
         "qlabel": {v: k for k, v in qidx.items()},
+        # Needed for the within-comarca sensitivity: the spillover threat is that
+        # a cap in one market moves rents in the markets beside it.
+        "comarca": comarca_map,
     }
 
 
@@ -1208,6 +1245,8 @@ def _att_and_placebo(
     pre_periods: int = 4,
     boot_reps: int = 0,
     seed: int = SEED,
+    local_of=None,
+    local_mode: str = "off",
 ) -> dict:
     """Post ATT and pre-period placebo aggregate for one base period.
 
@@ -1230,7 +1269,18 @@ def _att_and_placebo(
             if b not in years:
                 continue
             for t in [y for y in years if y >= g]:
-                cell = _cell(subset, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
+                cell = _cell(
+                    subset,
+                    group,
+                    t,
+                    b,
+                    ymap,
+                    treated,
+                    min_controls,
+                    prefer_same_ccaa,
+                    local_of=local_of,
+                    local_mode=local_mode,
+                )
                 if cell is None or cell["n_treated_distinct"] < min_treated:
                     continue
                 post.append({**cell, "g": g, "t": t, "k": t - g})
@@ -1268,6 +1318,7 @@ def _att_and_placebo(
             "n_treated": sum(r["n_treated"] for r in rows),
             "cells": len(rows),
             "scopes": sorted({r["control_scope"] for r in rows}),
+            "min_controls": min(r.get("n_controls_distinct", r["n_controls"]) for r in rows),
             "placebo": _weighted(placebo) if placebo else None,
         }
     )
@@ -1457,6 +1508,9 @@ def _matched_att(
         "t": round(overall["t_stat"], 2) if overall["t_stat"] else None,
         "cells": len(rows),
         "mean_controls": round(sum(r["n_controls"] for r in rows) / len(rows), 1),
+        # The thinnest cell, not the average: a specification whose worst cell has
+        # ten controls is not comparable to one whose worst has 150.
+        "min_controls": min(r.get("n_controls_distinct", r["n_controls"]) for r in rows),
         "placebo": None,
     }
     if placebos:
@@ -1469,6 +1523,44 @@ def _matched_att(
             "cells": pre["cells"],
         }
     return out
+
+
+def _spillover_att(
+    units: list[str],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    mode: str,
+) -> dict:
+    """The aggregate ATT with controls drawn from a comarca-defined pool.
+
+    `baseline` is the within-CCAA rule the headline uses; `same` restricts to the
+    treated markets' own comarcas and `outside` excludes them. If displaced demand
+    inflates neighbouring rents, `same` is the contaminated comparison and should
+    come out smaller in magnitude than both.
+    """
+    kwargs = {}
+    if mode != "baseline":
+        kwargs = {"local_of": comarca_of, "local_mode": mode}
+    res = _att_and_placebo(
+        units,
+        sorted({g for g in treated.values() if g in years}),
+        years,
+        ymap,
+        treated,
+        base_lag=1,
+        boot_reps=0,
+        **kwargs,
+    )
+    return {
+        "att": res.get("att"),
+        "pct": res.get("pct"),
+        "se": res.get("se"),
+        "t": res.get("t"),
+        "cells": res.get("cells"),
+        "scopes": res.get("scopes"),
+        "min_controls": res.get("min_controls"),
+    }
 
 
 def register_sensitivity(pack: dict) -> dict:
@@ -1509,6 +1601,15 @@ def register_sensitivity(pack: dict) -> dict:
             "matching": {
                 str(band): _matched_att(units, cohorts, years, ymap, treated, band=band)
                 for band in (0.10, 0.20, 0.40)
+            },
+            # Spillover: the threat is that non-ZMRT markets beside a capped one
+            # absorb its demand, so a next-door control is contaminated and the
+            # ATT shrinks towards zero. "same" uses only those neighbours (so the
+            # threat, if real, pushes the estimate down) and "outside" uses only
+            # markets in other comarcas (clean controls). The pair brackets it.
+            "spillover": {
+                mode: _spillover_att(units, years, ymap, treated, mode)
+                for mode in ("baseline", "same", "outside")
             },
         }
 
@@ -1667,6 +1768,42 @@ def run_register_outcome() -> dict:
         d_dm = two_way_demean(d_raw, units, times)
         fit = ols.ols_cluster([[v] for v in d_dm], y_dm, units)
         beta, se = fit["beta"][0], fit["se"][0]
+        # Within-comarca FE (the Catalan Design D specification): municipality FE
+        # plus comarca x quarter FE, so a cap in one market cannot be credited
+        # with a rent movement it shares with the markets beside it. Identification
+        # now comes only from comarcas that contain both treated and untreated
+        # markets, which is reported rather than assumed.
+        comarca_of = pack.get("comarca") or {}
+        cq_times = [f"{comarca_of.get(c, c)}|{qi}" for c, qi, _ in obs]
+        y_cq = two_way_demean(y_raw, units, cq_times)
+        d_cq = two_way_demean(d_raw, units, cq_times)
+        mixed = set()
+        by_comarca: dict[str, set[str]] = defaultdict(set)
+        for c, _, _ in obs:
+            by_comarca[comarca_of.get(c, c)].add("treated" if c in treated else "control")
+        mixed = {k for k, v in by_comarca.items() if len(v) == 2}
+        treated_in_mixed = {c for c in units_keep if c in treated and comarca_of.get(c, c) in mixed}
+        twfe_comarca: dict = {}
+        if len(mixed) >= 2 and len(treated_in_mixed) >= 5:
+            fit_cq = ols.ols_cluster([[v] for v in d_cq], y_cq, units)
+            beta_cq, se_cq = fit_cq["beta"][0], fit_cq["se"][0]
+            twfe_comarca = {
+                "beta": round(beta_cq, 6),
+                "pct": round(100 * (math.exp(beta_cq) - 1), 2),
+                "se": round(se_cq, 6),
+                "t": round(beta_cq / se_cq, 2) if se_cq > 1e-12 else None,
+                "mixed_comarcas": len(mixed),
+                "treated_in_mixed": len(treated_in_mixed),
+            }
+        else:
+            twfe_comarca = {
+                "beta": None,
+                "reason": (
+                    f"{len(mixed)} comarcas contain both treated and untreated markets "
+                    f"and {len(treated_in_mixed)} treated markets sit in them: not enough "
+                    "within-comarca variation to identify the coefficient"
+                ),
+            }
         overall = att.get("overall")
         return {
             "n_units": len(units_keep),
@@ -1686,6 +1823,7 @@ def run_register_outcome() -> dict:
                 "se": round(se, 6),
                 "t": round(beta / se, 2) if se > 1e-12 else None,
             },
+            "twfe_comarca": twfe_comarca,
         }
 
     full = _estimate(active)
