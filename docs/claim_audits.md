@@ -73,6 +73,8 @@ Two rules keep it a service rather than an opinion column:
 | "28,5% acumulado 2015–2022 (10,8% real)" | Banco de España, DO 2432 | `UNVERIFIABLE` |
 | "rebaja del 3,7% / 3,3% / 6,4% … ha provocado" | Ministerio de Vivienda + Generalitat balance, via idealista/news | `SUPPORTED` (3/3) |
 | "27.716 contratos, −19,7%, el peor dato desde 2010" | idealista/news | `PARTIAL` (2/3) |
+| "108.057 contratos en 2025, −35,6% vs 2021, la cifra más baja desde 2009" | El Liberal, citing ON Economía | `SUPPORTED` (5/5) |
+| "1T2026: 28.079 contratos, +331, +1,2%" | El Liberal | `PARTIAL` (3/4) |
 
 What that pass actually established:
 
@@ -186,6 +188,35 @@ by no claim — a series with no claim is a promise, not a capability.
 The `cannot` column is the part that makes this a service rather than a
 scoreboard: it is a list of sentences the audit will refuse to grade, chosen
 before the claims arrive.
+
+### The fourth pass: the register read forward, and a superlative pointing the wrong way
+
+The El Liberal piece of 2026-10-01 is the first claim audited here from *after*
+the register's own 2025 close, and it is arithmetic on the same Incasòl deposits
+this repo pins — so every number in it is decidable. They reproduce: 108.057
+contracts in 2025 and 167.842 in 2021, exactly; −35,62% against a stated −35,6%;
+59.785 contracts lost against "casi 60.000"; and the annual superlative holds,
+because no year from 2010 to 2025 sits below 108.057 (2009 itself was lower).
+
+The quarterly follow-up is where it breaks. "En el primer trimestre de 2026 se
+registraron 28.079 contratos, 331 más que en el mismo periodo de 2025, un
+aumento del 1,2%" is exact — 27.748 + 331, and +1,19%. But the sentence after it
+calls that quarter "la segunda peor cifra trimestral desde 2011, solo por detrás
+de la registrada en el primer trimestre de 2025". Seven quarters since 2011 are
+below 28.079, and 1T2026 is the **best** quarter since 2024Q2. The same piece
+that gets four figures exactly right describes a rebound as the second-worst
+quarter in fifteen years.
+
+That is the same failure mode as the idealista superlative, in the opposite
+direction, and it is the argument for auditing rather than trusting: a
+publication can be reliable at arithmetic, right about its own series, and still
+tell the reader that a rise is a fall.
+
+The contrast beside it is the one the headline does not make: between 2021 and
+2023, before any price cap, the register had already lost 20,8% of its contracts.
+The decline the piece attributes to the cap began two years earlier, which makes
+the cap a candidate explanation for the last stretch rather than for the
+collapse.
 
 ## Limits
 

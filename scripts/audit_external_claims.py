@@ -102,6 +102,10 @@ def _cat_contracts(q: str) -> str:
     return f"(select sum(contractes) from '{CAT}' where quarter_label='{q}')"
 
 
+def _cat_year(year: int, column: str = "contractes") -> str:
+    return f"(select sum({column}) from '{CAT}' where anyo={year})"
+
+
 def _cat_contracts_change(q0: str, q1: str) -> str:
     return f"select 100.0 * {_cat_contracts(q1)} / {_cat_contracts(q0)} - 100.0"
 
@@ -692,6 +696,166 @@ RECORDS: tuple[Record, ...] = (
             "1,6% por debajo de 4T2023—, pero el tamaño es muy distinto según la base.",
             "El registro son contratos nuevos depositados, no el parque en vigor: no mide "
             "qué pasa con quien ya tenía contrato firmado.",
+        ),
+    ),
+    Record(
+        id="elliberal-contratos-36-2026",
+        source="El Liberal, 2026-10-01 (citing Generalitat / Incasòl, compiled by ON Economía)",
+        url=(
+            "https://www.elliberal.cat/2026/10/01/"
+            "los-contratos-de-alquiler-en-cataluna-caen-un-36-en-cuatro-anos/"
+        ),
+        quote=(
+            "En 2025 se firmaron 108.057 contratos, un 35,6% menos que en 2021 y la cifra "
+            "más baja desde 2009."
+        ),
+        proposition=(
+            "Cataluña: 108.057 contratos de alquiler depositados en 2025, un 35,6% menos "
+            "que los 167.842 de 2021, y la cifra anual más baja desde 2009."
+        ),
+        checks=(
+            Check("contratos 2025", _cat_year(2025), 108057, 60),
+            Check("contratos 2021, el máximo de la serie", _cat_year(2021), 167842, 60),
+            Check(
+                "caída 2021→2025 %",
+                f"select 100.0 * {_cat_year(2025)} / {_cat_year(2021)} - 100.0",
+                -35.6,
+                0.15,
+            ),
+            # "casi 60.000": approximate by construction, so the tolerance is in
+            # the hundreds rather than the tens.
+            Check(
+                "contratos perdidos desde 2021",
+                f"select {_cat_year(2021)} - {_cat_year(2025)}",
+                59785,
+                500,
+            ),
+            # The superlative, at the register's own resolution: no year after
+            # 2009 may sit below 2025, or the sentence is describing a different
+            # minimum.
+            Check(
+                "años 2010–2025 por debajo de 2025",
+                (
+                    f"select count(*) from (select anyo, sum(contractes) c from '{CAT}'"
+                    " where anyo between 2010 and 2025 group by 1)"
+                    f" where c < {_cat_year(2025)}"
+                ),
+                0,
+            ),
+        ),
+        contrast_checks=(
+            # The article's framing is that the fall accelerates from 2024, when
+            # the cap came in. It does — but most of the fall had already
+            # happened, which a level comparison shows and the article's window
+            # hides.
+            Check(
+                "caída 2021→2023, antes del tope %",
+                f"select 100.0 * {_cat_year(2023)} / {_cat_year(2021)} - 100.0",
+                -20.77,
+                0.05,
+            ),
+            Check(
+                "contratos 2023 vs 2025",
+                f"select {_cat_year(2023)} - {_cat_year(2025)}",
+                24931,
+                500,
+            ),
+            ArtifactCheck(
+                "DiD del registro, ATT %",
+                "zmrt_national.json",
+                ("register_quarterly", "att_pct"),
+                -6.83,
+                0.005,
+            ),
+        ),
+        sources=("incasol", "did"),
+        caveats=(
+            "Todas las magnitudes reproducen desde el registro de fianzas del Incasòl que "
+            "la propia noticia cita: 108.057 y 167.842 exactos, −35,62% frente a −35,6%, y "
+            "59.785 contratos perdidos frente a «casi 60.000».",
+            "El superlativo anual sí se sostiene: ningún año entre 2010 y 2025 baja de "
+            "108.057, así que «la cifra más baja desde 2009» describe bien el mínimo (2009 "
+            "fue aún menor, con 97.818).",
+            "«La caída se acelera desde 2024» es correcto y a la vez engañoso por la "
+            "ventana: entre 2021 y 2023, antes de cualquier tope, el registro ya había "
+            "perdido un 20,8% de los contratos. El tope explica el tramo final, no el "
+            "descenso.",
+            "La atribución causal («la caída se ha acentuado desde 2024, cuando entró en "
+            "vigor el límite») no se decide aquí: este repo la evalúa con un contrafactual "
+            "sobre el mismo registro, que llega a DIRECTIONAL_ONLY con una sola CCAA "
+            "tratada (docs/explorations/zmrt_national.md).",
+            "Los depósitos son contratos nuevos, no el parque en vigor: el propio registro "
+            "muestra contratos «vigentes» creciendo mientras los nuevos caen, y esta "
+            "noticia no recoge esa distinción.",
+        ),
+    ),
+    Record(
+        id="elliberal-repunte-1t2026",
+        source="El Liberal, 2026-10-01 (citing Generalitat / Incasòl)",
+        url=(
+            "https://www.elliberal.cat/2026/10/01/"
+            "los-contratos-de-alquiler-en-cataluna-caen-un-36-en-cuatro-anos/"
+        ),
+        quote=(
+            "En el primer trimestre de 2026 se registraron 28.079 contratos de alquiler, "
+            "331 más que en el mismo periodo de 2025, un aumento del 1,2%."
+        ),
+        proposition=(
+            "En 1T2026 se registraron 28.079 contratos de alquiler en Cataluña, 331 más "
+            "que en 1T2025, un aumento del 1,2%."
+        ),
+        checks=(
+            Check("contratos 1T2026", _cat_contracts("2026Q1"), 28079, 60),
+            Check(
+                "diferencia vs 1T2025",
+                f"select {_cat_contracts('2026Q1')} - {_cat_contracts('2025Q1')}",
+                331,
+                60,
+            ),
+            Check(
+                "variación interanual %",
+                _cat_contracts_change("2025Q1", "2026Q1"),
+                1.2,
+                0.15,
+            ),
+            # The superlative that follows in the article, and the reason this
+            # record exists: the same quarter it calls second-worst is the best
+            # one since 2024Q2. Six quarters precede it in the same slide, so the
+            # sentence is not merely imprecise - it points the wrong way.
+            Check(
+                "trimestres desde 2011 por debajo de 1T2026 (la noticia afirma 1)",
+                (
+                    f"select count(*) from (select quarter_label, sum(contractes) c from '{CAT}'"
+                    " where quarter_label between '2011Q1' and '2026Q1' group by 1)"
+                    f" where c < {_cat_contracts('2026Q1')}"
+                ),
+                1,
+            ),
+        ),
+        contrast_checks=(
+            # The superlative's mirror image, as a number: how many quarters since
+            # 2024Q2 came in *above* 1T2026. Zero, which is what makes 1T2026 the
+            # best quarter in seven and the sentence's direction wrong.
+            Check(
+                "trimestres desde 2024Q2 por encima de 1T2026",
+                (
+                    f"select count(*) from (select quarter_label, sum(contractes) c from '{CAT}'"
+                    " where quarter_label > '2024Q2' and quarter_label <= '2026Q1' group by 1)"
+                    f" where c > {_cat_contracts('2026Q1')}"
+                ),
+                0,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Nivel, diferencia y porcentaje reproducen exactamente: 28.079 frente a 27.748 "
+            "es +331 y +1,19%.",
+            "El superlativo no. «La segunda peor cifra trimestral desde 2011, solo por "
+            "detrás de la del primer trimestre de 2025» es falso en la dirección contraria: "
+            "hay siete trimestres por debajo de 28.079 desde 2011 y el de 1T2026 es el mejor "
+            "desde 2024Q2. La noticia describe un repunte como si fuera una caída.",
+            "El contraste cuenta los trimestres desde 2024Q2 por encima de 1T2026: cero, "
+            "que es la forma numérica de decir «el mejor desde 2024Q2».",
         ),
     ),
     Record(
