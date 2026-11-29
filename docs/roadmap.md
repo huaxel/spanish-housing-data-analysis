@@ -72,6 +72,19 @@ advance. Concretely:
    third party being wrong never fails the gate — only a pinned-data
    regression does.
 
+   **Eleven passes in, the cross-outlet pattern is itself a finding**
+   (`docs/claim_audits.md`, "What eleven passes establish", its per-piece
+   table pinned by test to the artifact): where the pinned register speaks,
+   both sides of the Catalan rent argument are arithmetically right — the
+   argument lives entirely on the numbers nobody publishes (the tenancy
+   stock, the unsuppressed aggregate, rented-floor surface, the quarterly
+   CPI, the Govern's counterfactual). And the failures that remain are not
+   ideology but precision, window and scope: the same 1.140,89 € passes as
+   «rondaría los 1.140» and fails as «es de 1.140»; the same −40,48% passes
+   as a headline's «40%» and fails as a body's «40,2%»; two outlets print
+   the same Govern saldo as 23.506 and 23.512 where the workbook says
+   23.503. Care, not access, decides most verdicts.
+
    **The ledger now carries this direction's own curve, not just the claim.**
    `C6_catalonia_rent_cap` used to reconcile three Catalan designs; it carries
    eight readings of the same register — those three, plus the design note's

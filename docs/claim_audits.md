@@ -556,6 +556,110 @@ only at CCAA level) — and listings are the same carencia the Fedea record
 already named. That series (`tasaciones`) is now declared in the surface,
 so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
+## What eleven passes establish
+
+Fifty-eight claims from sixteen pieces, read across outlets, sort into a
+pattern — and the pattern, not any single verdict, is the audit's product.
+Three of the pieces cover one Incasòl release each (the 2025 one-year
+balance, the 4T2025 quarter, the 2T2026 analysis), and those are the ones
+that show the service working: the same numbers, printed by different
+outlets, sometimes reproduce and sometimes do not, and the difference is
+never ideology — it is precision, window and scope.
+
+**How published housing claims fail, in order of frequency:**
+
+1. **Precision.** The register's 866,80 € rounds to 867; El País's «866»
+   truncates, and fails inside an otherwise-reproducing record. The same
+   1.140,89 € passes as «rondaría los 1.140» (Xataka) and fails as «es de
+   1.140» (eldiario) — the verb is part of the arithmetic. The Govern's
+   877,81 € rounds to 878, which Público's subtitle prints and eldiario's
+   «877» does not. And the same −40,48% passes as «un 40%» (headline) and
+   fails as «40,2%» (body) in one eldiario piece.
+2. **Window and frame slips.** Público's 40,5% is the quarterly fall printed
+   against a semester frame (the semester pins at −36,44%). El País's «3%»
+   descends from a portal-based estimate, not the register its sentence
+   invokes. eldiario's «+11%» is the Govern's cap-window figure grafted into
+   an interanual sentence that pins at +5,35%. A number without its window
+   is half a number; a number with the wrong window is a wrong number.
+3. **Scope omission.** «Los contratos de temporada han crecido un 56%» is
+   the tensioned municipios (+56,27%) read as Catalonia (+52,41%); the
+   «28,1%» is Barcelona in 3T2025 read as the year. A percentage without a
+   subject is the other half of the same failure.
+4. **Superlatives.** «El peor dato desde verano de 2010» (it is the worst
+   *first* quarter); «la segunda peor cifra trimestral desde 2011» describing
+   the best quarter since 2024Q2. The one superlative that holds — «el primer
+   descenso desde el tope» — holds against a longer window than the claim
+   needed, which is why the audit bothers: superlatives are checkable.
+5. **Flow read as stock.** Four park claims now sit in the ledger — 3.112
+   «vigentes» (one claim, printed by two outlets), 206.400→212.400, «unas
+   2.000 viviendas más», «supera las 800.000» — and none is computable from
+   any published workbook, because the register publishes flows. The Govern's
+   own figures in one month span 850.000 (Xataka, quoting its
+   counter-argument) and 800.000 (Público): 50.000 homes apart, neither
+   published in auditable form. Every flow beside them pins: +2.512, −963,
+   −1.233, +23.503.
+6. **The unsuppressed aggregate.** The Govern's own levels — 877,81 €, 584 €,
+   648,2 € — and its «sin tope» rates (+9,4%, +11%, +11%) are internally
+   consistent arithmetic on aggregates that include the municipios whose
+   rents the published register suppresses. They are not errors; they are
+   unprintable here, and over the same windows the published-only series
+   gives +12,45% and +13,81%. The gap is aggregation, and only the Govern can
+   close it — by publishing the unsuppressed numbers it quotes.
+7. **Counterfactuals.** «Entre un 8,9% y un 10,6% menor de lo que habrían
+   sido sin la ley» is never gradable, and the audit prints this repo's own
+   DiD beside it (−6,83%, −5,73%, −7,56%, `DIRECTIONAL_ONLY`) without
+   letting either number borrow the other's authority.
+
+**What always reproduces: the register itself, quoted from both sides of
+the debate.** The Government's balance (−3,7% / −3,3% / −6,4%) reproduces
+to 0,1pp and so does the opposition outlet's contract fall; EFE's +52%
+seasonal growth is exact and so is the Govern saldo convention it grew
+from; the «primer descenso» superlative survives its check. Where the
+pinned data speaks, both sides of the Catalan rent argument are
+arithmetically right — which is itself the finding the debate does not
+want: the argument lives entirely on the numbers nobody publishes.
+
+**Per piece** — each row is one audited article; the tallies are pinned by
+test to the artifact, so a record that changes verdict must be re-narrated
+here:
+
+| Piece | Records | Verdicts |
+| --- | --- | --- |
+| Antena 3, 2026-09 (CGPJ 2025 y 1T2026) | 2 | `SUPPORTED` ×2 |
+| Electomanía, 2026 (desahucios 2025) | 1 | `SUPPORTED` |
+| Forbes España, 2026-01 (desahucios 2025) | 1 | `PARTIAL` |
+| Filtrent, 2026 (escala ZMRT nacional) | 1 | `UNVERIFIABLE` |
+| Fotocasa, 2025 (índice acumulado) | 1 | `SUPPORTED` |
+| Banco de España, DO 2432 (2015–2022) | 1 | `UNVERIFIABLE` |
+| idealista/news, 2025-03 (balance a un año) | 1 | `SUPPORTED` |
+| idealista/news, 2025-06 (1T2025) | 1 | `PARTIAL` |
+| EFE, 2025-06-17 (balance a un año) | 1 | `SUPPORTED` |
+| El País, 2025-06-17 (el mismo balance) | 5 | `SUPPORTED` ×2, `PARTIAL` ×2, `UNVERIFIABLE` |
+| El Economista, 2026-04 (4T2025) | 5 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×2 |
+| El País, 2026-03-16 (retrospectiva a dos años) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
+| Xataka Magnet, 2026-11 (2T2026) | 7 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3, `REFUTED` |
+| eldiario.es, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×4, `UNVERIFIABLE` ×5 |
+| Público, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×2, `UNVERIFIABLE` ×7 |
+| El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
+
+The two 13-record pieces are the same press conference, and their verdicts
+are not the same: where eldiario fails four times, Público fails twice —
+not because its data differ, but because it printed its levels to the
+decimal. The audit's most repeatable lesson is that care, not access,
+decides most verdicts.
+
+**The missing inputs, as named by the records that needed them** — the
+ledger's refusal surface, with a count behind each: a stock of tenancies in
+force (four claims), the unsuppressed aggregate (four), the Govern's
+counterfactual model (two), the surface of rented floors in m² (two), the
+quarterly Catalan CPI (two), portal listings (two), and the enforcement
+statistics (one). Three more are one-offs the coverage table already
+declares: the national ZMRT totals (awaiting the seven BOE resolutions in
+`make fetch`), the AEAT microdata behind the Banco de España's tax series,
+and the mortgage-effort and transaction-price pair behind the purchase
+paragraph. Each is publishable by whoever owns it, and until then each
+converts a debate into an audit finding.
+
 ## Limits
 
 - Only claims the pinned data can decide. This is not a general fact-checking

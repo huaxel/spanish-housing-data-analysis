@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -171,6 +172,48 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
         assert f"{words[count]} `{verdict}`" in roadmap, (
             f"roadmap does not report {count} {verdict}"
         )
+
+
+@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
+def test_the_capstone_piece_table_matches_the_artifact():
+    """The cross-outlet table in the capstone is pinned to the artifact.
+
+    `docs/claim_audits.md` ends with a per-piece tally - one row per audited
+    article, with its record count and verdict mix. The prose around it
+    interprets the pattern; the tallies themselves are data, so they are
+    checked against `external_claims.json` the same way the roadmap counts
+    are: a record that changes verdict, a piece that gains one, or a row
+    edited by hand must all show up here as a multiset mismatch.
+    """
+    from collections import Counter, defaultdict
+
+    records = json.loads(ARTIFACT.read_text(encoding="utf-8"))["records"]
+    by_piece: dict[str, Counter] = defaultdict(Counter)
+    for record in records:
+        by_piece[record["url"]][record["verdict"]] += 1
+    artifact_rows = Counter(
+        (sum(counts.values()), tuple(sorted(counts.items()))) for counts in by_piece.values()
+    )
+
+    text = DOC.read_text(encoding="utf-8")
+    section = text[text.index("## What eleven passes establish") : text.index("## Limits")]
+    doc_rows = Counter()
+    for line in section.splitlines():
+        if not line.startswith("| ") or "---" in line:
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) != 3 or not cells[1].isdigit():
+            continue
+        counts: Counter = Counter()
+        for verdict, mult in re.findall(r"`(\w+)`(?: ×(\d+))?", cells[2]):
+            counts[verdict] = int(mult) if mult else 1
+        doc_rows[(int(cells[1]), tuple(sorted(counts.items())))] += 1
+
+    assert doc_rows == artifact_rows, (
+        "the capstone's per-piece table and the artifact disagree:\n"
+        f"doc only: {doc_rows - artifact_rows}\n"
+        f"artifact only: {artifact_rows - doc_rows}"
+    )
 
 
 @pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
