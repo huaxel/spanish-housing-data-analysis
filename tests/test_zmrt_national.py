@@ -520,6 +520,14 @@ def test_verdict_rule_branches_are_mechanical():
     assert v["pretrend_cells"] == [{"g": 2024, "k": -4, "pct": -4.88, "t": -2.5}]
 
 
+# The four sensitivity tests read the evaluation artifact rather than the
+# register; artifacts/ is git-ignored, so they skip on a fresh checkout.
+needs_evaluation = pytest.mark.skipif(
+    not (ROOT / "artifacts" / "zmrt_national.json").exists(),
+    reason="evaluation artifact not built (make analysis)",
+)
+
+
 REGISTER = (
     Path(__file__).resolve().parents[1] / "data" / "processed" / "catalonia_rent_control.parquet"
 )
@@ -981,6 +989,7 @@ def test_matching_carries_its_own_placebo():
     assert res["placebo"]["cells"] >= 1
 
 
+@needs_evaluation
 def test_marketwise_matching_prices_each_market_against_its_own_stratum():
     """The brief asked for the caliper market by market, not at the cohort median.
 
@@ -1046,6 +1055,7 @@ def test_matching_placebo_detects_a_diverging_control_group():
     assert res["placebo"]["att"] > 0, "treated were rising faster: the placebo must say so"
 
 
+@needs_evaluation
 def test_register_persistence_is_estimated_not_assumed():
     """The last assumed parameter in the variance chain, measured from the data.
 
@@ -1075,6 +1085,7 @@ def test_register_persistence_is_estimated_not_assumed():
     assert abs(block["rho_quarterly"]) <= 2 * block["se"]
 
 
+@needs_evaluation
 def test_spillover_sensitivity_brackets_the_threat_it_names():
     """Neighbouring markets absorbing displaced demand would bias the ATT to zero.
 
@@ -1129,6 +1140,7 @@ def test_spillover_sensitivity_brackets_the_threat_it_names():
     assert comarca["treated_in_mixed"] == 193
 
 
+@needs_evaluation
 def test_within_comarca_placebo_checks_the_pre_trend_the_pooled_one_cannot_see():
     """The local pre-trend, priced by the same FE structure as the estimate.
 

@@ -22,12 +22,19 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import audit_doc_numbers as audit  # noqa: E402
 
 NOTE = ROOT / "docs/explorations/catalonia_rent_control.md"
 ARTIFACT = ROOT / "artifacts/catalonia_rent_control.json"
+
+# Every check here resolves a figure from the artifact, and artifacts/ is
+# git-ignored: on a fresh checkout the contract is unverified, not satisfied,
+# so these skip rather than fail.
+pytestmark = pytest.mark.skipif(not ARTIFACT.exists(), reason="artifact not built (make analysis)")
 
 DESIGNS = {
     "A": "A_w1_vs_w2",

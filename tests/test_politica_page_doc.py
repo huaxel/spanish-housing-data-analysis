@@ -21,12 +21,19 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import audit_doc_numbers as audit  # noqa: E402
 
 PAGE = ROOT / "evidence/pages/politica.md"
 ARTIFACT = ROOT / "artifacts/catalonia_rent_control.json"
+
+# Every check here resolves a figure from the artifact, and artifacts/ is
+# git-ignored: on a fresh checkout the contract is unverified, not satisfied,
+# so these skip rather than fail.
+pytestmark = pytest.mark.skipif(not ARTIFACT.exists(), reason="artifact not built (make analysis)")
 
 # The page's three quoted ranges, and the designs each is taken over.
 # - rents: "en los cuatro diseños cuasi-experimentales" — A, B, C and D.

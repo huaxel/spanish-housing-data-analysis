@@ -19,12 +19,19 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import audit_doc_numbers as audit  # noqa: E402
 
 NOTE = ROOT / "docs/explorations/cadastre_all_capitals.md"
 ARTIFACT = ROOT / "artifacts/cadastre_all_capitals.json"
+
+# Every check here resolves a figure from the artifact, and artifacts/ is
+# git-ignored: on a fresh checkout the contract is unverified, not satisfied,
+# so these skip rather than fail.
+pytestmark = pytest.mark.skipif(not ARTIFACT.exists(), reason="artifact not built (make analysis)")
 
 # The four feeds the offline smoke test pins, by INE municipality.
 PILOT = {
