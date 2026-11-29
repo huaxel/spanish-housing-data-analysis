@@ -263,26 +263,32 @@ def test_block_bootstrap_refuses_single_treated_cluster():
     assert "single treated CCAA" in res["overall"]["block_note"]
 
 
-def _two_ccaa_panel():
-    """Treated markets in two CCAAs, so the CCAA block bootstrap can engage."""
+# One province per CCAA is enough to define a cluster; the count is the point.
+# One province per CCAA, in CCAA order: the block bootstrap counts clusters, so
+# mapping four Catalan provinces would yield nine regions, not twelve.
+REGIONS = ["04", "22", "33", "07", "35", "39", "05", "02", "08", "28", "31", "30"]
+
+
+def _two_ccaa_panel(regions: int = 12):
+    """Treated markets across many CCAAs, so the block bootstrap can engage."""
     obs = []
     treated: dict[str, int] = {}
+    codes = [f"{r}{i:03d}" for r in REGIONS[:regions] for i in range(6)]
+    controls = [f"{r}{i:03d}" for r in REGIONS[:regions] for i in range(6, 12)]
     for y in range(2020, 2025):
-        for code in _codes(0, 4) + [f"28{i:03d}" for i in range(4)]:
+        for code in codes:
             obs.append((code, y, 0.10 if y >= 2023 else 0.0))
-        for code in (
-            _codes(4, 8) + [f"28{i:03d}" for i in range(4, 12)] + [f"41{i:03d}" for i in range(8)]
-        ):
+        for code in controls:
             obs.append((code, y, 0.0))
-    for code in _codes(0, 4) + [f"28{i:03d}" for i in range(4)]:
+    for code in codes:
         treated[code] = 2023
     return obs, treated
 
 
 def test_block_bootstrap_is_seeded_and_reported():
     obs, treated = _two_ccaa_panel()
-    a = did.att_gt(obs, treated, min_treated=4, boot_reps=60, seed=42)
-    b = did.att_gt(obs, treated, min_treated=4, boot_reps=60, seed=42)
+    a = did.att_gt(obs, treated, min_treated=4, min_controls=4, boot_reps=60, seed=42)
+    b = did.att_gt(obs, treated, min_treated=4, min_controls=4, boot_reps=60, seed=42)
     assert a["overall"]["block_se"] == b["overall"]["block_se"]
     assert a["overall"]["block_reps"] >= 20
     assert a["overall"]["block_se"] is not None
@@ -586,17 +592,29 @@ def test_cluster_bootstrap_refuses_one_cluster_and_is_seeded():
     units = sorted({c for c, _, _ in obs})
     cohorts = [2023]
     one = did._cluster_boot(units, cohorts, years, ymap, treated, lambda c: "single", min_treated=4)
-    assert one == {"clusters": 1, "note": "single cluster: not resampled"}
+    assert one["clusters"] == 1 and "not priced" in one["note"]
+    # Between 2 and 9 clusters the resampling distribution is too lumpy to price
+    # variance, so it refuses rather than reporting a number that reads as
+    # precision. Four province blocks once returned half the market SE.
+    few = did._cluster_boot(units, cohorts, years, ymap, treated, lambda c: c[:2], min_treated=4)
+    assert few["clusters"] < did.MIN_BOOT_CLUSTERS
+    assert "not priced" in few["note"] and "se" not in few
     # Market-level resampling of a noiseless step adds no variance: a
     # bootstrap SE above zero here would be manufactured by the resampling.
-    flat = did._cluster_boot(units, cohorts, years, ymap, treated, lambda c: c, min_treated=4)
+    flat = did._cluster_boot(
+        units, cohorts, years, ymap, treated, lambda c: c, min_treated=2, min_controls=3
+    )
     assert flat["clusters"] == 16 and flat["se"] == 0.0
     # Deterministic draw sequence: the same seed must give the same SE.
     noise = {c: 0.01 * (i % 5) for i, c in enumerate(units)}
     noisy = [(c, y, v + noise[c] * (y - 2019)) for c, y, v in obs]
     ymap_n = {(c, y): v for c, y, v in noisy}
-    a = did._cluster_boot(units, cohorts, years, ymap_n, treated, lambda c: c, min_treated=4)
-    b = did._cluster_boot(units, cohorts, years, ymap_n, treated, lambda c: c, min_treated=4)
+    a = did._cluster_boot(
+        units, cohorts, years, ymap_n, treated, lambda c: c, min_treated=2, min_controls=3
+    )
+    b = did._cluster_boot(
+        units, cohorts, years, ymap_n, treated, lambda c: c, min_treated=2, min_controls=3
+    )
     assert a == b and a["reps"] >= 20 and a["se"] > 0
 
 
@@ -671,11 +689,21 @@ def test_register_sensitivity_answers_the_brief_and_agrees_with_the_headline():
             # Percentages are converted from log points everywhere, never copied.
             assert spec["pct"] == pytest.approx(100 * (math.exp(spec["att"]) - 1), abs=0.01)
             assert spec["t"] is None or spec["t"] < 0, "every base period must keep the sign"
-        # A single-CCAA sample cannot be resampled by CCAA; refusing is the
-        # honest behaviour, substituting the cell SE is not.
+        # A single-CCAA sample cannot be resampled by CCAA, and four province
+        # blocks are below the floor: both refuse rather than report an SE that
+        # shrinks as clusters are destroyed.
         assert sens[sample]["cluster"]["ccaa"]["clusters"] == 1
-        assert "not resampled" in sens[sample]["cluster"]["ccaa"]["note"]
+        assert "not priced" in sens[sample]["cluster"]["ccaa"]["note"]
+        assert "se" not in sens[sample]["cluster"]["ccaa"]
+        assert sens[sample]["cluster"]["provincia"]["clusters"] == 4
+        assert "not priced" in sens[sample]["cluster"]["provincia"]["note"]
         assert sens[sample]["cluster"]["market"]["reps"] >= 20
+        # The matching spec is the one introduced to fix selection, so it must
+        # carry the same kill criterion as the headline.
+        for spec in sens[sample]["matching"].values():
+            if "error" in spec:
+                continue
+            assert spec["placebo"] is not None
         # Both aggregates carry a market-bootstrap SE, so no published t rests
         # on the cell variance alone.
         for spec in sens[sample]["base_period"].values():
@@ -755,7 +783,15 @@ def test_aggregate_bootstrap_reports_both_aggregates_and_is_weaker_than_cells():
     ymap = {(c, y): v for c, y, v in noisy}
     years = sorted({y for _, y, _ in noisy})
     res = did._att_and_placebo(
-        units, [2023], years, ymap, treated, base_lag=1, min_treated=4, boot_reps=60
+        units,
+        [2023],
+        years,
+        ymap,
+        treated,
+        base_lag=1,
+        min_treated=2,
+        min_controls=3,
+        boot_reps=60,
     )
     assert res["boot_reps"] >= 20
     assert res["se_boot"] and res["t_boot"] is not None
@@ -764,3 +800,42 @@ def test_aggregate_bootstrap_reports_both_aggregates_and_is_weaker_than_cells():
     # its own bootstrap SE rather than inherit the cell one.
     assert res["placebo"] is not None
     assert "placebo_se_boot" in res and "placebo_t_boot" in res
+
+
+def test_matching_carries_its_own_placebo():
+    # The matching spec exists to fix selection on pre-growth, so the design's
+    # kill criterion has to apply to it: same matched controls, same reverse
+    # long difference as the headline placebos.
+    obs, treated = _matched_panel()
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    res = did._matched_att(
+        units, [2023], years, ymap, treated, band=0.05, pre_span=2, min_controls=5, min_treated=4
+    )
+    assert res["placebo"] is not None
+    # Flat pre-period by construction: the matched placebo must be zero, and a
+    # non-zero one here would be the estimator manufacturing a pre-trend.
+    assert res["placebo"]["att"] == pytest.approx(0.0)
+    assert res["placebo"]["cells"] >= 1
+
+
+def test_matching_placebo_detects_a_diverging_control_group():
+    # Treated rise faster than the *matched* controls before treatment. The
+    # matched estimate stays negative, so only the placebo can catch it.
+    obs = []
+    tr, ctrl = _codes(0, 4), _codes(10, 6)
+    for y in (2019, 2020, 2021, 2022, 2023, 2024):
+        for code in tr:
+            obs.append((code, y, min(0.05 * (y - 2019), 0.20) + (0.10 if y >= 2023 else 0.0)))
+        for code in ctrl:
+            obs.append((code, y, min(0.03 * (y - 2019), 0.12)))
+    treated = {code: 2023 for code in tr}
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    res = did._matched_att(
+        units, [2023], years, ymap, treated, band=0.40, pre_span=2, min_controls=5, min_treated=4
+    )
+    assert res["placebo"] is not None
+    assert res["placebo"]["att"] > 0, "treated were rising faster: the placebo must say so"

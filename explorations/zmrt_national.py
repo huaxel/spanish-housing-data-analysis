@@ -44,6 +44,10 @@ RENT_MEASURES = {
     "serpavi_p75": "ALQM2_LV_75_VC",
 }
 MIN_PRE_OBS = 4  # active market: >= 4 of 5 annual rent obs in 2019-2023
+# Resampling 4-9 clusters returns a smaller SE the fewer clusters are left, so
+# below this the bootstrap refuses rather than reporting a number that reads as
+# precision. Spain has 17 CCAA, so a national run is unaffected.
+MIN_BOOT_CLUSTERS = 10
 
 
 def first_treated_year(trimestre: str) -> int:
@@ -211,6 +215,7 @@ def _cell(
     control in the pre-period.
     """
     treat_dy = [ymap[(c, t)] - ymap[(c, b)] for c in group if (c, t) in ymap and (c, b) in ymap]
+    n_treated_distinct = len({c for c in group if (c, t) in ymap and (c, b) in ymap})
     hz = t if horizon is None else horizon
     in_group = set(group) if exclude_group else set()
     eligible = [
@@ -227,12 +232,15 @@ def _cell(
         if len(group_ccaa) == 1:
             only = group_ccaa.pop()
             local = [c for c in eligible if ccaa_of(c) == only]
-            if len(local) >= min_controls:
+            if len(set(local)) >= min_controls:
                 eligible = local
                 scope = f"ccaa:{only}"
-    # min_controls is a floor on the control group actually used, not just a
-    # threshold for preferring the same CCAA.
-    if len(eligible) < min_controls:
+    # Size floors count distinct markets, not rows. A cluster bootstrap resamples
+    # whole regions, so a market drawn twice appears twice in `group` and
+    # `eligible`; counting duplicates would let a resampled cohort clear a floor
+    # its real markets cannot (measured: a quarter of the draws on a synthetic
+    # panel of the national shape).
+    if len(set(eligible)) < min_controls:
         return None
     ctrl_dy = [ymap[(c, t)] - ymap[(c, b)] for c in eligible]
     if not treat_dy or not ctrl_dy:
@@ -254,6 +262,8 @@ def _cell(
         "se2_control": se2_control,
         "n_treated": len(treat_dy),
         "n_controls": len(ctrl_dy),
+        "n_treated_distinct": n_treated_distinct,
+        "n_controls_distinct": len(set(eligible)),
         "control_scope": scope,
         "group_ccaas": sorted({ccaa_of(c) for c in group}),
     }
@@ -308,7 +318,7 @@ def _overall_att(
             continue
         for t in [y for y in years if y >= g]:
             cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
-            if cell is None or cell["n_treated"] < min_treated:
+            if cell is None or cell["n_treated_distinct"] < min_treated:
                 continue
             rows.append(cell)
     if not rows:
@@ -399,7 +409,7 @@ def att_gt(
             continue
         for t in [y for y in years if y >= g]:
             cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
-            if cell is None or cell["n_treated"] < min_treated:
+            if cell is None or cell["n_treated_distinct"] < min_treated:
                 skipped.append(
                     {
                         "g": g,
@@ -427,7 +437,7 @@ def att_gt(
                 horizon=b,
                 exclude_group=True,
             )
-            if cell is None or cell["n_treated"] < min_treated:
+            if cell is None or cell["n_treated_distinct"] < min_treated:
                 continue
             placebos.append({"g": g, "t": t, "k": t - g, **cell})
     if not cells:
@@ -470,7 +480,17 @@ def att_gt(
         # A cluster bootstrap cannot price treatment variance when every
         # treated market sits in one CCAA (the Catalonia-only smoke test).
         block_note = f"single treated CCAA ({sorted(treated_ccaas)})"
-    elif boot_reps and len(ccaa_ids) >= 2:
+    elif len(ccaa_ids) < MIN_BOOT_CLUSTERS:
+        # Below this the resampling distribution is too lumpy to price variance,
+        # and the SE collapses as clusters are removed: four province blocks on
+        # the register sample returned 0.0039 against the market bootstrap's
+        # 0.0107 — precision improving as information is destroyed. Refusing is
+        # the honest answer; the caller reports DIRECTIONAL_ONLY instead.
+        block_note = (
+            f"{len(ccaa_ids)} clusters < {MIN_BOOT_CLUSTERS}: cluster bootstrap "
+            "not priced at this level"
+        )
+    elif boot_reps and len(ccaa_ids) >= MIN_BOOT_CLUSTERS:
         for _ in range(boot_reps):
             picked = [ccaa_ids[rng.randrange(len(ccaa_ids))] for _ in range(len(ccaa_ids))]
             # Duplicated cluster members stay duplicated in the list, which is
@@ -641,7 +661,7 @@ def att_by_pregrowth(
             group = [c for c in cohort if c in members]
             for t in [y for y in years if y >= g]:
                 cell = _cell(units, group, t, b, ymap, treated, min_controls, True)
-                if cell is None or cell["n_treated"] < min_treated:
+                if cell is None or cell["n_treated_distinct"] < min_treated:
                     continue
                 rows.append(cell)
         return _weighted(rows) if rows else None
@@ -870,7 +890,7 @@ def _att_and_placebo(
                 continue
             for t in [y for y in years if y >= g]:
                 cell = _cell(subset, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
-                if cell is None or cell["n_treated"] < min_treated:
+                if cell is None or cell["n_treated_distinct"] < min_treated:
                     continue
                 post.append({**cell, "g": g, "t": t, "k": t - g})
             for t in [y for y in years if b - pre_periods <= y < b]:
@@ -886,7 +906,7 @@ def _att_and_placebo(
                     horizon=b,
                     exclude_group=True,
                 )
-                if cell is None or cell["n_treated"] < min_treated:
+                if cell is None or cell["n_treated_distinct"] < min_treated:
                     continue
                 pre.append({**cell, "g": g, "t": t, "k": t - g})
         return post, pre
@@ -965,8 +985,11 @@ def _cluster_boot(
     for u in units:
         groups[cluster_of(u)].append(u)
     ids = sorted(groups)
-    if len(ids) < 2:
-        return {"clusters": len(ids), "note": "single cluster: not resampled"}
+    if len(ids) < MIN_BOOT_CLUSTERS:
+        return {
+            "clusters": len(ids),
+            "note": f"{len(ids)} clusters < {MIN_BOOT_CLUSTERS}: not priced",
+        }
     rng = random.Random(seed)
     draws: list[float] = []
     for _ in range(reps):
@@ -1011,6 +1034,7 @@ def _matched_att(
     pre_span: int = 8,
     min_treated: int = 5,
     min_controls: int = 10,
+    pre_periods: int = 4,
 ) -> dict:
     """ATT with controls matched on pre-period growth (coarsened exact).
 
@@ -1018,9 +1042,48 @@ def _matched_att(
     control group prices treatment against a slower-moving counterfactual. Each
     cohort keeps only untreated markets whose log-rent growth over the two
     years before the base period sits within `band` log points of the cohort
-    median. This is the specification-curve axis that can actually bind.
+    median. This is the specification-curve axis that can actually bind, and it
+    carries its own pre-period placebos: this is the one specification introduced
+    to fix selection on pre-growth, so it is the one that most needs the design's
+    own kill criterion applied to it.
     """
+
+    def _cell_matched(
+        group: list[str], centre: float, t: int, b: int, pre_base: int, p: int, horizon: int
+    ) -> dict | None:
+        """Matched 2x2 cell; `t`/`b` swap for placebos, `pre_base` never does.
+
+        The matching covariate is growth from `p` to `pre_base`, which is the
+        cohort's own base period. Deriving it from the `t`/`b` arguments would
+        silently match placebo cells on the reverse difference and empty the
+        control group — the bug this parameter exists to prevent.
+        """
+        treat_dy = [ymap[(c, t)] - ymap[(c, b)] for c in group if (c, t) in ymap and (c, b) in ymap]
+        ctrl: list[float] = []
+        for c in units:
+            if c in group or (treated.get(c) is not None and treated[c] <= horizon):
+                continue
+            if (c, t) not in ymap or (c, b) not in ymap or (c, p) not in ymap:
+                continue
+            if (c, pre_base) not in ymap:
+                continue
+            if abs((ymap[(c, pre_base)] - ymap[(c, p)]) - centre) <= band:
+                ctrl.append(ymap[(c, t)] - ymap[(c, b)])
+        if len(treat_dy) < min_treated or len(ctrl) < min_controls:
+            return None
+        mt, mc = _mean(treat_dy), _mean(ctrl)
+        vt, vc = _var(treat_dy), _var(ctrl)
+        se2 = (vt or 0.0) / len(treat_dy) + (vc or 0.0) / len(ctrl)
+        return {
+            "t": t,
+            "att": mt - mc,
+            "se": math.sqrt(se2) if se2 > 0 else None,
+            "n_treated": len(treat_dy),
+            "n_controls": len(ctrl),
+        }
+
     rows: list[dict] = []
+    placebos: list[dict] = []
     for g, _ccaa, group in _cohort_groups(units, treated, cohorts):
         b = g - base_lag
         p = b - pre_span
@@ -1033,38 +1096,19 @@ def _matched_att(
         mid = len(g_pre) // 2
         centre = g_pre[mid] if len(g_pre) % 2 else 0.5 * (g_pre[mid - 1] + g_pre[mid])
         for t in [y for y in years if y >= g]:
-            treat_dy = [
-                ymap[(c, t)] - ymap[(c, b)] for c in group if (c, t) in ymap and (c, b) in ymap
-            ]
-            ctrl: list[float] = []
-            for c in units:
-                if c in group or treated.get(c) is not None and treated[c] <= t:
-                    continue
-                if (c, t) not in ymap or (c, b) not in ymap or (c, p) not in ymap:
-                    continue
-                if abs((ymap[(c, b)] - ymap[(c, p)]) - centre) <= band:
-                    ctrl.append(ymap[(c, t)] - ymap[(c, b)])
-            if len(treat_dy) < min_treated or len(ctrl) < min_controls:
+            cell = _cell_matched(group, centre, t, b, b, p, horizon=t)
+            if cell is None:
                 continue
-            mt, mc = _mean(treat_dy), _mean(ctrl)
-            vt, vc = _var(treat_dy), _var(ctrl)
-            se2 = (vt or 0.0) / len(treat_dy) + (vc or 0.0) / len(ctrl)
-            rows.append(
-                {
-                    "g": g,
-                    "t": t,
-                    "k": t - g,
-                    "att": mt - mc,
-                    "se": math.sqrt(se2) if se2 > 0 else None,
-                    "n_treated": len(treat_dy),
-                    "n_controls": len(ctrl),
-                    "centre": centre,
-                }
-            )
+            rows.append({**cell, "g": g, "k": t - g, "centre": centre})
+        for t in [y for y in years if b - pre_periods <= y < b]:
+            cell = _cell_matched(group, centre, b, t, b, p, horizon=b)
+            if cell is None:
+                continue
+            placebos.append({**cell, "g": g, "k": t - g, "centre": centre})
     if not rows:
         return {"band": band, "error": "no estimable matched cells"}
     overall = _weighted(rows)
-    return {
+    out: dict = {
         "band": band,
         "att": round(overall["att"], 6),
         "pct": round(100 * (math.exp(overall["att"]) - 1), 2),
@@ -1072,7 +1116,18 @@ def _matched_att(
         "t": round(overall["t_stat"], 2) if overall["t_stat"] else None,
         "cells": len(rows),
         "mean_controls": round(sum(r["n_controls"] for r in rows) / len(rows), 1),
+        "placebo": None,
     }
+    if placebos:
+        pre = _weighted(placebos)
+        out["placebo"] = {
+            "att": round(pre["att"], 6),
+            "pct": round(100 * (math.exp(pre["att"]) - 1), 2),
+            "se": round(pre["se"], 6) if pre["se"] else None,
+            "t": round(pre["t_stat"], 2) if pre["t_stat"] else None,
+            "cells": pre["cells"],
+        }
+    return out
 
 
 def register_sensitivity(pack: dict) -> dict:

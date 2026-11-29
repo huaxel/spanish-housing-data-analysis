@@ -154,8 +154,11 @@ which several CCAA designate no longer collapses every cell of that cohort onto
 the national control pool — the specification the design note rejects on placebo
 grounds. The change is behaviour-preserving where it must be: on the
 single-CCAA smoke test the artifact is byte-identical apart from the new
-`group_ccaas` label. What remains open is the block bootstrap between 2 and ~10
-clusters, the missing placebo on the matching spec, and within-comarca FE.
+`group_ccaas` label. What remains open: within-comarca FE, the matching caliper (matched at the
+cohort median, 0.10-0.40 log points of two-year growth, coarser than
+"coarsened exact" suggests), and the cohort renormalisation inside the block
+bootstrap — the bootstrap now refuses below 10 blocks and its duplicate-counts
+problem is fixed, but draws that drop a whole cohort still move the estimand.
 
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still

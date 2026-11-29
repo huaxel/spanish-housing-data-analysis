@@ -367,31 +367,50 @@ the variance sum `Σ w²·se²` assumes. The cell SE understates by roughly half
 | Blocks | Clusters | SE (pp) | t | 95% interval |
 | --- | --- | --- | --- | --- |
 | market | 310 | 1.07 | −6.6 | −8.8% to −4.9% |
-| provincia | 4 | 0.39 | −18.2 | −7.5% to −6.1% |
+| provincia | 4 | refused | — | — |
 | CCAA | 1 | refused | — | — |
 
 Province is the finest level Catalonia offers here, and four clusters cannot be
-resampled credibly — the draws are too lumpy and the SE too small, so it is
-reported and not used. On a national register with several treated CCAAs the
-CCAA block engages instead. Until then the market-level figure is the
-conservative one and it is the one to quote. Note this weakens the precision
-claim, not the sign: the interval still excludes zero by 4.9 pp.
+resampled credibly. This table first reported the province SE (0.39 pp,
+t −18.2) as "not used", which was the wrong call: an SE that shrinks as
+information is destroyed is not a number that belongs in a table for a reader
+to pick up, and 4 clusters is short under any rule of thumb. The bootstrap now
+refuses below a floor of 10 blocks and says so in the artifact, and
+`verdict()` treats a missing block SE as `DIRECTIONAL_ONLY` rather than falling
+back to the cell t. Spain has 17 CCAA, so a national run clears the floor. Until
+then the market-level figure is the conservative one and it is the one to
+quote. Note this weakens the precision claim, not the sign: the interval still
+excludes zero by 4.9 pp.
 
 **Matching on pre-growth.** Designated municipalities are fast-growing, so an
 unmatched control group prices the cap against a slower counterfactual. Keeping
 only untreated markets within a band of the cohort's own two-year pre-growth
 (median growth at the base quarter):
 
-| Band (log points) | All active markets | Controls/cell | Balanced |
-| --- | --- | --- | --- |
-| 0.10 | −5.81% | 35 | −6.76% |
-| 0.20 | −6.57% | 48 | −7.18% |
-| 0.40 | −6.66% | 54 | −7.69% |
+| Band (log points) | All active markets | t | Controls/cell | Placebo | Balanced |
+| --- | --- | --- | --- | --- | --- |
+| 0.10 | −5.81% | −10.5 | 35 | −0.49% (t −0.7) | −6.76% |
+| 0.20 | −6.57% | −12.6 | 48 | −0.03% (t −0.0) | −7.18% |
+| 0.40 | −6.66% | −12.8 | 54 | +0.36% (t 0.5) | −7.69% |
 
 Tightening the control pool to a tenth of a log point moves the estimate from
 −6.83% to −5.81% and still clears |t| = 10. Selection on pre-growth accounts
 for about 1 pp of a 7 pp effect, so the effect is not selection — but the
 headline is the upper end of what matching supports, not the middle.
+
+The placebo column exists because a reviewer pointed out that the one
+specification introduced to fix selection was the one specification never tested
+against the design's own kill criterion. It now carries the same matched
+controls and the same reverse long difference as the headline placebos. Two
+things came out of adding it. The first version matched placebo cells on the
+*reversed* difference, taking the covariate from the swapped t/b arguments, and
+it duly manufactured a pre-trend of +3.10% (t 4.06) at exactly the sensitivity
+the conservative reading depends on. That was a bug, not a finding, and it is
+why the covariate is now computed from the base period explicitly (`pre_base`)
+rather than from whatever the loop happens to pass. Matched correctly, the tight
+calipers are flat, so the conservative −5.81% is licensed by a placebo that
+passes. The one cell that does not is the balanced sample at band 0.40
+(+1.58%, t 2.4), which nobody should be quoting.
 
 Taken together: the register says the cap moved filed rents by −6% to −8%, with
 −5.8% the most conservative defensible figure once controls are matched and
@@ -452,24 +471,27 @@ what happened to it:
 | The TWFE event-study pre-leads were in the artifact and in no document, though this note promised them | Reported above |
 | `n_ccaa: 1` read as a Catalonia-only sample when the control pool was all-Spain | Renamed to `n_ccaa_treated` / `n_ccaa_sampled` (1 and 17) |
 | `prefer_same_ccaa` silently fell back to national controls whenever a cohort spanned two CCAAs — i.e. for every year in which two regions designate at once, which the national register will be full of | Fixed at the cause: cells are keyed by **(year, CCAA)** (`_cohort_groups`), so each region keeps its own untreated markets and the comparison never degrades because somewhere else also capped rents. `national_pool_cells` now reports the cells that fall back for the honest reason — the region's own pool was below the floor |
+| The matching specification had no placebo — the one spec introduced to fix selection was the one never tested against the kill criterion | Added, and it earned its keep within the hour: the first version matched on the reversed difference and manufactured a +3.10% (t 4.06) pre-trend. Corrected, the tight calipers are flat, so −5.81% is licensed |
+| The block bootstrap engaged at 4 clusters and returned an SE *below* the cell SE (0.39 pp) — precision improving as information is destroyed | Refuses below 10 blocks and says so; `verdict()` treats a missing block SE as `DIRECTIONAL_ONLY`. Resampled duplicates no longer clear size floors the real markets cannot (`n_treated_distinct` / `n_controls_distinct`) |
 | "~317 declared" had no artifact behind it | Removed |
 | Spec-curve range and mechanism halves were quoted in log points as percentages | Corrected |
 
 Still open, and named rather than fixed:
 
-- **The block bootstrap is unpinned between 2 and ~10 clusters.** On the register
-  it engages at 4 provinces and returns an SE *smaller* than the cell SE
-  (0.39 pp), which is precision improving as information is destroyed; on
-  synthetic panels of the national shape it over-corrects. Market blocks are
-  used and province blocks are reported-not-used, but nothing in the code
-  enforces which. Resampling duplicated ids also lets a resampled cohort admit
-  markets the point estimator excludes, so `block_se` is not trustworthy below
-  a handful of clusters.
-- **The matching check has no placebo.** `_matched_att` is the one
-  specification introduced to fix selection on pre-growth and the one never
-  checked against the design's own kill criterion.
 - **The caliper is 0.10–0.40 log points of two-year growth**, i.e. 10–40 pp of
-  cumulative growth, which is coarser than "coarsened exact" suggests.
+  cumulative growth, which is coarser than "coarsened exact" suggests, and the
+  cohort is matched at its *median* pre-growth rather than market by market.
+- **Cluster resampling still over-corrects above the floor.** Ten or more blocks
+  get a priced SE, but on synthetic panels of the national shape the resampled
+  SE ran ~59% above a Monte-Carlo truth whenever whole cohorts dropped out of
+  some draws: `_overall_att` silently renormalises over the surviving cohorts,
+  so the estimand moves between draws. The floor and the distinct-market floors
+  stop the worst of it; the renormalisation is still there.
+- **Small-cluster behaviour is refused, not fixed.** Below the floor the
+  bootstrap declines to price variance rather than reporting an SE that shrinks
+  as clusters are removed. The better tool is a wild-cluster bootstrap-t, which
+  already exists for the TWFE path and is not wired into the group-time
+  aggregate.
 - **Within-comarca FE**, named as the spillover sensitivity at the top of this
   note, is implemented nowhere.
 - **Power.** Wave-1 cohorts have one post year on SERPAVI. The reviewers both

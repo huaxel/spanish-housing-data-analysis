@@ -20,9 +20,11 @@ merely unanswered: the timing sensitivity (declaration quarter vs
 date. The cohort-key problem — a year in which two CCAAs designate disabled the
 within-CCAA control rule for that whole cohort — is fixed: cells are keyed by
 (year, CCAA) and the single-CCAA artifact is unchanged apart from a new
-`group_ccaas` label. A second pass should start from what is still open
-(bootstrap behaviour below ~10 clusters, no placebo on the matching spec, no
-comarca-level spillover check) and from the national run itself.
+`group_ccaas` label. The matching specification now carries its own placebo, and the
+block bootstrap refuses below ten clusters instead of reporting an SE that
+shrinks as clusters are removed. A second pass should start from what is still
+open — within-comarca FE, the matching caliper, and the cohort renormalisation
+inside the bootstrap — and from the national run itself.
 
 ## Verdict requested
 
