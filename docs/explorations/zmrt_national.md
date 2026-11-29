@@ -193,7 +193,7 @@ document checks nothing. (The bounds are deliberate: an exact census would have
 to be edited on every prose change, which is how a number stops being read. A
 test enforces that the counts have not dropped below what is claimed here.) What
 exists instead is a deliberately narrower contract,
-`tests/test_zmrt_national_doc.py`: **68 hand-listed figures** — the ones an
+`tests/test_zmrt_national_doc.py`: **69 hand-listed figures** — the ones an
 argument depends on, out of the 400-odd distinct values this file contains — plus
 five tables compared row by row (the spillover battery, the base-quarter battery,
 the two matching comparisons, the aggregate-SE family and the ρ family's ranges),
@@ -687,6 +687,12 @@ lot.
 | pre-trend failures, gate priced by ρ = ½ | 11 of 200, against 49 under the block gate |
 | A2's own 80%-power MDE | **2.56 pp** |
 | the refused block SE's MDE | 1.60 pp |
+
+One reading caution: `mean_derived_se` in the artifact is not a second route
+agreeing with `mean_shared_se`. The ρ = ½ aggregate of the cells *is* the
+estimator's `se_shared_arm`, bit for bit, so the two columns are one computation
+reported under two names — each is the right name in its own block, and treating
+their agreement as corroboration would be a mistake.
 
 So A2 does not buy its power with false positives — 4.0% against the 5% the
 threshold promises — and it does not leave identifiability alone either: pricing

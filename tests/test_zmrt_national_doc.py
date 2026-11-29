@@ -380,6 +380,14 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
         2,
         0.005,
     ),
+    (
+        "A2 derived SE, which is also the shared-arm SE",
+        CALIB,
+        ("results", "national_shape_a2_at_own_mde", "mean_derived_se"),
+        100,
+        1,
+        0.05,
+    ),
     # The register-shape battery: what each variance route does at the shape the
     # register actually has, which is the table the note's conclusion rests on.
     (
