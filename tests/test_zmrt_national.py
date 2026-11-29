@@ -999,3 +999,52 @@ def test_spillover_sensitivity_brackets_the_threat_it_names():
     assert comarca["t"] == -8.01
     assert comarca["mixed_comarcas"] == 26
     assert comarca["treated_in_mixed"] == 193
+
+
+def test_within_comarca_placebo_checks_the_pre_trend_the_pooled_one_cannot_see():
+    """The local pre-trend, priced by the same FE structure as the estimate.
+
+    Design D carries a within-comarca placebo; this harness used to report the
+    pooled one only, so a pre-trend running through the comarca rather than the
+    market was invisible to it. The placebo now runs the identical fit on
+    pre-treatment quarters with the cap dated four quarters early and only the
+    first wave flagged.
+
+    It passes at 5% and, more usefully, fails in the safe direction: the fake
+    coefficient is *positive* (+1.12%, t 1.77), so the local pre-trend would
+    attenuate a negative ATT rather than manufacture one. t 1.77 is close to the
+    threshold and is the weakest residual in the register block — reported, not
+    rounded into a pass.
+
+    The independent check is the group-time placebo cell that dates the same
+    cohort four quarters early: it lands on +2.65% with SE 1.49%, i.e. t 1.77.
+    Two different estimators, same t, which is what makes this a measurement
+    rather than a reassuring number.
+    """
+    import json
+
+    data = json.loads((ROOT / "artifacts" / "zmrt_national.json").read_text())
+    block = data["register_quarterly"]
+    placebo = block["twfe_comarca_placebo"]
+
+    assert placebo["pct"] == 1.12
+    assert placebo["t"] == 1.77
+    # The fake date is four quarters before the real first wave, and the sample
+    # stops at the real one.
+    assert placebo["true_first_wave"] - placebo["placebo_date"] == 4
+    assert placebo["n_obs"] < block["twfe_comarca"]["n_obs"]
+
+    # A pre-trend in the safe direction cannot produce the headline.
+    assert placebo["beta"] > 0 > block["twfe_comarca"]["beta"]
+    assert abs(placebo["t"]) < 1.96
+
+    # The group-time placebo cell at the same fake date agrees on the t.
+    cell = next(
+        c for c in block["placebos"] if c["g"] == placebo["true_first_wave"] and c["k"] == -4
+    )
+    assert round(cell["att"] / cell["se"], 2) == placebo["t"]
+
+    # Balanced sample: same conclusion, thinner.
+    bal = block["balanced"]["twfe_comarca_placebo"]
+    assert bal["pct"] == 1.09
+    assert abs(bal["t"]) < 1.96

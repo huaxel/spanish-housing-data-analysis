@@ -1720,6 +1720,60 @@ def estimate_persistence() -> dict:
     }
 
 
+def _within_comarca_fit(
+    sample: list[tuple[str, int, float]],
+    comarca_of: dict[str, str],
+    date_of: dict[str, int],
+) -> dict:
+    """TWFE with municipality FE + comarca x quarter FE on one sample.
+
+    The Catalan Design D specification. Absorbing comarca x quarter means a cap
+    in one market cannot be credited with a rent movement it shares with the
+    markets beside it, so the coefficient is identified only off comarcas that
+    hold both capped and uncapped markets — reported rather than assumed.
+
+    `date_of` is the treatment date to *test*, not necessarily the real one:
+    the placebo passes an earlier date on a pre-treatment sample, which is how
+    the same FE structure becomes a pre-trend check.
+    """
+    if not sample:
+        return {"beta": None, "pct": None, "reason": "no observations in sample"}
+    units = [c for c, _, _ in sample]
+    cq_times = [f"{comarca_of.get(c, c)}|{qi}" for c, qi, _ in sample]
+    y_cq = two_way_demean([v for _, _, v in sample], units, cq_times)
+    d_cq = two_way_demean(
+        [1.0 if (c in date_of and qi >= date_of[c]) else 0.0 for c, qi, _ in sample],
+        units,
+        cq_times,
+    )
+    by_comarca: dict[str, set[str]] = defaultdict(set)
+    for c, _, _ in sample:
+        by_comarca[comarca_of.get(c, c)].add("treated" if c in date_of else "control")
+    mixed = {k for k, v in by_comarca.items() if len(v) == 2}
+    treated_in_mixed = {c for c in set(units) if c in date_of and comarca_of.get(c, c) in mixed}
+    if len(mixed) < 2 or len(treated_in_mixed) < 5:
+        return {
+            "beta": None,
+            "pct": None,
+            "reason": (
+                f"{len(mixed)} comarcas contain both treated and untreated markets "
+                f"and {len(treated_in_mixed)} treated markets sit in them: not enough "
+                "within-comarca variation to identify the coefficient"
+            ),
+        }
+    fit = ols.ols_cluster([[v] for v in d_cq], y_cq, units)
+    beta, se = fit["beta"][0], fit["se"][0]
+    return {
+        "beta": round(beta, 6),
+        "pct": round(100 * (math.exp(beta) - 1), 2),
+        "se": round(se, 6),
+        "t": round(beta / se, 2) if se > 1e-12 else None,
+        "mixed_comarcas": len(mixed),
+        "treated_in_mixed": len(treated_in_mixed),
+        "n_obs": len(sample),
+    }
+
+
 def run_register_outcome() -> dict:
     """Same group-time ATT on the Incasòl deposit register, at quarter grain.
 
@@ -1768,42 +1822,24 @@ def run_register_outcome() -> dict:
         d_dm = two_way_demean(d_raw, units, times)
         fit = ols.ols_cluster([[v] for v in d_dm], y_dm, units)
         beta, se = fit["beta"][0], fit["se"][0]
-        # Within-comarca FE (the Catalan Design D specification): municipality FE
-        # plus comarca x quarter FE, so a cap in one market cannot be credited
-        # with a rent movement it shares with the markets beside it. Identification
-        # now comes only from comarcas that contain both treated and untreated
-        # markets, which is reported rather than assumed.
+        # Within-comarca FE (the Catalan Design D specification), plus its
+        # placebo: the same FE structure on pre-treatment quarters only, with the
+        # cap dated four quarters before it happened and only the first wave
+        # flagged. If pre-trends run through the comarca rather than the market,
+        # the fake coefficient is where they show up.
         comarca_of = pack.get("comarca") or {}
-        cq_times = [f"{comarca_of.get(c, c)}|{qi}" for c, qi, _ in obs]
-        y_cq = two_way_demean(y_raw, units, cq_times)
-        d_cq = two_way_demean(d_raw, units, cq_times)
-        mixed = set()
-        by_comarca: dict[str, set[str]] = defaultdict(set)
-        for c, _, _ in obs:
-            by_comarca[comarca_of.get(c, c)].add("treated" if c in treated else "control")
-        mixed = {k for k, v in by_comarca.items() if len(v) == 2}
-        treated_in_mixed = {c for c in units_keep if c in treated and comarca_of.get(c, c) in mixed}
-        twfe_comarca: dict = {}
-        if len(mixed) >= 2 and len(treated_in_mixed) >= 5:
-            fit_cq = ols.ols_cluster([[v] for v in d_cq], y_cq, units)
-            beta_cq, se_cq = fit_cq["beta"][0], fit_cq["se"][0]
-            twfe_comarca = {
-                "beta": round(beta_cq, 6),
-                "pct": round(100 * (math.exp(beta_cq) - 1), 2),
-                "se": round(se_cq, 6),
-                "t": round(beta_cq / se_cq, 2) if se_cq > 1e-12 else None,
-                "mixed_comarcas": len(mixed),
-                "treated_in_mixed": len(treated_in_mixed),
-            }
-        else:
-            twfe_comarca = {
-                "beta": None,
-                "reason": (
-                    f"{len(mixed)} comarcas contain both treated and untreated markets "
-                    f"and {len(treated_in_mixed)} treated markets sit in them: not enough "
-                    "within-comarca variation to identify the coefficient"
-                ),
-            }
+        twfe_comarca = _within_comarca_fit(obs, comarca_of, treated)
+        twfe_comarca_placebo: dict = {}
+        first_wave = min(treated.values()) if treated else None
+        if first_wave is not None:
+            fake = {c: first_wave - 4 for c, g in treated.items() if g == first_wave}
+            twfe_comarca_placebo = _within_comarca_fit(
+                [row for row in obs if row[1] < first_wave], comarca_of, fake
+            )
+            twfe_comarca_placebo["placebo_date"], twfe_comarca_placebo["true_first_wave"] = (
+                first_wave - 4,
+                first_wave,
+            )
         overall = att.get("overall")
         return {
             "n_units": len(units_keep),
@@ -1824,6 +1860,7 @@ def run_register_outcome() -> dict:
                 "t": round(beta / se, 2) if se > 1e-12 else None,
             },
             "twfe_comarca": twfe_comarca,
+            "twfe_comarca_placebo": twfe_comarca_placebo,
         }
 
     full = _estimate(active)

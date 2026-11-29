@@ -221,9 +221,12 @@ three scopes (−7,23% neighbours, −7,17% other comarcas, −6,83% within-CCAA
 headline on the full sample) where the threat predicts it should be the smallest.
 The one place the check could not run is the balanced sample, whose
 outside-comarca pool cannot clear the control floor and silently falls back to all
-controls — reported as a fallback rather than a pass. What remains open: the
-within-comarca *placebo* (Design D's local pre-trend t is not yet reproduced),
-the matching caliper (matched at the
+controls — reported as a fallback rather than a pass. That specification now carries
+its own placebo too — the same fit on pre-treatment quarters with the cap dated
+four quarters early — and it lands at +1,12% (t 1,77): passing at 5%, and in the
+direction that attenuates rather than manufactures the negative ATT, which the
+group-time placebo cell at the same fake date independently reproduces (+2,65%,
+t 1,77). What remains open: the matching caliper (matched at the
 cohort median, 0.10-0.40 log points of two-year growth, coarser than
 "coarsened exact" suggests), and the cohort renormalisation inside the block
 bootstrap — the bootstrap now refuses below 10 blocks and its duplicate-counts

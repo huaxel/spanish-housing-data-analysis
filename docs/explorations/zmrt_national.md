@@ -249,6 +249,18 @@ regression (Catalan Design D) moves the coefficient from −5.79% to **−5.73%*
 markets (193 treated). In the balanced sample it moves −6.31% (t −7.77) over 17
 mixed comarcas. Absorbing the local shock leaves the estimate where it was.
 
+That specification now carries its own placebo, which is the pre-trend the pooled
+one cannot see. The same fit runs on pre-treatment quarters only, with the cap
+dated four quarters early and only the first wave flagged: **+1.12% (t 1.77)**
+on the full sample, +1.09% (t 1.61) balanced. It passes at 5%, and its sign is
+the useful part — a positive local pre-trend attenuates a negative ATT rather
+than manufacturing one, so the within-comarca estimate is if anything
+conservative. The margin is thin (1.77 against 1.96) and this is now the weakest
+residual in the register block, so it is reported rather than rounded into a
+pass. It is not a lone number either: the group-time placebo cell that dates the
+same cohort four quarters early gives +2.65% with SE 1.49%, which is t 1.77 as
+well. Two estimators, one magnitude.
+
 ## Outcome grain and timing: the register check (2026-11)
 
 "Threats" names the outcome grain as make-or-break: SERPAVI is annual and is a
@@ -1070,12 +1082,12 @@ Still open, and named rather than fixed:
   or understates it. The tools that hold are the ones that treat the cell as the
   unit — the ρ = ½ aggregate (94–96%) and the market bootstrap (95.5% at the
   register's own shape) — and that is now an argument rather than a preference.
-- **Within-comarca FE is implemented, and so is its ATT analogue**, and both
-  agree that spillover is not manufacturing the estimate (see the sensitivity
-  battery). What is *not* implemented is the placebo for the within-comarca
-  specification: Design D carries a within-comarca pre-trend t, and this harness
-  reports the pooled one only. That is the remaining piece of the spillover
-  check, not of the headline claim.
+- ~~**Within-comarca FE**, named as the spillover sensitivity at the top of this
+  note, is implemented nowhere.~~ Closed: FE, the ATT analogue on a
+  comarca-defined control pool, and the local placebo are all in the register
+  block, and all three say spillover is not manufacturing the estimate. The
+  placebo is the weakest of them at t 1.77, which is the number to watch if the
+  sample grows.
 - **Power.** Wave-1 cohorts have one post year on SERPAVI. The reviewers both
   asked whether the first national estimate is worth reviewing at all; the
   pre-registered rule answers it with a bound rather than a promise, and

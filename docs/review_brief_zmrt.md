@@ -51,9 +51,12 @@ fixed effects are now in, both as FE (comarca×quarter: −5,73%, t −8,01, aga
 spillover threat rather than confirming it: the next-door control produces the
 largest ATT of the three scopes, and the balanced sample's outside-comarca pool
 cannot clear the control floor and falls back to all controls, which is a check
-that could not run. What is still open: the within-comarca placebo (the local pre-trend t,
-as distinct from the pooled one this harness reports), and the matching caliper
-applied market by market. Full disposition table in the same section of the
+that could not run. Its local placebo is in as well — the
+same fit on pre-treatment quarters with the cap dated four quarters early —
+at +1,12% (t 1,77), passing at 5% and pointing the harmless way, with the
+group-time placebo cell at that same fake date reproducing the t exactly. What is
+still open: the matching caliper applied market by market, and the cohort
+renormalisation inside the block bootstrap. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than
