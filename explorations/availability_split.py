@@ -88,7 +88,8 @@ select p.cpro, p.provincia, np.todas, np.principal, np.no_principal,
        100.0 * m.share_no_principal * m.share_turistica_no_princ as pct_turistica,
        100.0 * m.share_no_principal * (1 - m.share_turistica_no_princ) as pct_residual,
        m.eur_m2_libre as price, m.viv_por_1000_hab,
-       100.0 * np.no_principal / np.todas as census_pct_no_principal
+       100.0 * np.no_principal / np.todas as census_pct_no_principal,
+       m.poblacion, m.viv_turisticas, m.viviendas_total
 from np
 join mart_provincia_anual m on m.cpro = np.cpro and m.anyo = {YEAR_PRICE}
 join dim_territorio p on p.cpro = np.cpro
@@ -110,6 +111,19 @@ select 100.0 * v11.v / v11.d as s11, 100.0 * v21.v / v21.d as s21
 from v11 join v21 using (cpro)
 """
 
+# Census-aligned demographic change: the stock geography is Censo 2021, so the
+# window that produced it is 2011-2021. Used only to check the reading that the
+# residual sits where people are leaving, not as a driver of anything.
+POPULATION = """
+select cpro,
+       100.0 * (max(case when anyo = 2021 then poblacion end)
+                - max(case when anyo = 2011 then poblacion end))
+             / max(case when anyo = 2011 then poblacion end) as pop_growth
+from mart_provincia_anual
+where anyo in (2011, 2021)
+group by 1
+"""
+
 MUNICIPAL = f"""
 with i as (
   select municipio, provincia_cod,
@@ -122,7 +136,7 @@ m as (
   select municipio, cpro, rent_eur_m2, poblacion
   from muni_all where anyo = {YEAR_RENT} and rent_eur_m2 is not null)
 select 100.0 * i.vac / i.tot as pct_vacia, 100.0 * i.esp / i.tot as pct_esporadico,
-       m.rent_eur_m2, m.poblacion
+       m.rent_eur_m2, m.poblacion, i.tot
 from i join m on m.cpro = i.provincia_cod and m.municipio = i.municipio
 where i.tot > 0
 """
@@ -130,6 +144,42 @@ where i.tot > 0
 
 def corr(rows, i, j):
     return round(st.correlation([r[i] for r in rows], [r[j] for r in rows]), 3)
+
+
+def ranks(values):
+    """Average ranks, so tied values do not bias the rank correlation."""
+    order = sorted(range(len(values)), key=lambda k: values[k])
+    out = [0.0] * len(values)
+    i = 0
+    while i < len(values):
+        j = i
+        while j + 1 < len(values) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        mid = (i + j) / 2
+        for k in range(i, j + 1):
+            out[order[k]] = mid
+        i = j + 1
+    return out
+
+
+def weighted_corr(xs, ys, ws):
+    """Pearson correlation with case weights (as on ranks, it is rank-weighted)."""
+    sw = sum(ws)
+    mx = sum(w * x for w, x in zip(ws, xs, strict=True)) / sw
+    my = sum(w * y for w, y in zip(ws, ys, strict=True)) / sw
+    num = sum(w * (x - mx) * (y - my) for w, x, y in zip(ws, xs, ys, strict=True))
+    den = (
+        sum(w * (x - mx) ** 2 for w, x in zip(ws, xs, strict=True))
+        * sum(w * (y - my) ** 2 for w, y in zip(ws, ys, strict=True))
+    ) ** 0.5
+    return round(num / den, 3)
+
+
+def rank_corr(rows, i, j, weights=None):
+    """Rank correlation, optionally weighted by a per-row column."""
+    xs, ys = ranks([r[i] for r in rows]), ranks([r[j] for r in rows])
+    ws = weights if weights is not None else [1.0] * len(rows)
+    return weighted_corr(xs, ys, ws)
 
 
 def build() -> dict:
@@ -141,21 +191,54 @@ def build() -> dict:
         provinces = con.execute(PROVINCES).fetchall()
         assert all(abs(r[3] + r[4] - r[2]) < 1 for r in provinces), "province partition broken"
         # row layout: 0 cpro, 1 provincia, 2 todas, 3 principal, 4 no_principal,
-        # 5 pct_no_principal, 6 pct_turistica, 7 pct_residual, 8 price, 9 viv/1000
+        # 5 pct_no_principal, 6 pct_turistica, 7 pct_residual, 8 price, 9 viv/1000,
+        # 10 census_pct_no_principal, 11 poblacion, 12 viv_turisticas,
+        # 13 viviendas_total
+        # The split multiplies two published ratios. Check that against the
+        # published counts before trusting it: if the mart ever stopped
+        # publishing a consistent ratio, the multiplication would drift
+        # silently and every number below would inherit the error.
+        from_counts = [
+            100.0 * r[12] / r[13] if r[12] is not None and r[13] else None for r in provinces
+        ]
+        assert all(v is not None for v in from_counts), "tourist counts missing"
+        gap = max(abs(a - r[6]) for a, r in zip(from_counts, provinces, strict=True))
+        assert gap < 0.01, f"ratio split and published counts diverge by {gap:.3f} pp"
         persistence = con.execute(PERSISTENCE).fetchall()
         municipal = con.execute(MUNICIPAL).fetchall()
+        population = dict(con.execute(POPULATION).fetchall())
     finally:
         con.close()
 
+    assert all(r[0] in population and population[r[0]] is not None for r in provinces), (
+        "population change missing for a province in the cross-section"
+    )
     national = {
         "todas": todas,
         "principal": principal,
         "no_principal": no_principal,
         "pct_no_principal": round(100.0 * no_principal / todas, 2),
     }
+    # Does the split's geography line up with demographic change? If the residual
+    # stock sat in growing provinces, the "prices are low there because people
+    # are leaving" reading would be wrong and the page would need to drop it.
+    pop = [population[r[0]] for r in provinces]
+    weights = [r[11] for r in provinces]
+    demography = {}
+    for name, idx in (("residual", 7), ("tourist", 6)):
+        values = [r[idx] for r in provinces]
+        demography[name] = round(st.correlation(values, pop), 3)
+    demography["price"] = round(st.correlation([r[8] for r in provinces], pop), 3)
+    # population-weighted versions: weight each province by its 2025 population so
+    # the result describes where people are, not the average province.
+    demography["residual_w"] = weighted_corr(ranks([r[7] for r in provinces]), ranks(pop), weights)
+    demography["tourist_w"] = weighted_corr(ranks([r[6] for r in provinces]), ranks(pop), weights)
     out = {
         "national": national,
         "province_count": len(provinces),
+        # Construction bound: no province may have tourist stock above the park
+        # that contains it, or the split would be meaningless there.
+        "max_tourist_fraction_of_non_primary": round(max(r[6] / r[5] for r in provinces), 4),
         "correlations": {
             "price_vs_total_non_primary": corr(provinces, 8, 5),
             "price_vs_tourist_non_primary": corr(provinces, 8, 6),
@@ -163,9 +246,52 @@ def build() -> dict:
             "vacancy_2011_vs_2021": corr(persistence, 0, 1),
             "municipal_rent_vs_vacancy": corr(municipal, 2, 0),
             "municipal_rent_vs_sporadic": corr(municipal, 2, 1),
+            "price_vs_tourist_from_counts": round(
+                st.correlation(from_counts, [r[8] for r in provinces]), 3
+            ),
+            "population_growth_vs_residual": demography["residual"],
+            "population_growth_vs_tourist": demography["tourist"],
+            "population_growth_vs_price": demography["price"],
         },
         "municipal_n": len(municipal),
         "persistence_n": len(persistence),
+        "weighting": {
+            "why": (
+                "An unweighted province correlation gives Teruel and Madrid the same "
+                "say. Province figures therefore also report a rank correlation and "
+                "the same pair weighted by stock or population, so a relationship "
+                "that only holds among small provinces is visible instead of hidden."
+            ),
+            "province_tourist": {
+                "pearson": corr(provinces, 8, 6),
+                "spearman": rank_corr(provinces, 8, 6),
+                "weighted_dwellings": rank_corr(provinces, 8, 6, [r[2] for r in provinces]),
+                "weighted_population": rank_corr(provinces, 8, 6, [r[11] for r in provinces]),
+            },
+            "province_residual": {
+                "pearson": corr(provinces, 8, 7),
+                "spearman": rank_corr(provinces, 8, 7),
+                "weighted_dwellings": rank_corr(provinces, 8, 7, [r[2] for r in provinces]),
+                "weighted_population": rank_corr(provinces, 8, 7, [r[11] for r in provinces]),
+            },
+            "municipal_vacancy": {
+                "spearman": rank_corr(municipal, 2, 0),
+                "weighted_dwellings": rank_corr(municipal, 2, 0, [r[4] for r in municipal]),
+            },
+            "municipal_sporadic": {
+                "spearman": rank_corr(municipal, 2, 1),
+                "weighted_dwellings": rank_corr(municipal, 2, 1, [r[4] for r in municipal]),
+            },
+        },
+        "population_growth": {
+            "window": "2011-2021, census-aligned",
+            "provinces_declining": sum(1 for r in provinces if population[r[0]] < 0),
+            "residual": demography["residual"],
+            "tourist": demography["tourist"],
+            "price": demography["price"],
+            "residual_weighted_population": demography["residual_w"],
+            "tourist_weighted_population": demography["tourist_w"],
+        },
         "provinces": [
             {
                 "cpro": r[0],
@@ -181,8 +307,14 @@ def build() -> dict:
         ],
         "notes": (
             "Descriptive cross-section, not causal and not availability at a price. "
+            "Unweighted correlations give every province or municipality the same say; "
+            "the weighting block re-runs them with stock and population weights, where "
+            "the tourist leg weakens noticeably while the residual and census legs hold. "
             "Share columns have different denominators: non-primary is over total "
             "stock, tourist is over non-primary stock, so the split multiplies them. "
+            "That multiplication is checked against the published counts on every run "
+            "(they agree to under 0.01 pp) and the count-based correlation is reported "
+            "beside it, so a denominator change in the mart cannot pass unnoticed. "
             "Non-primary is a census use classification; 2021 vacancy is measured by "
             "electricity consumption, 2011 by census declaration. Census sporadic use "
             "is a second-home category, not tourist-registered stock: the municipal "

@@ -1,7 +1,7 @@
 {
   "sha256": {
-    "data/processed/ecv_joint_burden.duckdb": "48b205bedc385b72c14fe5407b2cfc9d8cbdada5a5ab8e80de5e97d2de11c12b",
-    "data/processed/housing_access.duckdb": "92c02ec34cb587782b7991d466e9f99db40d633b408bd6e779f949377c005184",
+    "data/processed/ecv_joint_burden.duckdb": "506f3cbddc6e447cd0c14c5f811758fbcfc67f48aebbcbe385d94f1311123238",
+    "data/processed/housing_access.duckdb": "1503e3362f26bc9c538708627a05b0f82340b163ae08e517deeca3cfa74a48bd",
     "data/processed/stock.duckdb": "900c3f4e9c217edce3e524cd488e7fe3359cf73abfe110cc2f2a7e6dcdb33829",
     "data/processed/stock_capitals.duckdb": "3c655982d893c206771871440e303867bb6da386c8fd3bcfb6dd4255ae6bc929",
     "data/processed/stock_province.duckdb": "91871217f968dc490228bbe13dcfb657df80c46565e13e7e71fce2253b26ea3b",
@@ -563,15 +563,15 @@
     "data/raw/vut_municipal_39366.json": "3525a09bcb4b55f8f2eb59dc47c89b8b44cc41930a4136020bd51bd40e7bd299",
     "evidence/static/geo/sevilla_barrios.geojson": "bef1b37033d41b4c9a7aa35fe98a4245a73623dc789e8ac538ee5a6f7906c396"
   },
-  "snapshot_date": "2026-11-28",
+  "snapshot_date": "2026-11-29",
   "sources": {
     "data/processed/ecv_joint_burden.duckdb": {
-      "accessed": "2026-11-28",
+      "accessed": "2026-11-29",
       "note": "Own poverty-age-tenure; project suppression; no design intervals",
       "publisher": "Own descriptive estimates from INE ECV 2025"
     },
     "data/processed/housing_access.duckdb": {
-      "accessed": "2026-11-28",
+      "accessed": "2026-11-29",
       "note": "Derived from marts.duckdb serpavi_municipal and pinned adrh_renta_municipal.parquet by build_rent_income.py (table rent_income); other tables in this sidecar unchanged",
       "publisher": "SERPAVI (MIVAU) + ADRH (INE) proxy"
     },
@@ -2951,7 +2951,7 @@
       "publisher": "INE, ECV 2025 housing-access module"
     },
     "data/raw/parquet/ecv_joint_burden.parquet": {
-      "accessed": "2026-11-28",
+      "accessed": "2026-11-29",
       "note": "Own poverty-age-tenure; project suppression; no design intervals",
       "publisher": "Own descriptive estimates from INE ECV 2025"
     },

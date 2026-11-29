@@ -56,6 +56,27 @@ in Spain. IPVA covers both collective and single-family housing and shares tax
 data with SERPAVI; this is not independent confirmation. We compare changes
 in the index, never its level with a rent in euros.
 
+## Does the August snapshot drive the level result?
+
+The level association uses one snapshot month, which is a real hazard: tourist
+dwellings peak in summer, and the towns where they peak hardest are cheap
+coastal ones, so a summer-only measure could invert or inflate the ranking.
+The register publishes 2024 snapshots in February, August and November, which
+allows the same correlation to be recomputed three ways on an identical
+sample of **2,555** municipalities:
+
+| Snapshot month | Spearman, 2024 levels |
+|---|---|
+| February | **+0.214** |
+| August (reported above) | **+0.206** |
+| November | **+0.198** |
+
+Matched stock stays at **95.2%**, **95.3%** and **95.1%**, so the sample does
+not change with the month. The result is month-insensitive to the second
+decimal, and August — the peak month — is the *weakest* of the three, which is
+the opposite of the summer-artefact concern. May has no 2024 snapshot and
+cannot be compared.
+
 ## Does the census denominator matter?
 
 Both change windows cross a measurement break: [INE’s share table](https://www.ine.es/jaxiT3/Tabla.htm?t=39366) uses the

@@ -4,7 +4,8 @@
 
 ```bash
 uv sync --group dev
-make gates   # lint -> fetch -> build -> analysis -> verify -> audit -> test
+make gates   # lint -> fetch -> build -> analysis -> rental-registers ->
+             # proh-households -> verify -> audit -> test
 ```
 
 - `make fetch` — downloads all pinned sources into `data/raw`
@@ -19,6 +20,12 @@ make gates   # lint -> fetch -> build -> analysis -> verify -> audit -> test
   `coverage.json`. It then rebuilds the rent-income proxy and profile income,
   and finally the ECV joint estimate (offline, from the pinned archive): the
   proxy rewrite changes `housing_access.duckdb`, whose bytes that proof pins.
+- `make rental-registers` and `make proh-households` — regenerate two DuckDB
+  sidecars derived from the marts, between `analysis` and `verify`. The marts
+  are not byte-stable, so `verify`'s `--check` fails on them after any
+  `make build` unless they are rebuilt first (measured 2026-11-29: build then
+  verify went red on both, and a fresh clone has neither file at all). They
+  take seconds, not minutes.
 - `make analysis` — re-runs the deterministic estimators whose outputs
   `make audit` requires (git-ignored `artifacts/` JSONs plus the committed
   `explorations/iv_results.json` / `panel_saiz_results.json` copies the

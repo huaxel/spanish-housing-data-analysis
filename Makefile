@@ -193,7 +193,11 @@ inference:
 	uv run python scripts/export_inference.py
 
 # Full local gate: lint -> fetch -> build -> analysis -> verify -> audit -> test
-gates: lint fetch build analysis verify audit test
+# rental-registers and proh-households regenerate DuckDB sidecars derived from
+# the marts. `build` rebuilds those marts and they are not byte-stable, so
+# verify's --check fails on a clean run unless they are regenerated in between
+# (measured 2026-11-29: build then verify went red on both).
+gates: lint fetch build analysis rental-registers proh-households verify audit test
 
 dashboard:
 	uv run python scripts/render_preview.py

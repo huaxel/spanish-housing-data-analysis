@@ -28,6 +28,10 @@ MARTS = PROCESSED / "marts.duckdb"
 ARTIFACT = ROOT / "artifacts/vut_rent_overlap.json"
 YEARS = tuple(range(2020, 2025))
 MONTH = 8
+# Months that publish a tourist snapshot for END (2024): February, August and
+# November. Used only to show the single-snapshot choice does not drive the
+# level association; May has no 2024 snapshot, so it cannot be compared.
+MONTH_CHECKS = (2, MONTH, 11)
 END = 2024
 
 
@@ -187,7 +191,21 @@ def fixed_base_check(common, stock, shares, bases, start, end):
     }
 
 
-def compare(rents, shares, stock, start, end, *, ipva=None, census=None):
+def weighted_spearman(x, y, weights, *, digits=6):
+    """Spearman on case weights: rank both, then correlate with weights."""
+    rx, ry = rank_stats.midranks(x), rank_stats.midranks(y)
+    sw = sum(weights)
+    mx = sum(w * a for w, a in zip(weights, rx, strict=True)) / sw
+    my = sum(w * b for w, b in zip(weights, ry, strict=True)) / sw
+    num = sum(w * (a - mx) * (b - my) for w, a, b in zip(weights, rx, ry, strict=True))
+    den = (
+        sum(w * (a - mx) ** 2 for w, a in zip(weights, rx, strict=True))
+        * sum(w * (b - my) ** 2 for w, b in zip(weights, ry, strict=True))
+    ) ** 0.5
+    return round(num / den, digits)
+
+
+def compare(rents, shares, stock, start, end, *, ipva=None, census=None, dwellings=None):
     if census is not None and ipva is None:
         raise ValueError("Fixed-base comparison requires the common IPVA rent sample")
     if ipva is not None and start >= end:
@@ -224,6 +242,24 @@ def compare(rents, shares, stock, start, end, *, ipva=None, census=None):
         "spearman": rank_stats.spearman(x, y, digits=6),
         "end_levels_spearman_on_same_sample": rank_stats.spearman(end_x, end_y, digits=6),
     }
+    if dwellings is not None and start == end:
+        # Weight each paired municipality by its census dwellings, so the level
+        # result also says something about where dwellings are, not just about
+        # the average municipality. Municipalities with no positive census total
+        # drop out, and the subset size is reported rather than silently reused.
+        subset = [(i, c) for i, c in enumerate(codes) if dwellings.get(c, 0) > 0]
+        if not subset:
+            raise ValueError("No paired municipality has a positive census total")
+        weights = [dwellings[c] for _, c in subset]
+        result["levels_weighted_by_dwellings"] = {
+            "n": len(subset),
+            "spearman_unweighted": rank_stats.spearman(
+                [end_x[i] for i, _ in subset], [end_y[i] for i, _ in subset], digits=6
+            ),
+            "spearman": weighted_spearman(
+                [end_x[i] for i, _ in subset], [end_y[i] for i, _ in subset], weights
+            ),
+        }
     if ipva is not None:
         ipva_codes = endpoint_codes(ipva, start, end)
         # Select triples first, then rank each vector on this intersection.
@@ -282,21 +318,54 @@ def build():
             ).fetchall(),
             strictly_positive=True,
         )
+        check_tours = {
+            month: con.execute(
+                """select anyo, codigo_ine, medida, valor from read_parquet(?)
+                where nivel='municipio' and periodo=? and anyo=?
+                  and medida in ('viviendas_turisticas', 'pct_censadas')""",
+                [str(VUT), month, END],
+            ).fetchall()
+            for month in MONTH_CHECKS
+        }
     shares = index((year, code, value) for year, code, m, value in tours if m == "pct_censadas")
     stock = index(
         (year, code, value) for year, code, m, value in tours if m == "viviendas_turisticas"
     )
+    month_sensitivity = {}
+    for month, rows in check_tours.items():
+        month_shares = index((y, c, v) for y, c, m, v in rows if m == "pct_censadas")
+        month_stock = index((y, c, v) for y, c, m, v in rows if m == "viviendas_turisticas")
+        summary = compare(rents, month_shares, month_stock, END, END)
+        month_sensitivity[str(month)] = {
+            "n": summary["n"],
+            "spearman": summary["spearman"],
+            "matched_stock_pct": summary["end_matched_stock_pct"],
+        }
     return {
         "tourist_month": MONTH,
         "tourist_measure": "published tourist dwellings as a share of census dwellings",
         "rent_measure": "annual SERPAVI collective dwelling median EUR/m²/month",
-        "levels_2024": compare(rents, shares, stock, END, END),
+        "levels_2024": compare(
+            rents,
+            shares,
+            stock,
+            END,
+            END,
+            dwellings={c: homes for c, (homes, _) in census.items()},
+        ),
         "alternate_rent_measure": "annual overall IPVA rent price index (changes only)",
         "changes_2022_2024": compare(rents, shares, stock, 2022, END, ipva=ipva, census=census),
         "changes_2020_2024": compare(rents, shares, stock, 2020, END, ipva=ipva, census=census),
         "earlier_tourism_later_rents": earlier_tourism_later_rents(
             rents, ipva, stock, census, YEARS
         ),
+        "month_sensitivity": {
+            "measure": (
+                "2024 level rank correlation recomputed from each published "
+                "tourist snapshot month; SERPAVI rents and census stock at 2024"
+            ),
+            "months": month_sensitivity,
+        },
         "_meta": ols.model_meta(
             __file__,
             [str(p.relative_to(ROOT)) for p in (VUT, IPVA, MARTS, Path(rank_stats.__file__))],

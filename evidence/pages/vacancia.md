@@ -89,19 +89,38 @@ from housing.vacancia_uso_provincia
 
 En las 50 provincias con precio disponible, el porcentaje turístico se asocia
 positivamente al precio de 2025 (+0.397) y el resto no principal, en cambio,
-se concentra donde el precio es más bajo (−0.700). La ordenación provincial de
-la vacancia es además persistente: 2011 y 2021 ordenan las provincias casi
-igual (+0.697), aunque cada año usa un instrumento distinto (declaración
-censal frente a consumo eléctrico), así que la geografía no es un artefacto de
-2021.
+se concentra donde el precio es más bajo (−0.700). Conviene leer las dos cifras
+con su ponderación delante, porque no son igual de robustas: la asociación
+turística se apoya sobre todo en provincias pequeñas y cae al ponderar —+0.454
+de rangos sin ponderar, +0.299 por parque y +0.212 por población—, mientras que
+la del resto no principal se mantiene (−0.714 ponderada por población). Es
+decir: que la vivienda turística esté donde el precio es alto describe la
+geografía provincial media, no tanto el lugar donde vive la mayoría; la
+vivienda no principal barata sí es robusta a la ponderación.
+
+La ordenación provincial de la vacancia es además persistente: 2011 y 2021
+ordenan las provincias casi igual (+0.697), aunque cada año usa un instrumento
+distinto (declaración censal frente a consumo eléctrico), así que la geografía
+no es un artefacto de 2021.
+
+La geografía tiene además un correlato demográfico que no usa el precio: 31 de
+las 50 provincias perdieron población entre 2011 y 2021, y el resto no
+principal se concentra donde cae (−0.713; −0.688 ponderada por población),
+mientras la vivienda turística se sitúa donde crece (+0.446, que baja a +0.178
+al ponderar). La lectura de despoblación no es una metáfora: es la misma
+dicotomía medida con otra variable.
 
 ## A ras de municipio, las dos etiquetas del censo van en el mismo sentido
 
 Con 2,274 municipios que tienen renta de firma en 2024, una proporción mayor
-clasificada como vacía va con una renta mediana más baja (−0.442). El uso
-esporádico apunta en el mismo sentido y con menos fuerza (−0.165). La vivienda
+clasificada como vacía va con una renta mediana más baja (−0.442; y −0.527 si
+se pondera por viviendas, así que aquí la ponderación refuerza la relación en
+lugar de debilitarla). El uso esporádico apunta en el mismo sentido y con menos
+fuerza (−0.165). La vivienda
 registrada como turística no es ninguna de estas dos categorías: su asociación
-municipal con la renta es positiva (+0.206, 2,555 municipios).
+municipal con la renta es positiva (+0.206, 2,555 municipios), y no depende del
+mes de la foto —+0.214 en febrero, +0.198 en noviembre— así que no es un
+efecto del pico de agosto.
 
 ```sql vac_deciles
 with d as (
@@ -131,13 +150,14 @@ vivienda turística **disminuyó** crecieron en renta de firma (+5.21% mediano)
 casi igual que aquellos donde **aumentó** (+5.43%), con una correlación neta de
 −0.023. La asociación de nivel es real y consistente; la causalidad, en esta
 ventana, no aparece. El detalle del registro turístico está en
-[el registro del alquiler](/alquiler/).
+[el registro del alquiler](/alquiler/), y por qué la asociación no identifica un
+efecto sobre precios, en [qué no está identificado](/incertidumbre/).
 
 Nota: los municipios pequeños sin suficientes viviendas se agregan en
 "Resto de la provincia". La proporción clasificada como vacía es alta en
 Galicia (28.8% de media) y Castilla y León (19.4%), frente a Madrid (6.3%).
 Es evidencia de baja ocupación según este indicador, no una medida de
 viviendas habitables, disponibles o movilizables. Interprétala junto a los
-límites del [stock y acceso](/acceso/), no como oferta inmediata. Fuente:
-`docs/explorations/ratio_ccaa.md`.
-<SnapshotFooter coverage="Censo 2021, vacancia por consumo eléctrico" doc="docs/methods.md" />
+límites del [stock y acceso](/acceso/), no como oferta inmediata. Fuentes:
+`docs/explorations/availability_split.md` y `docs/explorations/ratio_ccaa.md`.
+<SnapshotFooter coverage="Censo 2021 (vacancia por consumo eléctrico y stock no principal), INE VTE 2024, valor tasado 2025, SERPAVI 2024 y población 2011–2021" doc="docs/explorations/availability_split.md" />

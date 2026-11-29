@@ -80,6 +80,21 @@ def build_ledger() -> dict:
     )
     vac_pct_nat = round(100.0 * vac_nat["vac"] / vac_nat["tot"], 2)
 
+    # 2b. The park the vacancy figure is a subset of, and the tourist-registered
+    # dwellings inside it. Both matter for reading the 3.8M claim: the census
+    # calls stock principal or non-principal, and only part of the latter is
+    # classified as vacant by electricity consumption.
+    park_nat = query_one(
+        con,
+        """
+        select
+            (select sum(viviendas) from m.censo2021_viviendas
+             where banda = 'Total' and tipo = 'Vivienda no principal') as no_principal,
+            (select sum(viv_turisticas) from m.mart_provincia_anual
+             where anyo = 2024) as turisticas
+        """,
+    )
+
     vac_mad = query_one(
         con,
         """
@@ -410,6 +425,29 @@ def build_ledger() -> dict:
             "why_it_differs": (
                 f"Galicia {vac_gal}% frente a Madrid {vac_mad}%: "
                 "la vacancia se concentra donde cae la población."
+            ),
+        },
+        {
+            "claim_id": "C2_empty_homes_3_8m",
+            "definition": "Parque no principal (Censo 2021, España)",
+            "value_num": float(park_nat["no_principal"]),
+            "unit": "viviendas",
+            "why_it_differs": (
+                "La cifra de 3,83M es un subconjunto de este parque: el Censo "
+                "clasifica el stock en principal y no principal, y solo una parte "
+                "del segundo recibe la etiqueta operacional de desocupación. Leer "
+                "el parque no principal como disponible más que duplica la cifra."
+            ),
+        },
+        {
+            "claim_id": "C2_empty_homes_3_8m",
+            "definition": "Vivienda registrada como turística (2024, España)",
+            "value_num": float(park_nat["turisticas"]),
+            "unit": "viviendas",
+            "why_it_differs": (
+                "Dentro del parque no principal, la vivienda turística registrada "
+                "es otra categoría y se concentra donde el precio es alto; el resto "
+                "no principal se concentra donde es bajo."
             ),
         },
         {

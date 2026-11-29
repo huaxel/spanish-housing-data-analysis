@@ -175,6 +175,8 @@ Estas cifras no identifican un efecto sobre el alquiler residencial.
 Detalle en la [nota metodológica](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/explorations/vut_stock.md).
 En el [cruce nacional por código municipal](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/explorations/vut_rent_overlap.md),
 la relación con el alquiler de SERPAVI es más clara en niveles que en cambios.
+La descomposición de esos niveles por tipo de vivienda no principal está en
+[qué hay dentro del parque no principal](/vacancia/).
 Entre 2022 y 2024, en los **703 municipios** donde se observan ambas medidas de
 alquiler, la correlación de rangos entre el cambio del porcentaje de viviendas
 turísticas y el crecimiento del alquiler es **0,120** con SERPAVI y **0,104**

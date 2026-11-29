@@ -83,6 +83,7 @@ COVERED_DOCS = [
     "docs/explorations/proh_households.md",
     "docs/explorations/vut_stock.md",
     "docs/explorations/vut_rent_overlap.md",
+    "docs/explorations/availability_split.md",
     # Estimator docs (recomputed every analysis run — highest drift risk).
     "docs/explorations/panel_adjusted.md",
     "docs/explorations/panel_tourist.md",

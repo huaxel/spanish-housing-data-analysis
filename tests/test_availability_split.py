@@ -47,3 +47,34 @@ def test_tourist_stock_and_the_rest_point_opposite_ways():
     assert correlations["price_vs_tourist_non_primary"] > 0
     assert correlations["price_vs_residual_non_primary"] < 0
     assert correlations["municipal_rent_vs_vacancy"] < 0
+
+
+def test_weighting_weakens_the_tourist_leg_but_not_the_residual_one():
+    """The tourist leg leans on small provinces; the residual leg does not.
+
+    Pinned as a relationship, not a value: if a refresh produced a tourist
+    correlation that survived population weighting unchanged, the page prose
+    (which says it describes the average province rather than where most
+    people live) would be wrong and should fail here.
+    """
+    weighting = load()["weighting"]
+    tourist, residual = weighting["province_tourist"], weighting["province_residual"]
+    assert tourist["weighted_population"] < tourist["spearman"]
+    assert tourist["weighted_population"] < tourist["pearson"]
+    assert tourist["weighted_population"] > 0
+    assert residual["weighted_population"] < -0.6
+    assert abs(residual["weighted_population"]) >= abs(residual["pearson"]) - 0.05
+
+
+def test_residual_stock_tracks_population_loss_not_only_price():
+    """The page's depopulation reading must stay supported by demographics.
+
+    A refresh where residual stock sat in *growing* provinces would make the
+    interpretation wrong even if the price correlation survived, because the
+    story is about places people leave.
+    """
+    demography = load()["population_growth"]
+    assert demography["residual"] < -0.5
+    assert demography["tourist"] > 0
+    assert demography["residual_weighted_population"] < -0.5
+    assert demography["provinces_declining"] > 25

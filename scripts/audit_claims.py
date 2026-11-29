@@ -691,12 +691,21 @@ CLAIMS: list[tuple[str, str, str, float, float]] = [
         0.01,
     ),
     (
+        "vacancia",
+        "national vacancy rate 2021",
+        "SELECT ROUND(100.0 * sum(case when medida = 'Viviendas vacías' then valor end) "
+        "/ sum(case when medida = 'Viviendas totales' then valor end), 2) "
+        "FROM censo2021_intensidad",
+        14.38,
+        0.005,
+    ),
+    (
         "municipios",
         "Sevilla city vacant share 2011",
         "SELECT ROUND(100.0 * vacant_2011 / dwellings_2011, 1) FROM muni_sev "
         "WHERE municipio='Sevilla (ciudad)' AND anyo=2011",
         14.3,
-        0.1,
+        0,
     ),
     (
         "municipios",
@@ -4039,6 +4048,68 @@ VUT_RENT_CLAIMS: list[tuple[str, str, str, float, float]] = [
     ("vut_rent_overlap", "2022 change sample", "changes_2022_2024.n", 2340, 0),
     ("vut_rent_overlap", "2020 change sample", "changes_2020_2024.n", 2122, 0),
     ("vut_rent_overlap", "2024 level rank correlation", "levels_2024.spearman", 0.206, 0.0005),
+    # The level association rests on one tourist snapshot (August). These three
+    # recompute it from each month that publishes a 2024 snapshot, on the same
+    # sample, so a claim that depended on the summer peak would fail here.
+    (
+        "vut_rent_overlap",
+        "2024 level rank correlation, February snapshot",
+        "month_sensitivity.months.2.spearman",
+        0.214,
+        0.0005,
+    ),
+    (
+        "vut_rent_overlap",
+        "2024 level rank correlation, November snapshot",
+        "month_sensitivity.months.11.spearman",
+        0.198,
+        0.0005,
+    ),
+    # Municipal levels weighted by census dwellings, on the subset that has a
+    # positive census total. Both numbers are needed together: the point is the
+    # comparison inside the same 2,358 municipalities.
+    (
+        "vut_rent_overlap",
+        "levels unweighted on the dwellings-weighted sample",
+        "levels_2024.levels_weighted_by_dwellings.spearman_unweighted",
+        0.216,
+        0.0005,
+    ),
+    (
+        "vut_rent_overlap",
+        "levels weighted by census dwellings",
+        "levels_2024.levels_weighted_by_dwellings.spearman",
+        0.279,
+        0.0005,
+    ),
+    (
+        "vut_rent_overlap",
+        "dwellings-weighted level sample",
+        "levels_2024.levels_weighted_by_dwellings.n",
+        2358,
+        0,
+    ),
+    (
+        "vut_rent_overlap",
+        "level sample per snapshot month",
+        "month_sensitivity.months.2.n",
+        2555,
+        0,
+    ),
+    (
+        "vut_rent_overlap",
+        "matched tourist stock, February snapshot",
+        "month_sensitivity.months.2.matched_stock_pct",
+        95.2275,
+        0.0005,
+    ),
+    (
+        "vut_rent_overlap",
+        "matched tourist stock, November snapshot",
+        "month_sensitivity.months.11.matched_stock_pct",
+        95.0627,
+        0.0005,
+    ),
     (
         "vut_rent_overlap",
         "2022 change rank correlation",
@@ -6037,14 +6108,100 @@ def main() -> int:
         ("vacancy persistence 2011-21", "correlations.vacancy_2011_vs_2021", 0.697, 0.005),
         ("municipal rent vs vacancy", "correlations.municipal_rent_vs_vacancy", -0.442, 0.005),
         ("municipal rent vs sporadic", "correlations.municipal_rent_vs_sporadic", -0.165, 0.005),
+        # Construction check: the ratio split must equal the published counts.
+        (
+            "tourist share vs price, built from counts",
+            "correlations.price_vs_tourist_from_counts",
+            0.397,
+            0.005,
+        ),
+        # Demographic mechanism: the residual stock sits where the population is
+        # falling, which is what the page says, and the tourist leg again weakens
+        # under population weighting.
+        (
+            "population growth vs residual share",
+            "population_growth.residual",
+            -0.713,
+            0.005,
+        ),
+        (
+            "population growth vs residual, weighted",
+            "population_growth.residual_weighted_population",
+            -0.688,
+            0.005,
+        ),
+        (
+            "population growth vs tourist share",
+            "population_growth.tourist",
+            0.446,
+            0.005,
+        ),
+        (
+            "population growth vs tourist, weighted",
+            "population_growth.tourist_weighted_population",
+            0.178,
+            0.005,
+        ),
+        ("provinces losing population 2011-21", "population_growth.provinces_declining", 31, 0),
         ("provinces in cross-section", "province_count", 50, 0),
         ("municipal pairs", "municipal_n", 2274, 0),
+        # Weighting matters for the tourist leg specifically: the unweighted
+        # province correlation is carried by small provinces, so a page that
+        # quoted +0.397 alone would overstate it where most dwellings are.
+        (
+            "tourist share vs price, rank correlation",
+            "weighting.province_tourist.spearman",
+            0.454,
+            0.005,
+        ),
+        (
+            "tourist share vs price, weighted by stock",
+            "weighting.province_tourist.weighted_dwellings",
+            0.299,
+            0.005,
+        ),
+        (
+            "tourist share vs price, weighted by population",
+            "weighting.province_tourist.weighted_population",
+            0.212,
+            0.005,
+        ),
+        (
+            "residual share vs price, rank correlation",
+            "weighting.province_residual.spearman",
+            -0.715,
+            0.005,
+        ),
+        (
+            "residual share vs price, weighted by stock",
+            "weighting.province_residual.weighted_dwellings",
+            -0.710,
+            0.005,
+        ),
+        (
+            "tourist fraction of non-primary, maximum province",
+            "max_tourist_fraction_of_non_primary",
+            0.2457,
+            0.005,
+        ),
+        (
+            "residual share vs price, weighted by population",
+            "weighting.province_residual.weighted_population",
+            -0.714,
+            0.005,
+        ),
+        (
+            "municipal rent vs vacancy, weighted by dwellings",
+            "weighting.municipal_vacancy.weighted_dwellings",
+            -0.527,
+            0.005,
+        ),
     ):
         got = _json_path(av, path)
         ok = got is not None and abs(got - expected) <= tol
         print(f"[{'OK' if ok else 'FAIL'}] availability_split: {desc} = {got} (doc: {expected})")
         failures += not ok
-    total += 8
+    total += 22
 
     ratio = _model_output("artifacts/ratio_ccaa.json")
     for desc, path, expected, tol in (

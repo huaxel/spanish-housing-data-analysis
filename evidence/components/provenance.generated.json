@@ -1,6 +1,6 @@
 {
-  "manifest_sha256": "4a153f26c88e3c671df0f4957115eb63c0699b3cf7b6e230fc332bac30b3b764",
-  "snapshot_date": "2026-11-28",
+  "manifest_sha256": "6e37ec247cf8c26604265e646f20d89b0b669968c475e432fb4a182d5d6da72b",
+  "snapshot_date": "2026-11-29",
   "sources": {
     "data/raw/adrh_renta_municipal.csv": {
       "accessed": "2026-11-28",
