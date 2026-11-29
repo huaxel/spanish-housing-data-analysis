@@ -1,0 +1,206 @@
+# National ZMRT register and cross-regional staggered DiD (design note)
+
+Status: **design + data pipeline — no estimates yet.** The treatment register
+is built (`scripts/fetch_zmrt_national.py` → `zmrt_municipios.parquet`); the
+outcome needs the SERPAVI 2025 edition. This note records the identification
+argument before any number is produced, per the project rule that causal
+designs get their own review.
+
+## Question and estimand
+
+What is the effect of ZMRT (zona de mercado residencial tensionado)
+designation under Ley 12/2023 art. 18 on municipal rent growth? The cap binds
+new habitual contracts in designated municipalities (rent cannot exceed the
+reference band / previous contract), so the estimand is the average treatment
+effect on the treated (ATT) of designation on log municipal median rent.
+
+## Why this design and not the earlier ones
+
+- The 2022 national 2% cap applied to every contract nationwide — no
+  cross-section, absorbed by year FE. Not identifiable.
+- The migration IV and Saiz terrain designs were rejected on their own
+  grounds (see `identification.md`); they stay closed.
+- ZMRT designation is the one policy margin in this law with genuine
+  cross-sectional, staggered variation: 1T2024 → latest, across all
+  declaring CCAA. The Catalonia-only DiD
+  (`catalonia_rent_control.md`) proved the template works (Design A: −3.8%
+  rent, wild_p=0.001, clean pre-trends vs not-yet-treated Wave 2). This
+design generalizes it to every declaring CCAA.
+
+## Treatment register
+
+`zmrt_municipios.parquet`: one row per (codigo, trimestre, boe_id). Built from
+the BOE quarterly resolutions (machine-readable XML, pinned by hash). Quarter
+assignment: quarter of the resolution date (`fecha_disposicion`), matching the
+Catalonia convention (wave 2 declared 3T2024, effective on publication
+2024-10-09 → 2024Q4). Declared-quarter vs effective-quarter is a disclosed
+sensitivity, not a silent choice. Verified offline on the two pinned Catalonia
+resolutions: 271 municipalities, 2024Q1–2024Q4, counts match the Catalonia
+table (140 + 131).
+
+Known coverage as of this note: Catalonia 271; País Vasco, Navarra, Galicia,
+Asturias, Cantabria, Baleares, Canarias and others from 2025–2026
+resolutions (fetched on `make fetch`; total ~317 municipios declared).
+
+## Outcome
+
+SERPAVI municipal median rent (ALQM2_LV_M_VC, €/m²/month, vivienda
+colectiva), 2011–2024 pinned; 2025 edition published (MIVAU, includes Navarra
+for the first time) — fetch URL update in `fetch_serpavi.py` is the open task.
+Annual grain; treatment timing is quarterly, so first-treated-year = year of
+the effective quarter (a 2024Q4 designation is "treated" in annual 2025).
+
+## Design
+
+Staggered adoption DiD on the annual panel municipio × year:
+
+- Treatment: ever-ZMRT by year; cohorts by effective quarter.
+- Controls: never-ZMRT municipalities in the same CCAA (active rental markets:
+  ≥ N published annual rent observations 2019–2023, as in the Catalonia
+  design). Secondary spec: not-yet-treated as controls (Callaway–Sant'Anna
+  style), which is what made the Catalonia Design A pre-trends clean.
+- FE: municipio + CCAA×year. CR1V SEs clustered by municipio + Rademacher
+  wild-cluster bootstrap (seed fixed), per repo convention.
+- Event study around first-treated year; pre-trend flatness reported, not
+  assumed.
+
+## Threats, honestly
+
+1. **Selection into designation.** Designated municipalities are
+   high-price/high-growth — the Catalonia Designs B/C showed positive
+   pre-trends vs never-treated controls (+2.06, +1.45 t), i.e. treated
+   markets were rising faster before the cap. This is why the primary
+   specification uses not-yet-treated / within-CCAA controls and why
+   pre-trend failure is a kill criterion, not a footnote.
+2. **Anticipation.** Landlords may have raised rents before the designation
+   took effect (2023–2024). Event-study leads test this.
+3. **Annual outcome vs quarterly treatment.** A designation late in year t
+   has little time to act before annual t+1 rent; cohort-by-quarter
+   heterogeneity is reported.
+4. **SERPAVI measures tax-deposited contracts** (new/rolling), not all
+   listings; the cap binds contract rents, which is exactly the measured
+   margin — but coverage gaps (small municipios) restrict the sample.
+5. **Spillovers**: non-ZMRT municipalities in the same CCAA may absorb
+   demand. Within-comarca FE (Catalonia Design D) is the sensitivity.
+
+## First proof and kill criteria
+
+First proof: run the design on Catalonia-only data that is already pinned
+(271 treated, annual SERPAVI 2011–2024) as a pipeline smoke test, then on the
+full national register once the 2025–2026 BOE resolutions and SERPAVI 2025 are
+fetched. Observable result: ATT on log rent with wild-cluster p, event-study
+pre-leads, and a sensitivity table across control definitions.
+
+Kill criteria (any one stops the direction): event-study pre-leads fail in
+all control specifications; ATT flips sign across control definitions; fewer
+than ~50 non-Catalonia treated municipalities have SERPAVI coverage.
+
+## Smoke-test record (2026-11, Catalonia-only register, annual outcomes)
+
+Pipeline verified end-to-end on pinned data (register = 271 Catalonia
+municipios, 2024Q1–2024Q4; outcomes SERPAVI 2011–2024 and IPVA 2011–2024;
+999-rep wild bootstrap, seed 20261127):
+
+| Outcome | TWFE β | ATT(g,t), within-CCAA | pre-trend placebo | ATT(g,t), all controls | pre-trend placebo |
+|---------|-------:|----------------------:|------------------:|-----------------------:|------------------:|
+| SERPAVI median rent (log) | −0.0067 (wild_p 0.181) | −0.0116 (se 0.0032, 322 ctrl) | −0.0033 (t −1.37) | −0.0137 (se 0.0017, 1,969 ctrl) | −0.0102 (t −6.82) |
+| IPVA rent index (log) | +0.0117 (wild_p 0.009) | +0.00003 (se 0.0015, 20 ctrl) | +0.0014 (t 1.21) | −0.0052 (se 0.0006, 598 ctrl) | +0.0002 (t 0.29) |
+
+Block bootstrap: refused on this sample by design — all treated markets sit in
+one CCAA, so a cluster bootstrap cannot price treatment variance
+(`block_note: single treated CCAA`). It becomes meaningful on the national
+register, where several CCAAs carry cohorts.
+
+Distributional margins (within-CCAA controls): the median is the
+pre-specified headline outcome, and the P25/P75 columns are checks that the
+artifact now runs alongside it.
+
+| SERPAVI margin | ATT(g,t) | pre-trend placebo |
+| --- | --- | --- |
+| P25 | −0.15% | −0.19% (t −0.59) ✓ |
+| median | −1.16% | −0.33% (t −1.37) ✓ |
+| P75 | −0.72% | −1.09% (t −3.90) ✗ |
+
+Reading: the bottom of the distribution barely moves — a cap on new-contract
+rents has little to bite on cheap segments; the middle falls cleanly; the top
+falls but its pre-trend fails, so that number is not usable on this sample.
+The P75 placebo failure is exactly the contamination pattern the
+all-controls variant shows, and is reported rather than dropped.
+
+Specification curve (control scope × minimum control group 5/10/20, six
+combinations): SERPAVI is negative in 6/6 specs, range −1.37% to −1.16%,
+median −1.27%; IPVA splits 3/3 between ~0% (within-Cataluña scopes) and
+−0.52% (all-controls scopes), median −0.26%. On this sample the minimum-control
+axis is not binding (the control groups are far above every threshold), so the
+curve's only real axis is the control scope — stated rather than presented as
+six independent checks.
+
+Mechanism check (treated split at median 2019→2022 rent growth, within-CCAA
+controls): SERPAVI −1.10% in the slow half vs −1.24% in the fast half,
+difference −0.14% (t −0.29); IPVA −0.03% vs +0.03%, difference +0.07%
+(t 0.29). Right direction on the outcome where the cap binds, no separation —
+the same honest "mechanism right-signed but indistinguishable" verdict the
+terrain design earned, and a target for the national run's extra power.
+
+Audit status: these figures are provisional pipeline output from
+`artifacts/zmrt_national.json`, deliberately outside `make audit-docs` until
+the national estimate passes review and gets a claim group (see the comment
+in `scripts/audit_doc_numbers.py`).
+
+Read (revised same session, after adding pre-period placebo cells): the
+within-CCAA specification is the defensible one, and the pre-trend test says
+so — it is flat on both outcomes (−0.33%, t −1.37; +0.14%, t 1.21), while the
+SERPAVI all-controls variant fails its own placebo at −1.02% (t −6.82), i.e.
+Cataluña rents were diverging from the national pool before designation. The
+all-controls number therefore does not isolate the cap; the within-region
+comparison does. On that comparison the smoke-test reading is: SERPAVI −1.16%
+(cap moves new-contract rents), IPVA ~0 (stock index barely moves), both with
+flat placebos.
+
+Read (earlier, after replacing TWFE with group-time ATT): the
+earlier SERPAVI/IPVA sign divergence was **a TWFE artifact, not a measurement
+difference**. All 271 treated municipios sit in one CCAA, so with CCAA×year FE
+the treated group largely defines its own FE cell and the TWFE coefficient is
+attenuated or mis-signed. Group-time ATT cells use only not-yet-treated units
+as controls (never-treated municipios and untreated Cataluña markets; an
+already-treated control is impossible by construction), which yields a stable
+negative SERPAVI estimate across both control scopes and an IPVA estimate near
+zero within Cataluña (−0.5% nationally). That pattern is coherent — a cap on
+new-contract rents moves the flow (SERPAVI) and barely moves a whole-stock
+index (IPVA). Still not a finding: one post year, thin within-region IPVA
+controls (20), 2×2 standard errors that do not absorb CCAA shocks, a
+Catalonia-only register, and the review gate ahead.
+
+## Pre-registered verdict (fixed before the national run)
+
+`verdict()` in `explorations/zmrt_national.py` reads the diagnostics and
+returns one of five labels, mechanically:
+
+| Condition | Verdict |
+| --- | --- |
+| no estimable headline cell | `NO_DATA` |
+| headline pre-trend placebo fails (\|t\| > 1.96) | `NOT_IDENTIFIABLE_PRETREND` |
+| fewer than 2 treated CCAAs | `DIRECTIONAL_ONLY` |
+| ≥ 2 treated CCAAs, flat placebo, \|t\| ≥ 1.96 | `ESTIMATE_DETECTED` |
+| ≥ 2 treated CCAAs, flat placebo, \|t\| < 1.96 | `ESTIMATE_NULL` |
+
+Current smoke-test verdict: **`DIRECTIONAL_ONLY`** — treated CCAA clusters 1
+< 2, so cluster inference is not available. Recording the rule now means the
+national result cannot choose its own standard after the fact; the branch
+tests pin each path.
+
+Every `ESTIMATE_DETECTED` and `ESTIMATE_NULL` verdict also carries a
+`precision` block — the 95% exclusion half-width (`1.96 × se`) and the
+minimum detectable effect at 80% power (`2.802 × se`), plus which standard
+error was used (CCAA block, or cell-level as a labelled fallback). A null is
+therefore reported as a bound ("effects beyond ±X% are excluded") rather than
+as an absence, the same standard `explorations/panel_saiz.py` applies to its
+null. If the national run lands on `ESTIMATE_NULL` with a wide bound, that is
+a statement about what this design cannot see, not about the policy.
+
+## Independent review
+
+Before any estimate merges into synthesis or an explorer page, this design
+gets the same independent read as milestone 5 (`docs/review_brief.md`):
+reviewer attacks the design, not the code; verdict SOUND / SOUND-WITH-CAVEATS /
+OVERCLAIMED / UNSUPPORTED.

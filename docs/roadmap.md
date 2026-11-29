@@ -1,0 +1,272 @@
+# Roadmap: from descriptive evidence to causal, comparative, and parcel-level
+
+Status: **ACTIVE — 1a pipeline smoke-tested on two outcomes (2026-11);
+3 and 4a fetchers + analyses scaffolded, awaiting `make fetch` on a
+networked machine.**
+Destination in one sentence: become the reference observatory that answers
+what happened in Spanish housing, why it happened, how Spain compares to its
+European peers, and what the physical stock looks like at parcel level — all
+with estimates that survive the project's own independent-review gate.
+
+## Destination revision (2026-11, after the 1a build)
+
+The rent-cap work is now the project's spine, and it names a sharper
+destination: **the accountability infrastructure for Spain's rental policy** —
+a pinned, reusable ZMRT register plus an evaluation whose verdict is fixed in
+advance. Concretely:
+
+1. **A reusable treatment register.** `zmrt_municipios.parquet` answers "which
+   municipality was a ZMRT in which quarter" — a mapping that today lives
+   scattered across BOE gazettes. The schema is documented in
+   `docs/data_dictionary.md`, and `scripts/export_register.py` produces the
+   tidy one-row-per-municipality CSV plus a metadata sidecar. **Publication is
+   gated:** the exporter refuses to run without an explicit `--license`, and
+   `make register-export LICENSE=…` is not part of any default target. That
+   keeps release a decision — the README's "code license TBD — ask before
+   reusing" still blocks the public-good half until it is made.
+   **Recommendation on the record (2026-11, decision still the author's):**
+   CC-BY-4.0 for the register and MIT for the code. The register's content is
+   extracted facts from legal provisions, which fall outside copyright
+   (TRLPI art. 13) and whose publisher asks only for attribution and no
+   implied endorsement, so the licence covers the compilation alone; a
+   share-alike term (ODbL, CC-BY-SA) would obstruct the mixed-licence reuse
+   the register is meant to enable.
+2. **A pre-registered verdict.** The evaluation's standard is fixed before the
+   national run and executed by code (`verdict()` in
+   `explorations/zmrt_national.py`): `NO_DATA` / `NOT_IDENTIFIABLE_PRETREND`
+   / `DIRECTIONAL_ONLY` / `ESTIMATE_DETECTED` / `ESTIMATE_NULL`. If the
+   national placebo stack fails across cohorts, the deliverable is the
+   register plus a documented non-identification — still the step change,
+   because reusable data plus an honest negative is what an accountability
+   layer owes its readers.
+3. **The standing service it seeds.** The claim ledger and the doc-number
+   audit already give the machinery to replicate third-party housing claims
+   against pinned data. That is the natural follow-on, not a parallel project.
+
+The three directions below remain the work programme; this revision only
+sharpens what they are for.
+
+This roadmap covers directions 1, 3, and 4 from the ambition discussion.
+Directions 2 (living pipeline) and 5 (decision tool) are explicitly deferred:
+2 is infrastructure that all three selected directions will eventually need,
+but none of them is blocked on it today; 5 depends on 1 landing a causal
+estimate worth turning into a tool.
+
+## What is already true (leverage)
+
+- The independent-review gate works: milestone 5's read caught a real
+  problem (the migration IV) and the project withdrew it. Every direction
+  below must pass the same gate before merging into synthesis.
+- The pipeline re-pins every raw byte (`make fetch` → `make gates`), so any
+  new source is reproducible by default.
+- 53 explorations map the negative space: terrain/Saiz is null at both
+  grains, the migration shift-share IV fails exclusion, the tourist-demand
+  panel is null. These stay closed unless a new design changes the estimand,
+  not just the data.
+- Catalonia's rent-control DiD (`docs/explorations/catalonia_rent_control.md`)
+  is a working, robust quasi-experimental template — four designs, wild-cluster
+  bootstrap, disclosed pre-trend failures. It is the model for direction 1.
+- Cadastral INSPIRE feeds are proven at pilot scale (Sevilla capital + province,
+  Málaga/Granada/Córdoba capitals) with validated geometry, barrio allocation,
+  and explicit coverage limits (`docs/cadastre_stock.md`).
+- Eurostat is already a source for EU-SILC housing conditions and GISCO LAU
+  polygons; the fetch pattern exists, but no NUTS-2 comparative housing marts
+  have been built yet.
+
+## Direction 1: Causal — policy quasi-experiments
+
+**Progress (2026-11):** `scripts/fetch_zmrt_national.py` builds the national
+ZMRT register (`zmrt_municipios.parquet`) from BOE quarterly resolutions —
+verified offline on the pinned Catalonia resolutions (271 municipios,
+2024Q1–2024Q4, wave codes cross-checked against the pinned Catalonia table);
+the 7 resolutions covering 2025–2026 fetch on `make fetch`. `explorations/zmrt_national.py`
+runs the staggered DiD end-to-end. The estimator is group-time ATT with
+not-yet-treated controls, **not** TWFE with CCAA×year FE: every treated
+municipio in the smoke test sits in one CCAA, so those fixed effects absorb
+the treated group's own shock and mis-sign IPVA (+1.18%). Smoke test on
+Catalonia-only data: SERPAVI within-CCAA ATT −1.16% with a flat pre-period
+placebo (−0.33%, t −1.37) and 6/6 negative cells across the specification
+curve, but only one treated CCAA cluster, so the pre-registered verdict is
+`DIRECTIONAL_ONLY` — underpowered as expected until the national register
+lands. Design note: `docs/explorations/zmrt_national.md`.
+
+**Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
+publications are PDF summaries; the machine-readable database is still
+2011–2024 (the pinned file, now covering all 52 provinces). So the annual
+outcome window currently ends in 2024. The lever for a second post year is a
+`fetch_ipva.py` refresh (INE municipal rent index runs to 2025 on re-fetch;
+718 municipios, 120 of them ZMRT-treated) — add IPVA as a secondary outcome
+in the DiD rather than waiting for the next SERPAVI database vintage.
+
+**Goal:** estimate the effect of a specific Spanish housing policy on prices
+or rents, with a design that survives independent review.
+
+**Why now:** the project has the review machinery, the pipeline, and a proven
+DiD template. The two earlier causal designs (migration IV, Saiz terrain) were
+rejected on their own merits — policy quasi-experiments have built-in control
+groups and clearer counterfactuals.
+
+**Candidate designs, in order:**
+
+| # | Policy | Treatment | Outcome | Data status |
+|---|--------|-----------|---------|-------------|
+| 1a | **Cross-regional staggered ZMRT DiD** (Ley 12/2023 art. 18) | ZMRT-designated municipalities, staggered 1T2024 → 3T2026, across all declaring CCAA (Catalonia, País Vasco, Navarra, Galicia, Asturias, Cantabria, Baleares, Canarias…) vs non-ZMRT municipalities in the same CCAA | SERPAVI municipal rents (annual, 2011–2025) | ZMRT list: MIVAU quarterly consolidated publication (fetch needed). SERPAVI 2011–2024 pinned; 2025 edition published (fetch needed) |
+| 1b | Mortgage/eviction moratoria (2020–2022 COVID extensions) | Provinces with high vulnerable-renter exposure vs low | CGPJ LAU launches per capita (quarterly 2013–2026) | Launches pinned; exposure proxy needs building |
+| 1c | SAREB asset sales (2013–) | Municipalities with high SAREB disposals vs low | Local prices, stock composition | Not fetched |
+| 1d | Golden Visa changes (2024–2025) | High-foreign-buyer municipalities vs low | Prices at top end | padron_extranjeros pinned; price microdata needed |
+
+**First proof (1a):** fetch the MIVAU consolidated ZMRT list (1T2024–latest
+quarter) and the SERPAVI 2025 edition, build a municipality × quarter
+treatment table, and run a staggered-adoption DiD (Callaway–Sant'Anna style,
+CCAA×year FE, wild-cluster bootstrap) on SERPAVI municipal rent growth.
+Observable result: a stable estimate with disclosed pre-trends and a
+sensitivity table across control-group definitions, reviewed independently
+before merging.
+
+**Why not the 2022 national 2% cap:** it applied to every contract nationwide
+— a national break with no cross-section, absorbed by year FE (same
+objection the identification memo raises against national policy breaks).
+The ZMRT designation is the cross-sectional margin of the same law.
+
+**Kill criterion:** pre-trends fail in all specifications, the estimate
+flips sign across control-group choices, or fewer than ~50 non-Catalonia
+ZMRT municipalities have SERPAVI coverage (underpowered at municipal grain).
+If 1a fails, try 1b before abandoning the direction.
+
+**Uncertainty that would make or break it:** SERPAVI annual grain vs
+quarterly treatment timing (designations land mid-year); whether enough
+non-Catalonia ZMRT municipalities have SERPAVI rent series long enough to
+identify a DiD; treatment anticipation in 2023.
+
+## Direction 3: European comparative
+
+**Goal:** place Spain's housing cycle in a European context using the same
+methodology at NUTS-2 grain.
+
+**Why now:** Eurostat publishes building permits, house price indices, and
+population at NUTS-2 for 27 countries. Spain's boom-bust-tightening arc has
+never been systematically compared to Portugal, Ireland, or Greece — the
+countries with the most similar cycles.
+
+**Scope:**
+
+| Layer | Source | Grain | Status |
+|-------|--------|-------|--------|
+| House price index | Eurostat `prc_hpi_a` (`purchase=TOTAL`, `unit=I15_A_AVG`, annual) | national only | Not fetched |
+| Building permits (dwellings) | Eurostat `sts_cobp_a` (`indic_bt=BPRM_DW`, `cpa2_1=CPA_F41001`, `s_adj=NSA`, `unit=NR`) | country + NUTS-2 | Not fetched |
+| Population | Eurostat `demo_r_d2jan` (`unit=NR`, `age=TOTAL`, `sex=T`) | NUTS-2 | Not fetched |
+
+All three are on the Eurostat JSON-stat API — the same pattern the repo
+already uses for EU-SILC. **Verified 2026-11 against the live API:**
+the real dimension codes are `CPA_F41001` / `I15_A_AVG` (not the guessed
+`F41001` / `I15`), `prc_hpi_a` carries a `purchase` dimension, Greece's geo
+code is `EL`, and **Greece reports no HPI to Eurostat at all** — the price
+leg covers ES/PT/IE; Greece enters only via permits and population. This is
+the roadmap's forecast failure mode, now a known limit rather than a
+surprise: comparability is partial by source availability, and the write-up
+must say so.
+
+**First proof:** `scripts/fetch_eurostat_nuts2.py` (written, registered in
+`make fetch`) pulls the three datasets above for ES/PT/IE/GR into
+`eurostat_nuts2.parquet`; `explorations/eurostat_comparison.py` (written)
+aggregates NUTS-2 to country level, indexes to 2010=100, and writes the
+boom-bust-tightening headline per country. Observable result: a chart showing
+Spain's cycle against the three comparators with the same definitions.
+
+**Kill criterion:** Eurostat NUTS-2 coverage for the comparators doesn't
+match Spain's grain closely enough — e.g., missing permits for Ireland or
+price indices at the wrong geography — making the comparison misleading
+rather than informative.
+
+**Uncertainty:** definitional differences (Eurostat price indices vs INE IPV,
+permits vs viviendas terminadas) may make the comparison descriptive rather
+than precisely quantitative. That is acceptable for a first pass if disclosed.
+
+## Direction 4: Cadastral microdata at national scale
+
+**Goal:** scale the cadastral INSPIRE buildings pilot from 4 capitals + 1
+province to all 8,131 Spanish municipalities.
+
+**Why now:** the pilot proved the geometry pipeline, barrio allocation, and
+coverage disclosure. The INSPIRE atom feeds are public per municipality.
+The open question is cost and coverage: 8,131 feeds, each needing download,
+parsing, validation, and pinning.
+
+**Phases:**
+
+| Phase | Coverage | Observable result |
+|-------|----------|-------------------|
+| 4a | All provincial capitals (52) + Madrid/Barcelona provinces | A `/stock/` page covering all capitals with the same validation as the pilot |
+| 4b | All municipios in the 10 most populous provinces | Municipal physical-stock maps for ~60% of the population |
+| 4c | All 8,131 municipios | National cadastral physical-stock layer |
+
+**First proof:** `scripts/fetch_cadastre_all_capitals.py` (written,
+registered in `make fetch`) loops all 52 province feeds, derives each
+capital's archive URL from the feed's own enclosure link, resolves the 52
+capital INE codes against the pinned SERPAVI reference (verified: 52/52,
+e.g. 08→08019 Barcelona, 28→28079 Madrid), and reuses the pilot's GML parser.
+Capital codes are `xx900`, except the single-municipality cities
+(Ceuta/Melilla: `xx001`); a hard guard rejects any archive whose parsed INE
+municipality is not the capital.
+
+**Progress (2026-11):** the analysis layer exists —
+`explorations/cadastre_all_capitals.py` summarises every capital's records,
+dwellings, floor area, construction-era distribution and residential share
+into `artifacts/cadastre_all_capitals.json`, with methods recorded in
+`docs/explorations/cadastre_all_capitals.md`. Verified offline on the four
+pinned Andalusian feeds: 168,305 records, 4/4 capitals, 0% failures, dwelling
+counts in the census-consistent range. **A bug this verification caught:**
+an earlier draft accepted `xx900` or `xx001` as the capital code and silently
+parsed 14001 Adamuz as Córdoba — the guard above exists because of it. The
+other 48 capitals need `make fetch`; the >30% kill criterion is printed by
+the script itself.
+
+**Kill criterion:** if more than ~30% of capital feeds fail validation
+(malformed geometry, missing attributes, code crosswalk gaps), the per-municipal
+approach is too brittle at scale and a bulk download (e.g., the national
+Catastro CSV/ATOM archive) should be investigated instead.
+
+**Uncertainty:** download volume and rate limits. The pilot used one feed;
+8,131 feeds may need batching, backoff, and a manifest strategy for the raw
+XML (pin by hash vs pin by URL+version — the GIS manifest decision from the
+identification memo applies here too).
+
+**Hard limit (carried from the pilot):** cadastral counts are property units,
+not households or available homes. No vacancy, absorption, or price inference
+from this layer alone.
+
+## Sequencing and dependencies
+
+```
+Direction 1a (rent-cap replication) ─────────────────┐
+Direction 3 first proof (4-country NUTS-2 mart) ────┼──→ all three pass review gate
+Direction 4a (52 capital feeds) ────────────────────┘         ↓
+                                              synthesis + explorer update
+```
+
+- Direction 1a is independent and can start immediately — all data is pinned.
+- Direction 3 first proof is independent — new fetches but existing pipeline.
+- Direction 4a is independent — new fetches but existing validation code.
+- All three converge on the same gate: independent review before any claim
+  enters synthesis or the explorer.
+- Direction 2 (living pipeline) becomes relevant once any direction produces
+  a result that should update with new data — revisit after the first proof
+  of any direction succeeds.
+
+## What stays closed
+
+- Migration shift-share IV — rejected on exclusion grounds after independent
+  read (`docs/explorations/iv_migration.md`).
+- Saiz terrain instrument — null at both grains; reopen only with a
+  terrain-vs-terrain matched design (`docs/explorations/identification.md`).
+- Tourist-demand panel — null; no new design proposed.
+- Valor de Referencia and construction-license probes — parked; reopen with
+  a design that needs them, not before.
+
+## Review gate for this roadmap
+
+Each direction's first proof must pass the same independent-read process as
+milestone 5 (`docs/review_brief.md`) before its results merge into
+`docs/synthesis.md` or any explorer page. The roadmap itself should be
+revisited after each first proof completes — a kill criterion met is a
+finding, not a failure.

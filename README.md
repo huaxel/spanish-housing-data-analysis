@@ -11,6 +11,7 @@ limitations. Causal estimation and price forecasting are extensions, not v1.
 ## Start here
 
 - [Project plan](docs/project_plan.md)
+- [Roadmap: causal, comparative, parcel-level](docs/roadmap.md) — three ambitious directions with first proofs and kill criteria (fetchers scaffolded: `fetch_zmrt_national.py`, `fetch_eurostat_nuts2.py`, `fetch_cadastre_all_capitals.py`)
 - [Methods and interpretation](docs/methods.md)
 - [Sources](docs/sources.md)
 - [Reproducible setup](docs/reproducibility.md)
@@ -43,6 +44,9 @@ limitations. Causal estimation and price forecasting are extensions, not v1.
 - [Tourist rents: municipal and provincial cross-sectional associations](docs/explorations/tourist_rents.md)
 - [Provincial absorption panel](docs/explorations/panel_provincial.md) — 50 provinces × 2002–2025 (Censo Anual extension): negative everywhere, wild-robust nowhere — SERPAVI finds a weak BCN municipal cross-sectional association (0.16) and finds a positive provincial level association (Spearman 0.53), confounded with coastal demand — municipal rent-vs-sale wedge: DIBA cross-validated (Pearson 0.825), Barcelona yield 3.6% vs corona 4.6% median; rent-vacancy negative on ranks (−0.507) — municipal rents 2011–2024 nationwide (2,555 municipios at 2024), validated vs DIBA; highest-value data candidate
 - [Catalonia rent-control zones: staggered DiD evaluation](docs/explorations/catalonia_rent_control.md) — explorer `/politica/`, Wave 1 vs not-yet-treated Wave 2 and vs never-treated active markets, wild-cluster p-values, event-study pre-trend failures disclosed (contract magnitudes anchored on Design A/D)
+- [ES/PT/IE/EL housing cycle: Eurostat NUTS-2 comparison](docs/explorations/eurostat_comparison.md) — roadmap 3: HPI/permits/population, API-verified dimensions, Greece has no HPI
+- [All-provincial-capitals cadastral stock](docs/explorations/cadastre_all_capitals.md) — roadmap 4a: 52-capital INSPIRE layer, per-capital stock/era summary, hard wrong-municipality guard
+- [National ZMRT register + cross-regional staggered DiD](docs/explorations/zmrt_national.md) — roadmap 1a: all-CCAA BOE zone declarations → `zmrt_municipios.parquet`, DiD on SERPAVI/IPVA municipal rents; design note with smoke-test record, [review brief](docs/review_brief_zmrt.md) open
 - [Public claim ledger](evidence/pages/afirmaciones.md) — explorer `/afirmaciones/`, eight load-bearing public claims reconciled against pinned marts, with definition bridges that explain why the same question yields different numbers
 - [Distributional microsimulation on ECV 2025](evidence/pages/microsimulacion.md) — explorer `/microsimulacion/`, six static first-round scenarios (bono joven, targeted subsidy, −5% cap, 30% effort shield) over quintiles, aggregated cells only (no microdata released)
 - [How many tourist dwellings are there, officially?](docs/explorations/vut_stock.md) — INE's experimental estimate from platform listings: 341,001 tourist dwellings (1.28% of census dwellings) in May 2026, with large local differences and explicit coverage limits

@@ -1,0 +1,753 @@
+"""Cross-regional staggered ZMRT DiD on SERPAVI municipal rents (annual).
+
+First proof for roadmap direction 1a. Treatment register:
+data/processed/zmrt_municipios.parquet (all-CCAA BOE ZMRT declarations).
+Outcome: SERPAVI municipal median rent ALQM2_LV_M_VC (EUR/m2/month,
+vivienda colectiva), 2011-2024 pinned (2025 edition pending fetch).
+
+Design: TWFE DiD, y = log rent, D = ever-treated x post, unit FE (municipio)
++ CCAA x year FE via alternating projections, CR1V clustered by municipio,
+Rademacher wild-cluster bootstrap-t (seed fixed). Event study around the
+first treated year, reference k = -1. Runs on whatever the register contains
+(Catalonia-only today = pipeline smoke test; full register after make fetch).
+
+Annual grain convention: a designation effective in quarter Q of year Y is
+treated from year Y if Q <= Q3, else from Y+1 (a Q4 designation has no full
+treated year before Y+1 in annual data).
+
+Writes artifacts/zmrt_national.json. Design note: docs/explorations/zmrt_national.md.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import pyarrow.parquet as pq  # noqa: E402
+
+from spanish_housing import ols  # noqa: E402
+from spanish_housing.data_paths import PROCESSED, RAW  # noqa: E402
+
+ARTIFACTS = Path(__file__).resolve().parents[1] / "artifacts"
+SEED = 20261127
+WILD_REPS = 999
+# SERPAVI collective-dwelling rents: P25, median, P75 (EUR/m2/month).
+RENT_MEASURES = {
+    "serpavi_p25": "ALQM2_LV_25_VC",
+    "serpavi": "ALQM2_LV_M_VC",
+    "serpavi_p75": "ALQM2_LV_75_VC",
+}
+MIN_PRE_OBS = 4  # active market: >= 4 of 5 annual rent obs in 2019-2023
+
+
+def first_treated_year(trimestre: str) -> int:
+    year, q = int(trimestre[:4]), int(trimestre[-1])
+    return year if q <= 3 else year + 1
+
+
+def load_treatment() -> dict[str, int]:
+    t = pq.read_table(PROCESSED / "zmrt_municipios.parquet")
+    treated: dict[str, int] = {}
+    for r in t.to_pylist():
+        y = first_treated_year(r["trimestre"])
+        if r["codigo"] not in treated or y < treated[r["codigo"]]:
+            treated[r["codigo"]] = y
+    return treated
+
+
+def load_rent_panel(measure: str) -> dict[tuple[str, int], float]:
+    t = pq.read_table(RAW / "parquet" / "serpavi_municipal.parquet")
+    panel: dict[tuple[str, int], float] = {}
+    for r in t.to_pylist():
+        if r["medida"] != measure or r["valor"] is None or r["valor"] <= 0:
+            continue
+        panel[(r["codigo"], int(r["anyo"]))] = math.log(r["valor"])
+    return panel
+
+
+def load_ipva_panel() -> dict[tuple[str, int], float]:
+    """INE IPVA municipal rent index (log) — secondary outcome, 2011–2024."""
+    t = pq.read_table(RAW / "parquet" / "ipva_municipal.parquet")
+    panel: dict[tuple[str, int], float] = {}
+    for r in t.to_pylist():
+        if (
+            r["nivel"] != "municipio"
+            or r["medida"] != "indice"
+            or not r["codigo_ine"]
+            or r["valor"] is None
+            or r["valor"] <= 0
+        ):
+            continue
+        panel[(r["codigo_ine"], int(r["anyo"]))] = math.log(r["valor"])
+    return panel
+
+
+# Verified against the pinned SERPAVI raw (province code -> province name).
+CPRO_TO_CCAA = {
+    "01": "País Vasco",
+    "02": "Castilla-La Mancha",
+    "03": "Comunidad Valenciana",
+    "04": "Andalucía",
+    "05": "Castilla y León",
+    "06": "Extremadura",
+    "07": "Baleares",
+    "08": "Cataluña",
+    "09": "Castilla y León",
+    "10": "Extremadura",
+    "11": "Andalucía",
+    "12": "Comunidad Valenciana",
+    "13": "Castilla-La Mancha",
+    "14": "Andalucía",
+    "15": "Galicia",
+    "16": "Castilla-La Mancha",
+    "17": "Cataluña",
+    "18": "Andalucía",
+    "19": "Castilla-La Mancha",
+    "20": "País Vasco",
+    "21": "Andalucía",
+    "22": "Aragón",
+    "23": "Andalucía",
+    "24": "Castilla y León",
+    "25": "Cataluña",
+    "26": "La Rioja",
+    "27": "Galicia",
+    "28": "Madrid",
+    "29": "Andalucía",
+    "30": "Región de Murcia",
+    "31": "Navarra",
+    "32": "Galicia",
+    "33": "Asturias",
+    "34": "Castilla y León",
+    "35": "Canarias",
+    "36": "Galicia",
+    "37": "Castilla y León",
+    "38": "Canarias",
+    "39": "Cantabria",
+    "40": "Castilla y León",
+    "41": "Andalucía",
+    "42": "Castilla y León",
+    "43": "Cataluña",
+    "44": "Aragón",
+    "45": "Castilla-La Mancha",
+    "46": "Comunidad Valenciana",
+    "47": "Castilla y León",
+    "48": "País Vasco",
+    "49": "Castilla y León",
+    "50": "Aragón",
+    "51": "Ceuta",
+    "52": "Melilla",
+}
+
+
+def ccaa_of(codigo: str) -> str:
+    return CPRO_TO_CCAA.get(codigo[:2], codigo[:2])
+
+
+def two_way_demean(
+    values: list[float],
+    unit_ids: list[str],
+    time_ids: list[str],
+    max_iter: int = 80,
+    tol: float = 1e-11,
+) -> list[float]:
+    n = len(values)
+    res = values[:]
+    u_groups: dict[str, list[int]] = defaultdict(list)
+    t_groups: dict[str, list[int]] = defaultdict(list)
+    for i in range(n):
+        u_groups[unit_ids[i]].append(i)
+        t_groups[time_ids[i]].append(i)
+    for _ in range(max_iter):
+        max_shift = 0.0
+        for idxs in u_groups.values():
+            m = sum(res[i] for i in idxs) / len(idxs)
+            max_shift = max(max_shift, abs(m))
+            for i in idxs:
+                res[i] -= m
+        for idxs in t_groups.values():
+            m = sum(res[i] for i in idxs) / len(idxs)
+            max_shift = max(max_shift, abs(m))
+            for i in idxs:
+                res[i] -= m
+        if max_shift < tol:
+            break
+    return res
+
+
+def _mean(xs: list[float]) -> float | None:
+    return sum(xs) / len(xs) if xs else None
+
+
+def _var(xs: list[float]) -> float | None:
+    """Sample variance (ddof=1); None below two observations."""
+    if len(xs) < 2:
+        return None
+    m = sum(xs) / len(xs)
+    return sum((x - m) ** 2 for x in xs) / (len(xs) - 1)
+
+
+def _cell(
+    units: list[str],
+    group: list[str],
+    t: int,
+    b: int,
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    min_controls: int,
+    prefer_same_ccaa: bool,
+    horizon: int | None = None,
+    exclude_group: bool = False,
+) -> dict | None:
+    """One 2x2 cell: ATT(g,t) from outcome changes between b and t.
+
+    `horizon` is the year through which controls must be untreated; it defaults
+    to t but placebo cells pass the base year so a cohort cannot be its own
+    control in the pre-period.
+    """
+    treat_dy = [ymap[(c, t)] - ymap[(c, b)] for c in group if (c, t) in ymap and (c, b) in ymap]
+    hz = t if horizon is None else horizon
+    in_group = set(group) if exclude_group else set()
+    eligible = [
+        c
+        for c in units
+        if (treated.get(c) is None or treated[c] > hz)
+        and c not in in_group
+        and (c, t) in ymap
+        and (c, b) in ymap
+    ]
+    scope = "all"
+    if prefer_same_ccaa and group:
+        group_ccaa = {ccaa_of(c) for c in group}
+        if len(group_ccaa) == 1:
+            only = group_ccaa.pop()
+            local = [c for c in eligible if ccaa_of(c) == only]
+            if len(local) >= min_controls:
+                eligible = local
+                scope = f"ccaa:{only}"
+    # min_controls is a floor on the control group actually used, not just a
+    # threshold for preferring the same CCAA.
+    if len(eligible) < min_controls:
+        return None
+    ctrl_dy = [ymap[(c, t)] - ymap[(c, b)] for c in eligible]
+    if not treat_dy or not ctrl_dy:
+        return None
+    mt, mc = _mean(treat_dy), _mean(ctrl_dy)
+    vt, vc = _var(treat_dy), _var(ctrl_dy)
+    att = mt - mc
+    se2 = (vt or 0.0) / len(treat_dy) + (vc or 0.0) / len(ctrl_dy)
+    se = math.sqrt(se2) if se2 > 0 else None
+    return {
+        "att": att,
+        "se": se,
+        "n_treated": len(treat_dy),
+        "n_controls": len(ctrl_dy),
+        "control_scope": scope,
+    }
+
+
+def _weighted(rows: list[dict]) -> dict:
+    wsum = sum(r["n_treated"] for r in rows)
+    est = sum(r["n_treated"] * r["att"] for r in rows) / wsum
+    # Cohorts are independent groups, so the aggregate variance is the
+    # cohort-size-weighted sum of cell variances.
+    var = sum((r["n_treated"] / wsum) ** 2 * (r["se"] or 0.0) ** 2 for r in rows)
+    se = math.sqrt(var) if var > 0 else None
+    return {
+        "att": est,
+        "se": se,
+        "t_stat": est / se if se and se > 0 else None,
+        "cells": len(rows),
+        "weight": wsum,
+    }
+
+
+def _overall_att(
+    units: list[str],
+    cohorts: list[int],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    min_treated: int,
+    min_controls: int,
+    prefer_same_ccaa: bool,
+) -> float | None:
+    """Post-period cohort-weighted ATT over a (possibly resampled) unit set."""
+    rows: list[dict] = []
+    for g in cohorts:
+        b = g - 1
+        if b not in years:
+            continue
+        group = [c for c in units if treated.get(c) == g]
+        for t in [y for y in years if y >= g]:
+            cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
+            if cell is None or cell["n_treated"] < min_treated:
+                continue
+            rows.append(cell)
+    if not rows:
+        return None
+    return _weighted(rows)["att"]
+
+
+def att_gt(
+    obs: list[tuple[str, int, float]],
+    treated: dict[str, int],
+    min_treated: int = 5,
+    min_controls: int = 10,
+    prefer_same_ccaa: bool = True,
+    pre_periods: int = 3,
+    boot_reps: int = 200,
+    seed: int = SEED,
+) -> dict:
+    """Group-time ATT with not-yet-treated controls (Callaway–Sant'Anna style).
+
+    For each cohort g and each post year t >= g, the base period is b = g - 1.
+    Treated are units with first treated year exactly g; controls are units
+    untreated through t (never-treated or treated after t). The cell estimate
+    is the difference in mean outcome changes between the two groups, with a
+    unit-level heteroskedasticity-robust variance:
+        se^2 = var(dy_treated)/n_t + var(dy_control)/n_c
+
+    Unlike TWFE, no cell ever uses an already-treated unit as a control, so
+    the forbidden comparisons behind negative weighting cannot enter. Cells
+    that fail the minimum-size rule are reported as skipped, not dropped
+    silently.
+
+    Pre-period placebo cells (t < g-1, up to `pre_periods` years back) use the
+    reverse long difference y(b) - y(t) against controls untreated through b,
+    so the pre-trend test is run with the same machinery as the headline
+    estimate instead of a separate TWFE event study.
+
+    Inference: cell SEs cover unit-level noise only; the overall ATT also gets
+    a CCAA block bootstrap (resampling whole CCAA clusters, boot_reps draws,
+    fixed seed) because markets within a CCAA share shocks that unit-level
+    variances miss.
+
+    With prefer_same_ccaa, a cell whose treated units all sit in one CCAA uses
+    that CCAA's untreated markets as controls when there are enough of them;
+    otherwise it falls back to all untreated units. Scope is reported per cell.
+    """
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    cohorts = sorted({g for g in treated.values() if g in years})
+    cells: list[dict] = []
+    placebos: list[dict] = []
+    skipped: list[dict] = []
+    for g in cohorts:
+        b = g - 1
+        if b not in years:
+            skipped.append({"g": g, "reason": f"base year {b} absent"})
+            continue
+        group = [c for c in units if treated.get(c) == g]
+        for t in [y for y in years if y >= g]:
+            cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
+            if cell is None or cell["n_treated"] < min_treated:
+                skipped.append(
+                    {
+                        "g": g,
+                        "t": t,
+                        "reason": "treated/control base too small",
+                    }
+                )
+                continue
+            cells.append({"g": g, "t": t, "k": t - g, **cell})
+        # Pre-period placebos: differential change from t up to the base year.
+        for t in [y for y in years if g - pre_periods <= y < b]:
+            # Controls must be untreated through the base period here.
+            # _cell(units, group, b, t, ...) applies its control rule with
+            # horizon b, i.e. controls must be untreated through the base year.
+            cell = _cell(
+                units,
+                group,
+                b,
+                t,
+                ymap,
+                treated,
+                min_controls,
+                prefer_same_ccaa,
+                horizon=b,
+                exclude_group=True,
+            )
+            if cell is None or cell["n_treated"] < min_treated:
+                continue
+            placebos.append({"g": g, "t": t, "k": t - g, **cell})
+    if not cells:
+        return {"error": "no estimable group-time cells", "skipped": skipped}
+
+    event: dict[str, dict] = {}
+    by_k: dict[int, list[dict]] = defaultdict(list)
+    for r in cells:
+        by_k[r["k"]].append(r)
+    for k in sorted(by_k):
+        event[str(k)] = _weighted(by_k[k])
+
+    # CCAA block bootstrap of the overall ATT.
+    rng = random.Random(seed)
+    units_by_ccaa: dict[str, list[str]] = defaultdict(list)
+    for c in units:
+        units_by_ccaa[ccaa_of(c)].append(c)
+    ccaa_ids = sorted(units_by_ccaa)
+    treated_ccaas = {ccaa_of(c) for c in units if c in treated}
+    draws: list[float] = []
+    block_note = None
+    if len(treated_ccaas) < 2:
+        # A cluster bootstrap cannot price treatment variance when every
+        # treated market sits in one CCAA (the Catalonia-only smoke test).
+        block_note = f"single treated CCAA ({sorted(treated_ccaas)})"
+    elif boot_reps and len(ccaa_ids) >= 2:
+        for _ in range(boot_reps):
+            picked = [ccaa_ids[rng.randrange(len(ccaa_ids))] for _ in range(len(ccaa_ids))]
+            # Duplicated cluster members stay duplicated in the list, which is
+            # how the bootstrap weights repeats; ids are unchanged for lookups.
+            resampled = [u for cc in picked for u in units_by_ccaa[cc]]
+            est = _overall_att(
+                resampled,
+                cohorts,
+                years,
+                ymap,
+                treated,
+                min_treated,
+                min_controls,
+                prefer_same_ccaa,
+            )
+            if est is not None:
+                draws.append(est)
+    overall = _weighted(cells)
+    if block_note:
+        overall["block_note"] = block_note
+    if len(draws) >= 20:
+        m = sum(draws) / len(draws)
+        bse = math.sqrt(sum((d - m) ** 2 for d in draws) / (len(draws) - 1))
+        overall["block_se"] = bse
+        overall["block_t"] = overall["att"] / bse if bse > 0 else None
+        overall["block_reps"] = len(draws)
+    return {
+        "overall": overall,
+        "event_time": event,
+        "cells": cells,
+        "placebos": placebos,
+        "pretrend": _weighted(placebos) if placebos else None,
+        "skipped": skipped,
+        "cohorts": cohorts,
+    }
+
+
+def wild_p_single(
+    d_dm: list[float], y_dm: list[float], clusters: list[str], t_stat: float
+) -> float:
+    rng = random.Random(SEED)
+    groups: dict[str, list[int]] = defaultdict(list)
+    for i, g in enumerate(clusters):
+        groups[g].append(i)
+    g_list = list(groups.values())
+    g_count = len(g_list)
+    denom = sum(v * v for v in d_dm)
+    if denom <= 1e-12:
+        return 1.0
+    s_g = [sum(d_dm[i] * y_dm[i] for i in idxs) for idxs in g_list]
+    dd_g = [sum(d_dm[i] * d_dm[i] for i in idxs) for idxs in g_list]
+    n = len(d_dm)
+    c_scale = (g_count / (g_count - 1)) * ((n - 1) / (n - 1))
+    extreme = 0
+    for _ in range(WILD_REPS):
+        v = [1.0 if rng.random() < 0.5 else -1.0 for _ in range(g_count)]
+        num_star = sum(v[i] * s_g[i] for i in range(g_count))
+        b_star = num_star / denom
+        meat = sum((v[i] * s_g[i] - b_star * dd_g[i]) ** 2 for i in range(g_count))
+        se_star = math.sqrt(c_scale * meat) / denom if meat > 0 else 0.0
+        ts = b_star / se_star if se_star > 1e-12 else 0.0
+        if abs(ts) >= abs(t_stat):
+            extreme += 1
+    return (extreme + 1) / (WILD_REPS + 1)
+
+
+def spec_curve(
+    obs: list[tuple[str, int, float]],
+    treated: dict[str, int],
+    control_scopes: tuple[bool, ...] = (True, False),
+    min_controls_grid: tuple[int, ...] = (5, 10, 20),
+    min_treated: int = 5,
+) -> dict:
+    """Specification curve over control scope x minimum control count.
+
+    The review question is not "does one estimate survive" but "does the sign
+    survive respecification". Every combination still uses not-yet-treated
+    controls only; the grid varies the same-CCAA preference and the minimum
+    control-group size (which changes which cells are estimable at all).
+    """
+    specs: list[dict] = []
+    for scope in control_scopes:
+        for min_c in min_controls_grid:
+            res = att_gt(
+                obs,
+                treated,
+                min_treated=min_treated,
+                min_controls=min_c,
+                prefer_same_ccaa=scope,
+                boot_reps=0,
+            )
+            ov = res.get("overall") or {}
+            if ov.get("att") is None:
+                continue
+            # Report the scope that the (possibly single) cell actually used.
+            scopes = {c["control_scope"] for c in res.get("cells", [])}
+            specs.append(
+                {
+                    "prefer_same_ccaa": scope,
+                    "min_controls": min_c,
+                    "att": ov["att"],
+                    "se": ov.get("se"),
+                    "t_stat": ov.get("t_stat"),
+                    "cells": ov.get("cells"),
+                    "scope_used": sorted(scopes),
+                    "pretrend_att": (res.get("pretrend") or {}).get("att"),
+                }
+            )
+    if not specs:
+        return {"error": "no estimable specification"}
+    atts = [x["att"] for x in specs]
+    ordered = sorted(atts)
+    mid = len(ordered) // 2
+    median = ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2.0
+    return {
+        "specs": specs,
+        "n_specs": len(specs),
+        "min_att": min(atts),
+        "max_att": max(atts),
+        "median_att": median,
+        "share_negative": sum(1 for a in atts if a < 0) / len(atts),
+    }
+
+
+def att_by_pregrowth(
+    obs: list[tuple[str, int, float]],
+    treated: dict[str, int],
+    pre_start: int = 2019,
+    pre_end: int = 2022,
+    min_treated: int = 5,
+    min_controls: int = 10,
+) -> dict:
+    """Mechanism check: does the cap bite harder where rents rose faster?
+
+    Treated units are split at the median pre-period log-rent growth
+    (pre_start -> pre_end). Each half's post-period cohort-weighted ATT is
+    computed with the same within-CCAA control rule; the difference between
+    halves carries an independent-sample SE. A cap that binds on new-contract
+    rents should show the stronger effect in the fast-growth half.
+    """
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    cohorts = sorted({g for g in treated.values() if g in years})
+    growth: dict[str, float] = {}
+    for c in treated:
+        if (c, pre_start) in ymap and (c, pre_end) in ymap:
+            growth[c] = ymap[(c, pre_end)] - ymap[(c, pre_start)]
+    if len(growth) < 2 * min_treated:
+        return {"error": "too few treated units with pre-period growth"}
+    ranked = sorted(growth.items(), key=lambda kv: kv[1])
+    mid = len(ranked) // 2
+    halves = {"slow": {c for c, _ in ranked[:mid]}, "fast": {c for c, _ in ranked[mid:]}}
+
+    def half_att(members: set[str]) -> dict | None:
+        rows: list[dict] = []
+        for g in cohorts:
+            b = g - 1
+            if b not in years:
+                continue
+            group = [c for c in units if treated.get(c) == g and c in members]
+            for t in [y for y in years if y >= g]:
+                cell = _cell(units, group, t, b, ymap, treated, min_controls, True)
+                if cell is None or cell["n_treated"] < min_treated:
+                    continue
+                rows.append(cell)
+        return _weighted(rows) if rows else None
+
+    slow = half_att(halves["slow"])
+    fast = half_att(halves["fast"])
+    if slow is None or fast is None:
+        return {"error": "a half has no estimable cell"}
+    diff = fast["att"] - slow["att"]
+    diff_se = math.sqrt((fast["se"] or 0.0) ** 2 + (slow["se"] or 0.0) ** 2)
+    return {
+        "slow": {**slow, "threshold": ranked[mid - 1][1]},
+        "fast": {**fast, "threshold": ranked[mid][1]},
+        "diff_fast_minus_slow": diff,
+        "diff_se": diff_se,
+        "diff_t": diff / diff_se if diff_se > 0 else None,
+        "n_slow": len(halves["slow"]),
+        "n_fast": len(halves["fast"]),
+    }
+
+
+def run_outcome(panel: dict[tuple[str, int], float], treated: dict[str, int], label: str) -> dict:
+    # Active markets: >= MIN_PRE_OBS annual rent obs in 2019-2023.
+    pre_counts: dict[str, int] = defaultdict(int)
+    for code, anyo in panel:
+        if 2019 <= anyo <= 2023:
+            pre_counts[code] += 1
+    active = {c for c, n in pre_counts.items() if n >= MIN_PRE_OBS}
+    # CCAA x year FE absorb CCAA-level shocks, so controls may come from any
+    # CCAA; keep every active market, require a minimal treated base.
+    ccaa_treated: dict[str, int] = defaultdict(int)
+    for code in active:
+        if code in treated:
+            ccaa_treated[ccaa_of(code)] += 1
+    keep_ccaa = set(ccaa_treated)
+    n_treated_active = sum(ccaa_treated.values())
+    if n_treated_active < 30:
+        return {
+            "label": label,
+            "error": f"treated base too small: {n_treated_active} active treated",
+        }
+    obs = [(c, y, v) for (c, y), v in sorted(panel.items()) if c in active]
+    if not obs:
+        return {"label": label, "error": "no panel after filters"}
+
+    units = [c for c, _, _ in obs]
+    times = [f"{ccaa_of(c)}:{y}" for c, y, _ in obs]
+    y_raw = [y for _, _, y in obs]
+    d_raw = [1.0 if (c in treated and y >= treated[c]) else 0.0 for c, y, _ in obs]
+
+    y_dm = two_way_demean(y_raw, units, times)
+    d_dm = two_way_demean(d_raw, units, times)
+    x = [[v] for v in d_dm]
+    fit = ols.ols_cluster(x, y_dm, units)
+    beta, se = fit["beta"][0], fit["se"][0]
+    t_stat = beta / se if se > 1e-12 else 0.0
+    wild_p = wild_p_single(d_dm, y_dm, units, t_stat) if len(set(units)) >= 10 else None
+
+    # Event study: k = year - first treated year, reference k = -1.
+    es_cols: dict[int, list[float]] = {}
+    for k in range(-5, 4):
+        if k == -1:
+            continue
+        es_cols[k] = [1.0 if (c in treated and y - treated[c] == k) else 0.0 for c, y, _ in obs]
+    es = {}
+    for k, col in sorted(es_cols.items()):
+        col_dm = two_way_demean(col, units, times)
+        if sum(v * v for v in col_dm) < 1e-12:
+            es[str(k)] = {"beta": None, "se": None, "t": None, "note": "no variation"}
+            continue
+        fk = ols.ols_cluster([[v] for v in col_dm], y_dm, units)
+        b, s = fk["beta"][0], fk["se"][0]
+        es[str(k)] = {
+            "beta": round(b, 5),
+            "se": round(s, 5),
+            "t": round(b / s, 3) if s > 1e-12 else None,
+        }
+
+    n_treated = len({c for c in units if c in treated})
+    return {
+        "label": label,
+        "n_obs": len(obs),
+        "n_munis": len(set(units)),
+        "n_treated_munis": n_treated,
+        "n_ccaa": len(keep_ccaa),
+        "ccaa": sorted(keep_ccaa),
+        "treated_years": sorted(set(treated.values())),
+        "did": {
+            "beta": round(beta, 5),
+            "pct_approx": round((math.exp(beta) - 1.0) * 100.0, 2),
+            "se_cr1v": round(se, 5),
+            "t_cr1v": round(t_stat, 3),
+            "wild_p": round(wild_p, 4) if wild_p is not None else None,
+        },
+        "event_study": es,
+        "n_treated_ccaas": len({ccaa_of(c) for c in active if c in treated}),
+        "att_gt": att_gt(obs, treated),
+        "att_gt_all_controls": att_gt(obs, treated, prefer_same_ccaa=False),
+        "att_by_pregrowth": att_by_pregrowth(obs, treated),
+        "spec_curve": spec_curve(obs, treated),
+        "seed": SEED,
+        "wild_reps": WILD_REPS,
+    }
+
+
+def run() -> dict:
+    treated = load_treatment()
+    outcomes = {
+        key: run_outcome(
+            load_rent_panel(measure),
+            treated,
+            f"SERPAVI {key.split('_')[-1] if key != 'serpavi' else 'median'} rent (EUR/m2/mo)",
+        )
+        for key, measure in RENT_MEASURES.items()
+    }
+    outcomes["ipva"] = run_outcome(load_ipva_panel(), treated, "IPVA municipal rent index (log)")
+    return {
+        **outcomes,
+        "n_treated_register": len(treated),
+        "verdict": verdict(outcomes),
+    }
+
+
+def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
+    """Pre-registered verdict from the diagnostics, applied mechanically.
+
+    The rule is fixed before the national run so the result cannot choose its
+    own standard afterwards:
+
+    - no data / no estimable cell            -> NO_DATA
+    - headline pre-trend fails |t| <= 1.96   -> NOT_IDENTIFIABLE_PRETREND
+    - fewer than 2 treated CCAAs             -> DIRECTIONAL_ONLY
+    - otherwise, |t| on the within-CCAA ATT  -> ESTIMATE_DETECTED / ESTIMATE_NULL
+    """
+    block = outcomes.get(headline, {})
+    if not block or "error" in block:
+        return {"verdict": "NO_DATA", "reasons": ["headline outcome not estimable"]}
+
+    att = block["att_gt"]["overall"]
+    pre = block.get("att_gt", {}).get("pretrend") or {}
+    reasons: list[str] = []
+    pre_t = pre.get("t_stat")
+    if pre_t is not None and abs(pre_t) > 1.96:
+        reasons.append(f"pre-trend placebo fails (t {pre_t:.2f})")
+        return {"verdict": "NOT_IDENTIFIABLE_PRETREND", "reasons": reasons}
+
+    treated_ccaas = block.get("n_treated_ccaas")
+    if treated_ccaas is None or treated_ccaas < 2:
+        n = treated_ccaas if treated_ccaas is not None else "unknown"
+        reasons.append(f"treated CCAA clusters {n} < 2: cluster inference not available")
+        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons}
+
+    t = att.get("block_t") if att.get("block_se") else att.get("t_stat")
+    if t is None:
+        reasons.append("no usable t statistic")
+        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons}
+
+    # Precision, so a null is a bounded claim rather than an absence:
+    # 95% exclusion half-width and the 80%-power minimum detectable effect.
+    se = att.get("block_se") if att.get("block_se") else att.get("se")
+    bounds: dict = {}
+    if se:
+        bounds = {
+            "ci95_half_width": round(1.96 * se, 5),
+            "mde_80pct_power": round(2.802 * se, 5),
+            "se_used": round(se, 5),
+            "se_kind": "block (CCAA)" if att.get("block_se") else "cell (unit-level)",
+        }
+    reasons.append(f"within-CCAA ATT t {t:.2f}, pre-trend flat, {treated_ccaas} treated clusters")
+    return {
+        "verdict": "ESTIMATE_DETECTED" if abs(t) >= 1.96 else "ESTIMATE_NULL",
+        "reasons": reasons,
+        "precision": bounds,
+    }
+
+
+def main() -> None:
+    result = run()
+    ARTIFACTS.mkdir(exist_ok=True)
+    out = ARTIFACTS / "zmrt_national.json"
+    out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
+    print(json.dumps(result, indent=2, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,93 @@
+# Independent review brief: national ZMRT staggered DiD (roadmap 1a)
+
+Status: **OPEN — awaiting reviewer.** Prepared 2026-11. Same protocol as the
+milestone-5 brief (`docs/review_brief.md`): read-only, attack the analysis,
+cite file+line for every objection, distinguish "wrong" from "under-disclosed".
+
+## Verdict requested
+
+`SOUND` / `SOUND-WITH-CAVEATS (list)` / `OVERCLAIMED (list)` / `UNSUPPORTED (list)`
+— one per section below, plus overall.
+
+## What is being reviewed
+
+| Path | Role |
+| --- | --- |
+| `docs/explorations/zmrt_national.md` | Design note: estimand, threats, kill criteria, smoke-test record |
+| `scripts/fetch_zmrt_national.py` | Treatment register build (BOE XML → `zmrt_municipios.parquet`) |
+| `explorations/zmrt_national.py` | Staggered DiD estimator (TWFE, CCAA×year FE, wild bootstrap) |
+| `artifacts/zmrt_national.json` | Current output (Catalonia-only register, two outcomes) |
+| `docs/roadmap.md` | Where this sits in the project |
+
+## The claims under review (once the national register lands)
+
+1. ZMRT designation changed municipal rent growth by β (ATT), estimated by
+   staggered TWFE DiD on SERPAVI and IPVA outcomes.
+2. The estimate is robust to control-group definition (not-yet-treated vs
+   never-treated vs national controls).
+3. Event-study pre-trends are flat; the smoke-test pre-lead at k=−2
+   (SERPAVI t=2.41) is treated as a disclosed threat, not ignored.
+4. The cap bites harder where pre-period rents grew faster (mechanism split
+   at the median). Smoke test: right direction, t −0.29 — indistinguishable,
+   reported as such rather than spun.
+5. The effect is concentrated above the bottom of the distribution: P25
+   −0.15% (flat placebos), median −1.16% (flat), P75 −0.72% (pre-trend fails,
+   t −3.90). The median is the pre-specified headline; P25/P75 are presented
+   as checks. Is that ordering defensible, or does reporting four outcomes
+   invite carrying the convenient one?
+
+## Specific attack surface for the reviewer
+
+- **Treatment timing:** quarter = quarter of `fecha_disposicion`, not the
+  declaration quarter (Catalonia wave 2 declared 3T2024, effective 2024Q4).
+  Annual convention: Q4 designations count as treated from the next year.
+  Is this defensible? Sensitivity: declaration-quarter assignment.
+- **Estimator:** TWFE has been replaced as the headline by group-time ATT
+  cells with not-yet-treated controls (Callaway–Sant'Anna style). The TWFE
+  smoke test mis-signed the IPVA outcome (+1.18%) because all treated units
+  share one CCAA, so the CCAA×year FE absorbs the treated group's own shock.
+  Is the group-time construction right (base period g−1, never/not-yet
+  controls, cohort-size weighting), and should TWFE be dropped entirely
+  rather than reported beside it?
+- **Outcome divergence, re-read:** SERPAVI (new-contract medians) is a stable
+  −1.2% to −1.4% across control scopes; IPVA (whole-stock index) is ~0
+  within Cataluña and −0.5% nationally. Is the flow-vs-stock reading
+  defensible, or does it retro-fit the earlier (+1.18%) sign?
+- **Inference:** the 2×2 cell SEs absorb unit-level noise only. A CCAA block
+  bootstrap now exists but refuses when every treated market sits in one CCAA
+  (the smoke test), which is the honest behaviour — on the national register
+  it should engage; check that its draws include and exclude treated clusters
+  and that the reported SE is not silently tiny. Is block-resampling by CCAA
+  the right level, or should it be provincia/comarca?
+- **Control scope (now empirically decided in the smoke test):** pre-period
+  placebo cells are flat for within-CCAA controls (t −1.37, +1.21) but fail
+  for the SERPAVI all-controls variant (−1.02%, t −6.82). Is it right to
+  report within-CCAA as the headline and the all-controls figure as the
+  rejected contrast, rather than reporting both symmetrically?
+- **Selection:** designated municipalities are high-price/high-growth. Does
+  CCAA×year FE + national controls suffice, or does the design need
+  within-CCAA controls / matching on pre-trends?
+- **Specification curve:** the artifact now reports all six
+  scope × minimum-control combinations. On the Catalonia-only sample that is
+  effectively two distinct estimates (the minimum-control axis never binds) —
+  SERPAVI negative in 6/6, IPVA split 3/3. Is a curve whose axes do not bind
+  informative, or does it need genuinely different specifications (matching
+  on pre-trends, comarca clustering, alternative base years) to be worth
+  reporting?
+- **Power:** with annual outcomes ending 2024, wave-1 cohorts have one post
+  year. Is the first national estimate even worth reviewing, or should the
+  gate wait for IPVA/SERPAVI 2025?
+- **Register completeness:** RESOLUTIONS in `fetch_zmrt_national.py` is a
+  hand-maintained list; the MIVAU consolidated publication is the authority.
+  What is the check that no quarter is missing?
+- **Parser:** name matching relies on `muni_key` + aliases reused from the
+  Catalonia fetcher; any wrong-code match would silently misassign treatment.
+  The Catalonia cross-check guards 271 codes; non-Catalonia matches are
+  unguarded — what assertion would catch a collision?
+
+## Ground rules (same as milestone 5)
+
+Read-only. No edits. Every objection cites a file and line. A finding the
+project already discloses by name is not a discovery — judge whether the
+disclosure is adequate. If a claim can't be checked from the repo alone, say
+what is missing.

@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
+.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
 
 sync:
 	uv sync --group dev
@@ -66,6 +66,12 @@ fetch:
 	uv run python scripts/build_ecv_joint.py
 	# Catalonia rent-control evaluation inputs (INCASÒL deposits + BOE ZMRT lists).
 	uv run python scripts/fetch_catalonia_rent_control.py
+	# National ZMRT register: all-CCAA BOE zone declarations 1T2024 onward.
+	uv run python scripts/fetch_zmrt_national.py
+	# Eurostat NUTS-2 comparison series (ES/PT/IE/GR): HPI, permits, population.
+	uv run python scripts/fetch_eurostat_nuts2.py
+	# All 52 provincial capitals: INSPIRE cadastral buildings.
+	uv run python scripts/fetch_cadastre_all_capitals.py
 	# INE statutory rent-update reference index (IRAV, operation 481).
 	uv run python scripts/fetch_irav.py
 	# INE rent price index at municipal grain (IPVA, table 59060).
@@ -376,6 +382,12 @@ restore:
 	@if [ -z "$(FILE)" ]; then echo "usage: make restore FILE=<tarball>"; exit 1; fi
 	tar -xzf $(FILE)
 	uv run python scripts/verify_data.py
+
+# Opt-in public release of the ZMRT treatment register. Deliberately NOT part
+# of any default target: --license is required, because the repo's license is
+# still undecided and publication must be a decision, not a default.
+register-export:
+	uv run python scripts/export_register.py --license "$(LICENSE)"
 
 clean:
 	rm -rf .pytest_cache src/spanish_housing/__pycache__ tests/__pycache__

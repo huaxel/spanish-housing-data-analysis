@@ -82,6 +82,15 @@ INDEPENDENT = [
     "explorations/vut_stock.py",
     "explorations/vut_rent_overlap.py",
     "explorations/availability_split.py",
+    # Roadmap 1a: national ZMRT DiD (reads the fetched register + SERPAVI/IPVA
+    # raw panels; writes artifacts/zmrt_national.json).
+    "explorations/zmrt_national.py",
+    # Roadmap 3: ES/PT/IE/EL cycle comparison (reads the fetched Eurostat
+    # NUTS-2 parquet; writes artifacts/eurostat_comparison.json).
+    "explorations/eurostat_comparison.py",
+    # Roadmap 4a: per-capital physical-stock summary from the all-capitals
+    # cadastral layer (writes artifacts/cadastre_all_capitals.json).
+    "explorations/cadastre_all_capitals.py",
 ]
 
 # Stage 2: consumers of stage-1 artifacts.

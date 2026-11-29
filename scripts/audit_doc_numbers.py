@@ -97,6 +97,13 @@ COVERED_DOCS = [
     "docs/explorations/panel_quarterly.md",
     "docs/explorations/absorption_hypothesis.md",
     "docs/explorations/iv_migration.md",
+    # Deliberately NOT covered: the roadmap's three new layer docs —
+    # docs/explorations/zmrt_national.md, cadastre_all_capitals.md and
+    # eurostat_comparison.md. Their figures are provisional pipeline output
+    # (Catalonia-only register pre-review; the 4-capital pilot slice; the
+    # unfetched Eurostat series), so pinning them to claim groups now would
+    # encode numbers the review gate or the first full fetch may replace.
+    # Add each with its claim group when its layer becomes a cited result.
     # Descriptive docs (mart-derived; change only on rebuild — bulk-verified
     # display tables plus pinned verdict cells).
     "docs/explorations/boom_bust_vs_tightening.md",

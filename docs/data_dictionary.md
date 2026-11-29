@@ -213,6 +213,21 @@ ALQTBID12_* €/month, SLVM2_* surface m², BI_ALVHEPCO_* contract counts),
 `valor`. Populated cells only (716,889; 7,331 municipios; 2,555 with 2024
 median rent). Validated vs DIBA: Pearson 0.825 (202 Barcelona municipios).
 
+## zmrt_municipios
+
+National ZMRT register (zonas de mercado residencial tensionado), built from
+the BOE quarterly resolutions that publish each declaration under Ley 12/2023
+art. 18: `codigo` (5-digit INE), `municipio`, `ccaa`, `trimestre` (first full
+quarter the resolution was in force, `YYYYQn`), `boe_id`. One row per
+(municipio, trimestre) listing; the earliest `trimestre` per `codigo` is the
+effective date. Quarter comes from the resolution date
+(`fecha_disposicion`), matching the Catalonia convention (wave 2 declared
+3T2024 but effective on publication 2024Q4). Verified offline against the
+pinned Catalonia wave table (271 municipios, wave codes identical). Coverage
+after `make fetch`: Catalonia plus País Vasco, Navarra, Galicia, Asturias,
+Cantabria, Baleares, Canarias and others (~317 municipios declared through
+2026 per the MIVAU consolidated publication).
+
 ## censo2021_intensidad
 
 2021 census dwellings by electricity-consumption intensity, municipal
