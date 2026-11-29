@@ -119,6 +119,22 @@ panel (−6,83% unbalanced) where annual SERPAVI gives −1,16%, so the national
 SERPAVI estimate is a lower bound and the Catalan designs (−3,79% to −6,20%,
 TWFE) bracket the new harness's TWFE (−5,79%) on the same sample. Design note: `docs/explorations/zmrt_national.md`.
 
+**Review-brief attack surfaces, executed (2026-11):** `register_sensitivity()`
+now answers three of them on the same sample instead of leaving them to the
+reviewer, and each one binds. *Base period*: −6,72% to −8,37% across g − 1 to
+g − 4 with |t| > 10 everywhere and no monotone decay, so quarter-before filing
+is not manufacturing the result — but the point estimate is base-sensitive at
+the 1–2 pp level. *Inference*: the cell SE (0,55 pp, t −12,9) understates by
+about half because the 16 cells reuse the same controls and cohorts; resampling
+whole markets gives 1,07 pp and a 95% interval of −8,8% to −4,9%, while province
+blocks (4 clusters) are too lumpy to use and CCAA blocks still refuse. *Matching
+on pre-growth*: restricting controls to within 0,10 log points of the cohort's
+own two-year growth moves −6,83% to −5,81% at t −10,5, so selection is worth
+about 1 pp of a 7 pp effect. Net effect on the claim: sign and size survive, the
+two-decimal precision does not, and the balanced panel's larger −7,56% turns out
+to fail the placebo at the pre-registered base (+1,49%, t +2,3), so it may not
+be cited as corroboration.
+
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still
 2011–2024 (the pinned file, now covering all 52 provinces). So the annual

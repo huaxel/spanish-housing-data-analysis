@@ -276,11 +276,12 @@ def _overall_att(
     min_treated: int,
     min_controls: int,
     prefer_same_ccaa: bool,
+    base_lag: int = 1,
 ) -> float | None:
     """Post-period cohort-weighted ATT over a (possibly resampled) unit set."""
     rows: list[dict] = []
     for g in cohorts:
-        b = g - 1
+        b = g - base_lag
         if b not in years:
             continue
         group = [c for c in units if treated.get(c) == g]
@@ -670,27 +671,16 @@ def run_outcome(panel: dict[tuple[str, int], float], treated: dict[str, int], la
     }
 
 
-def run_register_outcome() -> dict:
-    """Same group-time ATT on the Incasòl deposit register, at quarter grain.
+def _register_panel() -> dict:
+    """Quarterly Incasòl panel plus the unit sets and timing it needs.
 
-    The national run's outcome is annual SERPAVI, which the design note names
-    as a make-or-break threat: designations land mid-year and SERPAVI is a
-    municipal reference rent, not the rent actually filed. Catalonia is the one
-    place where both exist, so this variant runs the identically specified
-    estimator on the quarterly register the policy's own evaluations use
-    (`catalonia_rent_control.parquet`), with wave 1 treated from 2024Q2 and
-    wave 2 from 2024Q4. It is a grain and outcome check, not a second estimate
-    of the national effect, and it stays outside `verdict()`.
-
-    The repo's own Catalan designs use TWFE on this register
-    (`explorations/catalonia_rent_control.py`, Design A -3.79% on 2019Q1-
-    2024Q3). Reporting both estimators on the same sample is the point: a
-    group-time ATT and a TWFE coefficient differ under staggered timing, and a
-    large gap is information about the design, not noise to hide.
+    Split out of `run_register_outcome` so the sensitivity battery prices the
+    same sample instead of a re-derived one: two samples chosen by two code
+    paths would make every comparison between them suspect.
     """
     path = PROCESSED / "catalonia_rent_control.parquet"
     if not path.exists():
-        return {"label": "Incasòl register (quarterly)", "error": "register not built"}
+        return {"error": "register not built"}
     rows = pq.read_table(path).to_pylist()
     qidx: dict[str, int] = {}
     for r in rows:
@@ -699,7 +689,7 @@ def run_register_outcome() -> dict:
             qidx[lab] = int(r["quarter_idx"])
     q1_2024, q2_2024, q4_2024 = qidx.get("2024Q1"), qidx.get("2024Q2"), qidx.get("2024Q4")
     if q1_2024 is None or q2_2024 is None or q4_2024 is None:
-        return {"label": "Incasòl register (quarterly)", "error": "2024 quarters absent"}
+        return {"error": "2024 quarters absent"}
 
     panel: dict[tuple[str, int], float] = {}
     wave_of: dict[str, int] = {}
@@ -722,9 +712,9 @@ def run_register_outcome() -> dict:
             pre_counts[code] += 1
     active = {c for c, n in pre_counts.items() if n >= 12 and (c, q1_2024) in panel}
     if not active:
-        return {"label": "Incasòl register (quarterly)", "error": "no active markets"}
+        return {"error": "no active markets"}
 
-    treated = {}
+    treated: dict[str, int] = {}
     for code in active:
         wave = wave_of.get(code, 0)
         if wave == 1:
@@ -741,11 +731,311 @@ def run_register_outcome() -> dict:
         if qi in window_q:
             seen[code] += 1
     balanced = {c for c, n in seen.items() if n == len(window_q) and c in active}
+    return {
+        "panel": panel,
+        "treated": treated,
+        "active": active,
+        "balanced": balanced,
+        "window": window,
+        "pre_q": pre_q,
+        "qlabel": {v: k for k, v in qidx.items()},
+    }
+
+
+def _register_obs(pack: dict, units_keep: set[str]) -> list[tuple[str, int, float]]:
+    """Observations for one unit set, on the quarterly index grid."""
+    lo = pack["pre_q"][0]
+    return [
+        (c, qi, v) for (c, qi), v in sorted(pack["panel"].items()) if c in units_keep and qi >= lo
+    ]
+
+
+def _att_and_placebo(
+    units: list[str],
+    cohorts: list[int],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    base_lag: int = 1,
+    min_treated: int = 5,
+    min_controls: int = 10,
+    prefer_same_ccaa: bool = True,
+    pre_periods: int = 4,
+) -> dict:
+    """Post ATT and pre-period placebo aggregate for one base period.
+
+    `base_lag` = 1 is the pre-registered design (base period g-1). Larger lags
+    move the base away from the designation and are the anticipation check: if
+    landlords filed or renewed early in the quarter before a wave, the base
+    period is inflated and the ATT is biased away from zero, so the estimate
+    should shrink towards zero as the base moves back.
+    """
+    rows: list[dict] = []
+    placebo: list[dict] = []
+    for g in cohorts:
+        b = g - base_lag
+        if b not in years:
+            continue
+        group = [c for c in units if treated.get(c) == g]
+        for t in [y for y in years if y >= g]:
+            cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
+            if cell is None or cell["n_treated"] < min_treated:
+                continue
+            rows.append({**cell, "g": g, "t": t, "k": t - g})
+        for t in [y for y in years if b - pre_periods <= y < b]:
+            cell = _cell(
+                units,
+                group,
+                b,
+                t,
+                ymap,
+                treated,
+                min_controls,
+                prefer_same_ccaa,
+                horizon=b,
+                exclude_group=True,
+            )
+            if cell is None or cell["n_treated"] < min_treated:
+                continue
+            placebo.append({**cell, "g": g, "t": t, "k": t - g})
+    out: dict = {"base_lag": base_lag}
+    if not rows:
+        out["error"] = "no estimable cells at this base period"
+        out["placebo"] = _weighted(placebo) if placebo else None
+        return out
+    overall = _weighted(rows)
+    out.update(
+        {
+            "att": round(overall["att"], 6),
+            "pct": round(100 * (math.exp(overall["att"]) - 1), 2),
+            "se": round(overall["se"], 6) if overall["se"] else None,
+            "t": round(overall["t_stat"], 2) if overall["t_stat"] else None,
+            "n_treated": sum(r["n_treated"] for r in rows),
+            "cells": len(rows),
+            "scopes": sorted({r["control_scope"] for r in rows}),
+            "placebo": _weighted(placebo) if placebo else None,
+        }
+    )
+    return out
+
+
+def _cluster_boot(
+    units: list[str],
+    cohorts: list[int],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    cluster_of,
+    reps: int = 200,
+    min_treated: int = 5,
+    min_controls: int = 10,
+    prefer_same_ccaa: bool = True,
+    seed: int = SEED,
+) -> dict:
+    """Block bootstrap of the overall ATT over whatever `cluster_of` defines.
+
+    The reported cell SEs cover unit-level noise only. Market-level blocks
+    reprice the same variation the cells already use; provincial blocks also
+    carry the shared shock of markets in one province. Fewer than two clusters
+    means no resampling, which is reported rather than silently substituted by
+    the unit-level SE.
+    """
+    groups: dict[str, list[str]] = defaultdict(list)
+    for u in units:
+        groups[cluster_of(u)].append(u)
+    ids = sorted(groups)
+    if len(ids) < 2:
+        return {"clusters": len(ids), "note": "single cluster: not resampled"}
+    rng = random.Random(seed)
+    draws: list[float] = []
+    for _ in range(reps):
+        picked = [ids[rng.randrange(len(ids))] for _ in ids]
+        resampled = [u for c in picked for u in groups[c]]
+        est = _overall_att(
+            resampled,
+            cohorts,
+            years,
+            ymap,
+            treated,
+            min_treated,
+            min_controls,
+            prefer_same_ccaa,
+        )
+        if est is not None:
+            draws.append(est)
+    if len(draws) < 20:
+        return {"clusters": len(ids), "note": f"only {len(draws)} usable draws"}
+    m = sum(draws) / len(draws)
+    se = math.sqrt(sum((d - m) ** 2 for d in draws) / (len(draws) - 1))
+    point = _overall_att(
+        units, cohorts, years, ymap, treated, min_treated, min_controls, prefer_same_ccaa
+    )
+    return {
+        "clusters": len(ids),
+        "reps": len(draws),
+        "se": round(se, 6),
+        "att": round(point, 6) if point is not None else None,
+        "t": round(point / se, 2) if point is not None and se > 1e-12 else None,
+    }
+
+
+def _matched_att(
+    units: list[str],
+    cohorts: list[int],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    base_lag: int = 1,
+    band: float = 0.20,
+    pre_span: int = 8,
+    min_treated: int = 5,
+    min_controls: int = 10,
+) -> dict:
+    """ATT with controls matched on pre-period growth (coarsened exact).
+
+    Designated municipalities are high-price and high-growth, so an unmatched
+    control group prices treatment against a slower-moving counterfactual. Each
+    cohort keeps only untreated markets whose log-rent growth over the two
+    years before the base period sits within `band` log points of the cohort
+    median. This is the specification-curve axis that can actually bind.
+    """
+    rows: list[dict] = []
+    for g in cohorts:
+        b = g - base_lag
+        p = b - pre_span
+        if b not in years or p not in years:
+            continue
+        group = [c for c in units if treated.get(c) == g]
+        g_pre = [ymap[(c, b)] - ymap[(c, p)] for c in group if (c, b) in ymap and (c, p) in ymap]
+        if len(g_pre) < min_treated:
+            continue
+        g_pre.sort()
+        mid = len(g_pre) // 2
+        centre = g_pre[mid] if len(g_pre) % 2 else 0.5 * (g_pre[mid - 1] + g_pre[mid])
+        for t in [y for y in years if y >= g]:
+            treat_dy = [
+                ymap[(c, t)] - ymap[(c, b)] for c in group if (c, t) in ymap and (c, b) in ymap
+            ]
+            ctrl: list[float] = []
+            for c in units:
+                if c in group or treated.get(c) is not None and treated[c] <= t:
+                    continue
+                if (c, t) not in ymap or (c, b) not in ymap or (c, p) not in ymap:
+                    continue
+                if abs((ymap[(c, b)] - ymap[(c, p)]) - centre) <= band:
+                    ctrl.append(ymap[(c, t)] - ymap[(c, b)])
+            if len(treat_dy) < min_treated or len(ctrl) < min_controls:
+                continue
+            mt, mc = _mean(treat_dy), _mean(ctrl)
+            vt, vc = _var(treat_dy), _var(ctrl)
+            se2 = (vt or 0.0) / len(treat_dy) + (vc or 0.0) / len(ctrl)
+            rows.append(
+                {
+                    "g": g,
+                    "t": t,
+                    "k": t - g,
+                    "att": mt - mc,
+                    "se": math.sqrt(se2) if se2 > 0 else None,
+                    "n_treated": len(treat_dy),
+                    "n_controls": len(ctrl),
+                    "centre": centre,
+                }
+            )
+    if not rows:
+        return {"band": band, "error": "no estimable matched cells"}
+    overall = _weighted(rows)
+    return {
+        "band": band,
+        "att": round(overall["att"], 6),
+        "pct": round(100 * (math.exp(overall["att"]) - 1), 2),
+        "se": round(overall["se"], 6) if overall["se"] else None,
+        "t": round(overall["t_stat"], 2) if overall["t_stat"] else None,
+        "cells": len(rows),
+        "mean_controls": round(sum(r["n_controls"] for r in rows) / len(rows), 1),
+    }
+
+
+def register_sensitivity(pack: dict) -> dict:
+    """The review brief's unchecked attack surfaces, executed on one sample.
+
+    `docs/review_brief_zmrt.md` asks the reviewer three things the artifact did
+    not answer: whether the base period is defensible, whether CCAA is the
+    right resampling level, and whether a specification axis that actually
+    varies changes the answer. They are answered here on the same active-market
+    panel the headline figure uses.
+    """
+    if "error" in pack:
+        return {"error": pack["error"]}
+    panel, treated = pack["panel"], pack["treated"]
+    ymap = dict(panel)
+    years = sorted({qi for _, qi in panel})
+    cohorts = sorted({g for g in treated.values() if g in years})
+    qlabel = pack["qlabel"]
+
+    def _battery(units_keep: set[str]) -> dict:
+        units = sorted(units_keep)
+        return {
+            "n_units": len(units),
+            "n_treated": sum(1 for c in units if c in treated),
+            "base_period": {
+                str(lag): _att_and_placebo(units, cohorts, years, ymap, treated, base_lag=lag)
+                for lag in (1, 2, 3, 4)
+            },
+            "cluster": {
+                "market": _cluster_boot(units, cohorts, years, ymap, treated, lambda c: c),
+                "provincia": _cluster_boot(units, cohorts, years, ymap, treated, lambda c: c[:2]),
+                "ccaa": _cluster_boot(units, cohorts, years, ymap, treated, ccaa_of),
+            },
+            "matching": {
+                str(band): _matched_att(units, cohorts, years, ymap, treated, band=band)
+                for band in (0.10, 0.20, 0.40)
+            },
+        }
+
+    return {
+        "full": _battery(pack["active"]),
+        "balanced": _battery(pack["balanced"]),
+        "cohorts": [qlabel.get(g, str(g)) for g in cohorts],
+        "note": (
+            "base_period moves the base quarter back from g-1 (pre-registered) to "
+            "g-4; matching is coarsened exact on two-year pre-growth; cluster levels "
+            "are market, province (first two digits of the municipality code) and "
+            "CCAA. A single-CCAA sample cannot resample CCAA, which is reported "
+            "rather than replaced by the unit-level SE."
+        ),
+    }
+
+
+def run_register_outcome() -> dict:
+    """Same group-time ATT on the Incasòl deposit register, at quarter grain.
+
+    The national run's outcome is annual SERPAVI, which the design note names
+    as a make-or-break threat: designations land mid-year and SERPAVI is a
+    municipal reference rent, not the rent actually filed. Catalonia is the one
+    place where both exist, so this variant runs the identically specified
+    estimator on the quarterly register the policy's own evaluations use
+    (`catalonia_rent_control.parquet`), with wave 1 treated from 2024Q2 and
+    wave 2 from 2024Q4. It is a grain and outcome check, not a second estimate
+    of the national effect, and it stays outside `verdict()`.
+
+    The repo's own Catalan designs use TWFE on this register
+    (`explorations/catalonia_rent_control.py`, Design A -3.79% on 2019Q1-
+    2024Q3). Reporting both estimators on the same sample is the point: a
+    group-time ATT and a TWFE coefficient differ under staggered timing, and a
+    large gap is information about the design, not noise to hide.
+    """
+    pack = _register_panel()
+    if "error" in pack:
+        return {"label": "Incasòl register (quarterly)", "error": pack["error"]}
+    treated, active, balanced, window = (
+        pack["treated"],
+        pack["active"],
+        pack["balanced"],
+        pack["window"],
+    )
 
     def _estimate(units_keep: set[str]) -> dict:
-        obs = [
-            (c, qi, v) for (c, qi), v in sorted(panel.items()) if c in units_keep and qi >= pre_q[0]
-        ]
+        obs = _register_obs(pack, units_keep)
         att = att_gt(
             obs,
             treated,
@@ -792,11 +1082,14 @@ def run_register_outcome() -> dict:
         "n_treated_active": len(treated),
         **full,
         "balanced": {**_estimate(balanced), "window": [window[0], window[-1]]},
+        "sensitivity": register_sensitivity(pack),
         "note": (
             "Group-time ATT and TWFE on the same quarterly register sample; "
             "the modular repo design (catalonia_rent_control.py) reports TWFE. "
             "`balanced` restricts to markets reporting in every quarter of the "
-            "event window, where the control pool does not thin out."
+            "event window, where the control pool does not thin out. "
+            "`sensitivity` moves the base period, the resampling cluster and the "
+            "control matching rule on both samples."
         ),
     }
 

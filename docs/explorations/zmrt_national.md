@@ -192,7 +192,9 @@ overstates it by ~0.25 pp at this magnitude).
 | Register, balanced over 2023Q1–2026Q2, group-time ATT | −7.56% | −13.4 | 238 |
 | Register, balanced, TWFE | −6.03% | −7.2 | 238 |
 
-Three readings, all needed.
+Three readings, all needed. The `t` column for the register rows is the
+cell-level standard error; the sensitivity section below shows it is roughly
+half the honest one, so read those rows as sign and size, not as precision.
 
 **An implementation check.** On one sample this harness's ATT (−6.8%) and its
 TWFE (−5.8%) sit in the same family as the repo's independently written
@@ -202,12 +204,16 @@ other a single coefficient that admits already-treated comparisons. Agreement
 in sign and order of magnitude is the point — a new estimator that produced a
 different world would be a bug, not a discovery.
 
-**A composition check, which the estimate survives.** Control cells thin from
-159 markets to about 46 as wave 2 becomes treated, so an unbalanced panel
-could manufacture the trend. Restricting to the 238 markets that report in
-every quarter of the event window makes the estimate *larger*, not smaller
-(−7.56% against −6.83%), and leaves the TWFE essentially unchanged. The
-effect is not a composition artifact.
+**A composition check, which the estimate survives and which is less clean than
+it looks.** Control cells thin from 159 markets to about 46 as wave 2 becomes
+treated, so an unbalanced panel could manufacture the trend. Restricting to the
+238 markets that report in every quarter of the event window makes the estimate
+*larger*, not smaller (−7.56% against −6.83%), and leaves the TWFE essentially
+unchanged. The effect is not a composition artifact. But the balanced panel is
+not pre-trend clean at the pre-registered base period (+1.49%, t +2.3; the full
+sample's is +0.33%, t +0.5) — see the sensitivity section below. So the larger
+balanced figure is a robustness note, not a second vote: it may not be cited as
+corroboration of the unbalanced −6.83%.
 
 **An outcome check, which bounds how the national number may be read.** The
 same policy in the same region measures −7.6% on filed contract rents and
@@ -236,6 +242,77 @@ than controls before the cap. A pre-trend that runs against the result makes
 the −7.6% conservative; a pre-trend that runs with it would be fatal, and that
 is the one the unbalanced panel carried. Reading the pre-trends as "flat" would
 have missed both facts.
+
+## Sensitivity: base period, cluster level, matching (2026-11)
+
+`register_sensitivity()` answers the three questions the review brief left
+unchecked, on the same active-market panel the headline figure uses
+(`register_quarterly.sensitivity` in the artifact). The point of the exercise is
+that each axis *binds*: the earlier specification curve varied two knobs that
+never changed anything on a single-CCAA sample.
+
+**Base period.** A quarter before a wave goes live is when contracts are filed
+or renewed to get in ahead of the cap, which would inflate the base and pull the
+ATT away from zero. If that is what the 2024Q1 base holds, the estimate must
+shrink as the base moves back.
+
+| Base quarter | All active markets | Placebo t | Balanced | Placebo t |
+| --- | --- | --- | --- | --- |
+| g − 1 (pre-registered) | −6.83% | +0.5 | −7.56% | **+2.3** |
+| g − 2 | −8.37% | +0.5 | −9.36% | **+4.4** |
+| g − 3 | −6.72% | +0.9 | −6.29% | +0.8 |
+| g − 4 | −7.85% | −1.9 | −5.98% | **−3.2** |
+
+No monotone signature: the estimate wobbles between −6.7% and −8.4% rather than
+decaying towards zero, and every base period keeps |t| above 10. The
+anticipation hypothesis is therefore not supported — but the point estimate is
+genuinely base-sensitive at the 1–2 pp level, and "the register says −6.83%"
+should be read as "−6% to −8% depending on where the base is set". The balanced
+panel fails the placebo at three of four base periods, mostly *with* the result
+(a positive pre-trend makes −9% conservative) except at g − 4. That is the
+balanced panel's problem, not the headline's.
+
+**Cluster level.** The brief asked whether cell SEs are silently tiny. They are.
+Resampling whole markets 200 times, the overall ATT's SD is 1.07 pp, so
+t = −6.6 and the 95% interval is [−8.8%, −4.9%] — against the 0.55 pp, t = −12.9
+the cell SEs implied. The gap is not a bug: the 16 cells reuse the same control
+markets and the same two cohorts, so the aggregate is far less independent than
+the variance sum `Σ w²·se²` assumes. The cell SE understates by roughly half.
+
+| Blocks | Clusters | SE (pp) | t | 95% interval |
+| --- | --- | --- | --- | --- |
+| market | 310 | 1.07 | −6.6 | −8.8% to −4.9% |
+| provincia | 4 | 0.39 | −18.2 | −7.5% to −6.1% |
+| CCAA | 1 | refused | — | — |
+
+Province is the finest level Catalonia offers here, and four clusters cannot be
+resampled credibly — the draws are too lumpy and the SE too small, so it is
+reported and not used. On a national register with several treated CCAAs the
+CCAA block engages instead. Until then the market-level figure is the
+conservative one and it is the one to quote. Note this weakens the precision
+claim, not the sign: the interval still excludes zero by 4.9 pp.
+
+**Matching on pre-growth.** Designated municipalities are fast-growing, so an
+unmatched control group prices the cap against a slower counterfactual. Keeping
+only untreated markets within a band of the cohort's own two-year pre-growth
+(median growth at the base quarter):
+
+| Band (log points) | All active markets | Controls/cell | Balanced |
+| --- | --- | --- | --- |
+| 0.10 | −5.81% | 35 | −6.76% |
+| 0.20 | −6.57% | 48 | −7.18% |
+| 0.40 | −6.66% | 54 | −7.69% |
+
+Tightening the control pool to a tenth of a log point moves the estimate from
+−6.83% to −5.81% and still clears |t| = 10. Selection on pre-growth accounts
+for about 1 pp of a 7 pp effect, so the effect is not selection — but the
+headline is the upper end of what matching supports, not the middle.
+
+Taken together: the register says the cap moved filed rents by −6% to −8%, with
+−5.8% the most conservative defensible figure once controls are matched and
+−8.4% the largest the base period will give. The sign, the order of magnitude
+and the flow-versus-stock comparison against SERPAVI all survive; what does not
+survive is quoting a two-decimal number with a ±0.5 pp interval.
 
 ## Pre-registered verdict (fixed before the national run)
 

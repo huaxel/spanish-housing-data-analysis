@@ -463,3 +463,166 @@ def test_register_export_refuses_without_license(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         ex.main()
     assert "refusing to publish" in str(exc.value)
+
+
+def _step_panel(jump_year: int = 2023, jump_from: int = 2023):
+    """One cohort with a permanent step, flat pre-period: exact arithmetic.
+
+    `jump_from` < `jump_year` builds the anticipation case: the treated markets
+    move in the quarter before designation and stay flat afterwards.
+    """
+    obs = []
+    for y in range(2019, 2025):
+        for i in range(4):
+            obs.append((f"T{i}", y, 0.10 if y >= jump_from else 0.0))
+        for i in range(12):
+            obs.append((f"C{i}", y, 0.0))
+    treated = {f"T{i}": jump_year for i in range(4)}
+    return obs, treated
+
+
+def _battery(obs, treated, lag, pre_periods=3):
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    cohorts = sorted({g for g in treated.values() if g in years})
+    return did._att_and_placebo(
+        units,
+        cohorts,
+        years,
+        ymap,
+        treated,
+        base_lag=lag,
+        min_treated=4,
+        pre_periods=pre_periods,
+    )
+
+
+def test_base_period_leaves_a_permanent_step_unchanged():
+    obs, treated = _step_panel()
+    one, two = _battery(obs, treated, 1), _battery(obs, treated, 2)
+    # A permanent step is invisible to the choice of base period, so any
+    # movement in the real estimate is the data speaking, not the estimator.
+    assert one["att"] == pytest.approx(0.10)
+    assert two["att"] == pytest.approx(0.10)
+    assert one["pct"] == 10.52  # log points converted, not copied
+    assert one["cells"] == two["cells"] == 2
+
+
+def test_base_period_exposes_a_jump_in_the_base_quarter():
+    # Treated markets move in g-1 and stay flat afterwards: no post effect.
+    obs, treated = _step_panel(jump_from=2022)
+    one, two = _battery(obs, treated, 1), _battery(obs, treated, 2)
+    # Base g-1 sits on top of the jump, so the step is priced as zero...
+    assert one["att"] == pytest.approx(0.0)
+    # ...but the jump does not vanish: it lands in the pre-period placebo, at
+    # the same size, so a design blinded by its own base period is caught by
+    # the placebo rather than reported as a null.
+    assert one["placebo"]["att"] == pytest.approx(0.10)
+    # Moving the base back two years surfaces the same jump as a positive ATT.
+    assert two["att"] == pytest.approx(0.10)
+    assert two["placebo"]["att"] == pytest.approx(0.0)
+
+
+def test_base_period_reports_a_missing_base_instead_of_dropping_the_cohort():
+    obs, treated = _step_panel()
+    res = _battery([(c, y, v) for c, y, v in obs if y != 2022], treated, 1)
+    assert "error" in res and "no estimable cells" in res["error"]
+
+
+def test_cluster_bootstrap_refuses_one_cluster_and_is_seeded():
+    obs, treated = _step_panel()
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    cohorts = [2023]
+    one = did._cluster_boot(units, cohorts, years, ymap, treated, lambda c: "single", min_treated=4)
+    assert one == {"clusters": 1, "note": "single cluster: not resampled"}
+    # Market-level resampling of a noiseless step adds no variance: a
+    # bootstrap SE above zero here would be manufactured by the resampling.
+    flat = did._cluster_boot(units, cohorts, years, ymap, treated, lambda c: c, min_treated=4)
+    assert flat["clusters"] == 16 and flat["se"] == 0.0
+    # Deterministic draw sequence: the same seed must give the same SE.
+    noise = {c: 0.01 * (i % 5) for i, c in enumerate(units)}
+    noisy = [(c, y, v + noise[c] * (y - 2019)) for c, y, v in obs]
+    ymap_n = {(c, y): v for c, y, v in noisy}
+    a = did._cluster_boot(units, cohorts, years, ymap_n, treated, lambda c: c, min_treated=4)
+    b = did._cluster_boot(units, cohorts, years, ymap_n, treated, lambda c: c, min_treated=4)
+    assert a == b and a["reps"] >= 20 and a["se"] > 0
+
+
+def _matched_panel():
+    """Treated and half the controls share one pre-growth path; the rest do not."""
+    obs = []
+    for y in (2019, 2020, 2021, 2022, 2023, 2024):
+        pre = {2019: 0.0, 2020: 0.0, 2021: 0.10, 2022: 0.20}
+        for i in range(4):  # treated: pre-growth 0.20, then a permanent +0.10 step
+            obs.append((f"T{i}", y, pre[y] if y <= 2022 else pre[2022] + 0.10))
+        for i in range(6):  # fast controls: same pre-growth, no step
+            obs.append((f"F{i}", y, pre.get(y, pre[2022])))
+        for i in range(6):  # slow controls: flat, then a small common trend
+            obs.append((f"S{i}", y, 0.05 if y >= 2023 else 0.0))
+    treated = {f"T{i}": 2023 for i in range(4)}
+    return obs, treated
+
+
+def test_matching_on_pre_growth_removes_the_selection_bias():
+    obs, treated = _matched_panel()
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    unmatched = did._att_and_placebo(
+        units, [2023], years, ymap, treated, base_lag=1, min_treated=4, prefer_same_ccaa=False
+    )
+    matched = did._matched_att(
+        units, [2023], years, ymap, treated, band=0.05, pre_span=2, min_controls=5, min_treated=4
+    )
+    # Unmatched, the diluted control group carries the slow markets' trend.
+    assert unmatched["att"] == pytest.approx(0.075)
+    # Matched, only the fast controls survive and the step is exact.
+    assert matched["att"] == pytest.approx(0.10)
+    assert matched["mean_controls"] == 6.0
+    assert matched["cells"] == 2
+
+
+def test_matching_reports_when_the_control_pool_cannot_clear_the_floor():
+    obs, treated = _matched_panel()
+    ymap = {(c, y): v for c, y, v in obs}
+    years = sorted({y for _, y, _ in obs})
+    units = sorted({c for c, _, _ in obs})
+    res = did._matched_att(
+        units, [2023], years, ymap, treated, band=0.05, pre_span=2, min_controls=99, min_treated=4
+    )
+    assert res["error"] == "no estimable matched cells"
+    assert res["band"] == 0.05
+
+
+def test_register_sensitivity_answers_the_brief_and_agrees_with_the_headline():
+    artifact = ROOT / "artifacts/zmrt_national.json"
+    if not artifact.is_file():
+        return
+    data = json.loads(artifact.read_text())
+    block = data["register_quarterly"]
+    sens = block["sensitivity"]
+    assert set(sens["full"]["base_period"]) == {"1", "2", "3", "4"}
+    assert set(sens["full"]["cluster"]) == {"market", "provincia", "ccaa"}
+    assert set(sens["full"]["matching"]) == {"0.1", "0.2", "0.4"}
+    # The pre-registered base period must reproduce the headline estimate: the
+    # battery prices the same sample, not a re-derived one.
+    assert sens["full"]["base_period"]["1"]["att"] == pytest.approx(
+        block["att_overall"]["att"], abs=1e-6
+    )
+    assert sens["full"]["base_period"]["1"]["pct"] == pytest.approx(block["att_pct"], abs=0.01)
+    for sample in ("full", "balanced"):
+        assert sens[sample]["n_units"] <= block["n_active"]
+        for spec in sens[sample]["base_period"].values():
+            if "error" in spec:
+                continue
+            # Percentages are converted from log points everywhere, never copied.
+            assert spec["pct"] == pytest.approx(100 * (math.exp(spec["att"]) - 1), abs=0.01)
+            assert spec["t"] is None or spec["t"] < 0, "every base period must keep the sign"
+        # A single-CCAA sample cannot be resampled by CCAA; refusing is the
+        # honest behaviour, substituting the cell SE is not.
+        assert sens[sample]["cluster"]["ccaa"]["clusters"] == 1
+        assert "not resampled" in sens[sample]["cluster"]["ccaa"]["note"]
+        assert sens[sample]["cluster"]["market"]["reps"] >= 20
