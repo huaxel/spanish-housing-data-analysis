@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
+.PHONY: sync test lint fetch geo build analysis analysis-serial inference deficit profile-income rental-registers proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
 
 sync:
 	uv sync --group dev
@@ -202,46 +202,56 @@ dashboard:
 evidence-install:
 	cd evidence && npm ci
 
-# The housing-evidence user service owns port 3000 and .evidence/template/.
-# Manual dev would fail on the busy port; a concurrent build corrupts the
-# template both commands regenerate. Stop the service first, or set ALLOW=1.
+# The served app and the built app do not share a directory any more.
+# Evidence hardcodes `.evidence/template` relative to the app directory
+# (node_modules/@evidence-dev/evidence/cli.js:33) with no override, so a dev
+# server and a build in one directory rewrite each other's template — on
+# 2026-11-28 that killed one build with ENOENT .../manifest-full.js. The dev
+# server therefore runs from $(EVIDENCE_DEV_DIR): a symlink farm at the same
+# depth as evidence/ (so sources/*/connection.yaml still resolves
+# ../../../data/... to the repo's data/) with its own .evidence/.
 #
-# The socket/unit probe below only answers "is a server up right now", so on
-# 2026-11-28 two builders passed it simultaneously (the service was stopped)
-# and one died with ENOENT .svelte-kit/output/server/manifest-full.js while the
-# other finished. Mutual exclusion is therefore a lock on the directory both
-# commands rewrite, held for the whole recipe: the probe cannot see a build
-# already running, flock can.
-TEMPLATE_LOCK = evidence/.evidence/template.lock
+# That leaves one real conflict per directory, so each keeps a lock for its
+# whole recipe. The socket/unit probe stays on `evidence-dev` only, where it
+# reports the port 3000 collision it can actually see; `evidence-build` no
+# longer needs the dashboard stopped.
+EVIDENCE_DEV_DIR ?= evidence-dev
+BUILD_LOCK = evidence/.evidence/template.lock
+DEV_LOCK = $(EVIDENCE_DEV_DIR)/.evidence/template.lock
+
+evidence-dev-scaffold:
+	@mkdir -p $(EVIDENCE_DEV_DIR)
+	@for d in pages components sources static; do ln -sfn ../evidence/$$d $(EVIDENCE_DEV_DIR)/$$d; done
+	@ln -sfn ../evidence/node_modules $(EVIDENCE_DEV_DIR)/node_modules
+	@cp -f evidence/package.json evidence/package-lock.json evidence/evidence.config.yaml $(EVIDENCE_DEV_DIR)/
 
 evidence-dev:
 	@if [ -z "$(ALLOW)" ] && { ss -ltn 2>/dev/null | grep -q '127.0.0.1:3000 ' || systemctl --user is-active -q housing-evidence.service; }; then echo "Local dev server running? Stop it first: systemctl --user stop housing-evidence (or make evidence-dev ALLOW=1)."; exit 1; fi
-	@mkdir -p $(dir $(TEMPLATE_LOCK))
-	@flock -w 30 -E 75 $(TEMPLATE_LOCK) $(MAKE) --no-print-directory _evidence-dev; \
+	@mkdir -p $(dir $(DEV_LOCK))
+	@flock -w 30 -E 75 $(DEV_LOCK) $(MAKE) --no-print-directory _evidence-dev; \
 	  rc=$$?; \
 	  if [ $$rc -eq 75 ]; then \
-	    echo "Refusing: another evidence build or dev session holds $(TEMPLATE_LOCK)."; \
+	    echo "Refusing: another dev session holds $(DEV_LOCK)."; \
 	    exit 1; \
 	  fi; \
 	  exit $$rc
 
-_evidence-dev:
+_evidence-dev: evidence-dev-scaffold
 	uv run python scripts/export_deficit.py
 	uv run python scripts/export_profile_income.py
 	uv run python scripts/export_rental_registers.py
 	uv run python scripts/export_proh_households.py
 	uv run python scripts/export_chart_provenance.py
-	cd evidence && npm run dev
+	cd $(EVIDENCE_DEV_DIR) && npm run dev
 
 # fix_build_meta repairs <html lang> (Evidence template hardcodes en) and
 # injects per-route descriptions. Always runs post-build so deploys inherit it.
 evidence-build:
-	@if [ -z "$(ALLOW)" ] && { ss -ltn 2>/dev/null | grep -q '127.0.0.1:3000 ' || systemctl --user is-active -q housing-evidence.service; }; then echo "Refusing: dev server/service owns .evidence/template/. Stop it first: systemctl --user stop housing-evidence (or make evidence-build ALLOW=1)."; exit 1; fi
-	@mkdir -p $(dir $(TEMPLATE_LOCK))
-	@flock -w 30 -E 75 $(TEMPLATE_LOCK) $(MAKE) --no-print-directory _evidence-build; \
+	@mkdir -p $(dir $(BUILD_LOCK))
+	@flock -w 30 -E 75 $(BUILD_LOCK) $(MAKE) --no-print-directory _evidence-build; \
 	  rc=$$?; \
 	  if [ $$rc -eq 75 ]; then \
-	    echo "Refusing: another evidence build or dev session holds $(TEMPLATE_LOCK)."; \
+	    echo "Refusing: another evidence build holds $(BUILD_LOCK)."; \
 	    exit 1; \
 	  fi; \
 	  exit $$rc

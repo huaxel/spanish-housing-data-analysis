@@ -13,3 +13,7 @@ artifacts/
 evidence/.wrangler/
 # Pi agent session state (todos etc.)
 .pi/
+
+# Served app: symlink farm built by `make evidence-dev-scaffold` and used by the
+# housing-evidence service. Its .evidence/template must never be shared with builds.
+evidence-dev/
