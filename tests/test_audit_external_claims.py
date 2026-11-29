@@ -8,6 +8,7 @@ records skip when the marts are absent, like every other data test here.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -190,6 +191,19 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     # official balance reproduces, the portal's superlative does not.
     assert results["generalitat-2025-rent-balance"]["verdict"] == "SUPPORTED"
     assert results["idealista-contratos-1t2025"]["verdict"] == "PARTIAL"
+    # The published fall reproduces and our own counterfactual sits beside it.
+    # The contrast must not have leaked into the verdict: a DiD estimate is not
+    # one of the claim's asserted numbers, and a claim is SUPPORTED on its own
+    # arithmetic or not at all.
+    assert results["generalitat-2025-rent-balance"]["checks_passed"] == "3/3"
+    register = {
+        c["label"]: c
+        for c in results["generalitat-2025-rent-balance"]["contrast_checks"]
+        if c["label"].startswith("DiD del registro")
+    }
+    assert register, "the register DiD contrast disappeared from the record"
+    assert all(c["ok"] for c in register.values()), register
+    assert results["generalitat-2025-rent-balance"]["verdict"] == "SUPPORTED"
 
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
@@ -199,3 +213,50 @@ def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_pat
     monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
     assert audit.main() == 0
     assert (tmp_path / "external_claims.json").exists()
+
+
+def test_an_artifact_contrast_reads_its_artifact_and_refuses_to_guess(tmp_path, monkeypatch):
+    """The contrast protocol has to survive a missing or malformed artifact.
+
+    A contrast that cannot be read is reported with its reason, not treated as a
+    pass: an estimate nobody could load is not evidence the source was wrong, and
+    it is certainly not evidence it was right.
+    """
+    payload = {"register_quarterly": {"att_pct": -6.83, "balanced": {"att": -0.0756}}}
+    (tmp_path / "zmrt_national.json").write_text(json.dumps(payload))
+    monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+
+    def check(path: tuple[str, ...]) -> tuple[float | None, bool, str | None]:
+        return audit.ArtifactCheck("probe", "zmrt_national.json", path, -6.83, 0.005).run(None)
+
+    got, ok, error = check(("register_quarterly", "att_pct"))
+    assert error is None and ok and got == -6.83
+
+    # A scale converts the artifact's own units into the claim's: the artifact
+    # stores -0.0756 as a fraction, the contrast is stated in percentage points.
+    scaled = audit.ArtifactCheck(
+        "probe",
+        "zmrt_national.json",
+        ("register_quarterly", "balanced", "att"),
+        -7.56,
+        0.005,
+        scale=100.0,
+    )
+    got, ok, error = scaled.run(None)
+    assert ok and error is None and round(got, 4) == -7.56
+
+    # A value that moved is a regression, and the reason names the path.
+    drifted = audit.ArtifactCheck(
+        "probe", "zmrt_national.json", ("register_quarterly", "att_pct"), -3.7
+    )
+    got, ok, error = drifted.run(None)
+    assert not ok and error is None and got == -6.83
+
+    # Missing path, missing file, and a non-numeric node each report why.
+    _, ok, error = check(("register_quarterly", "absent"))
+    assert not ok and "artifact has no register_quarterly.absent" in error
+    _, ok, error = audit.ArtifactCheck("probe", "nope.json", ("a",), 1.0).run(None)
+    assert not ok and error.startswith("artifact unavailable")
+    (tmp_path / "strings.json").write_text(json.dumps({"a": "text"}))
+    _, ok, error = audit.ArtifactCheck("probe", "strings.json", ("a",), 1.0).run(None)
+    assert not ok and error == "a is not a number"

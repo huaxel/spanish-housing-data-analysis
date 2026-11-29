@@ -29,7 +29,14 @@ someone can check, not a matter of emphasis.
    the source does not assert but a reader needs: paid contract rents behind an
    asking-price headline, real growth behind a nominal one. Contrasts never
    change a verdict — but they are this repo's own statements, so a mismatch is
-   a regression, not a footnote.
+   a regression, not a footnote. A contrast is either a `Check` (SQL against the
+   marts) or an `ArtifactCheck` (a dotted path into `artifacts/`), because this
+   repo's own estimate of a policy is an artifact rather than a mart, and
+   retyping it in Python would create a second copy free to drift. A claim about
+   the *effect* of rent control gets its contrast from the register DiD and
+   never a `SUPPORTED`: the DiD is a counterfactual for a different estimand and
+   window than the figure quoted, so it belongs beside the claim, not in its
+   verdict.
 7. **Separate verdict from implication.** Reproducing an arithmetical figure
    says nothing about whether the situation it describes is good, bad, or
    causal. Verdicts cover the sentence only.
@@ -73,6 +80,16 @@ What that pass actually established:
   headline is correct, so the error is the level, not the direction. This is
   the failure mode the audit is built to catch: a plausible number, one digit
   away, propagated by syndication.
+- **The policy's own counterfactual now sits beside the claim it bears on.**
+  The Generalitat's −3,7% / −3,3% / −6,4% reproduces (three for three) and the
+  register DiD on the same source gives −6,83% (t −12,87), −5,73% with comarca
+  fixed effects and −7,56% on a balanced panel — about twice the published fall.
+  Three specifications of one estimator do not refute a different estimand in a
+  different window, and they are not allowed to: the contrast is printed and the
+  verdict — `SUPPORTED`, arithmetic only — does not move. What it does establish
+  is that the causal half of that sentence now has a measurement in this repo,
+  with its own verdict: `DIRECTIONAL_ONLY`, because one treated CCAA cannot
+  price its own SE.
 - **The ZMRT national figures are not yet auditable here, and the register's
   Catalan leg is confirmed.** The pinned register holds 271 municipios in one
   CCAA, which reproduces the Catalan figure exactly; the national totals need

@@ -132,6 +132,48 @@ class Check:
 
 
 @dataclass(frozen=True)
+class ArtifactCheck:
+    """A pinned measurement that lives in a JSON artifact rather than a mart.
+
+    The contrast beside a claim is usually a SQL recomputation, because the
+    series behind the claim is in the marts. Our own measurement of the same
+    policy is not: it is an estimate in `artifacts/`, produced by a script the
+    internal audit already pins. Reading it here rather than restating the
+    number in Python is the whole point - a contrast that could drift from its
+    artifact would be a second, unaudited copy of the estimate.
+
+    Nothing about the claim's verdict depends on this: a contrast is this repo's
+    own statement printed beside someone else's, and a mismatch means an
+    artifact regressed, not that the source was wrong.
+    """
+
+    label: str
+    artifact: str
+    path: tuple[str, ...]
+    expected: float
+    tol: float = 0.0
+    scale: float = 1.0
+
+    def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool, str | None]:
+        """Return (pinned value, whether it matches, why it is unavailable)."""
+        del con  # an artifact is not a query; the signature is the shared protocol
+        try:
+            node = json.loads((ARTIFACT.parent / self.artifact).read_text(encoding="utf-8"))
+        except OSError as exc:
+            return None, False, f"artifact unavailable: {exc.strerror or exc}"
+        except json.JSONDecodeError as exc:
+            return None, False, f"artifact is not JSON: {exc.msg}"
+        for key in self.path:
+            if not isinstance(node, dict) or key not in node:
+                return None, False, f"artifact has no {'.'.join(self.path)}"
+            node = node[key]
+        if isinstance(node, bool) or not isinstance(node, (int, float)):
+            return None, False, f"{'.'.join(self.path)} is not a number"
+        got = float(node) * self.scale
+        return got, abs(got - self.expected) <= self.tol, None
+
+
+@dataclass(frozen=True)
 class Record:
     id: str
     source: str
@@ -147,7 +189,7 @@ class Record:
     # Pinned measurements the source does not assert. Printed beside the
     # claim because a nominal asking-price headline is only readable next to
     # the paid-rent series and the deflator; never part of the verdict.
-    contrast_checks: tuple[Check, ...] = ()
+    contrast_checks: tuple[Check | ArtifactCheck, ...] = ()
     caveats: tuple[str, ...] = field(default_factory=tuple)
 
 
@@ -496,15 +538,45 @@ RECORDS: tuple[Record, ...] = (
                 -19.5602,
                 0.05,
             ),
+            # This repo's own evaluation of the same policy, read from the
+            # artifact rather than retyped: three specifications of the same
+            # DiD on the same register the claim cites. They sit beside the
+            # claim because a reader deciding whether "ha provocado" holds
+            # needs to know what a counterfactual actually gives here - not
+            # -3,7%, and not a verdict either.
+            ArtifactCheck(
+                "DiD del registro, ATT %",
+                "zmrt_national.json",
+                ("register_quarterly", "att_pct"),
+                -6.83,
+                0.005,
+            ),
+            ArtifactCheck(
+                "DiD del registro, efectos fijos de comarca %",
+                "zmrt_national.json",
+                ("register_quarterly", "twfe_comarca", "pct"),
+                -5.73,
+                0.005,
+            ),
+            ArtifactCheck(
+                "DiD del registro, panel equilibrado %",
+                "zmrt_national.json",
+                ("register_quarterly", "balanced", "att_pct"),
+                -7.56,
+                0.005,
+            ),
         ),
         caveats=(
             "Las tres magnitudes reproducen desde el registro de fianzas de Incasòl, que "
             "es la fuente que ellas mismas citan: −3,22% / −3,66% / −6,38% frente a "
             "−3,3% / −3,7% / −6,4%.",
             "«Ha provocado» es lo que no se puede verificar aquí: la atribución causal "
-            "necesita un contrafactual, y la evaluación pinned de la misma política sólo "
-            "llega a DIRECTIONAL_ONLY con una CCAA tratada "
-            "(docs/explorations/zmrt_national.md).",
+            "necesita un contrafactual. Lo hay, medido sobre este mismo registro: el DiD "
+            "da −6,83% (t −12,87), −5,73% con efectos fijos de comarca y −7,56% en panel "
+            "equilibrado, el doble de la cifra que cita la noticia. No la refuta —son "
+            "estimandos y ventanas distintos— y el veredicto de este repo sigue siendo "
+            "DIRECTIONAL_ONLY: con una sola CCAA tratada la regla se niega a poner precio "
+            "a su propia SE (docs/explorations/zmrt_national.md).",
             "La base es 1T2024→4T2024 del mismo año porque el tope entró en vigor el 16 de "
             "marzo de 2024: es defendible, pero arranca de una tendencia de +6,9% "
             "interanual. La caída no es sólo artefacto de la base elegida —4T2024 está "
@@ -703,11 +775,15 @@ def main() -> int:
                     "source_marts": [
                         "marts.duckdb:desahucios_provincia",
                         "zmrt_municipios.parquet",
+                        "artifacts/zmrt_national.json",
                     ],
                     "note": (
                         "Verdicts are about the quoted sentences, not about the "
                         "phenomena they describe. REFUTED never fails the gate; "
-                        "a failing context_check does."
+                        "a failing context_check does. Contrasts may come from a "
+                        "mart (Check) or from a pinned artifact (ArtifactCheck), "
+                        "and a contrast that drifts from its artifact is a "
+                        "regression in this repo."
                     ),
                 },
                 "records": results,
