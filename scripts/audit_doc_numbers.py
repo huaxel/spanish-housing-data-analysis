@@ -103,6 +103,9 @@ COVERED_DOCS = [
     # (Catalonia-only register pre-review; the 4-capital pilot slice; the
     # unfetched Eurostat series), so pinning them to claim groups now would
     # encode numbers the review gate or the first full fetch may replace.
+    # docs/claim_audits.md is excluded for the same reason from the other
+    # side: every figure in it is recomputed by audit_external_claims.py, so
+    # pinning the prose to a second claim group would just duplicate that.
     # Add each with its claim group when its layer becomes a cited result.
     # Descriptive docs (mart-derived; change only on rebuild — bulk-verified
     # display tables plus pinned verdict cells).

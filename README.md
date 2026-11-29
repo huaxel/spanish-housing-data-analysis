@@ -12,6 +12,7 @@ limitations. Causal estimation and price forecasting are extensions, not v1.
 
 - [Project plan](docs/project_plan.md)
 - [Roadmap: causal, comparative, parcel-level](docs/roadmap.md) — three ambitious directions with first proofs and kill criteria (fetchers scaffolded: `fetch_zmrt_national.py`, `fetch_eurostat_nuts2.py`, `fetch_cadastre_all_capitals.py`)
+- [Auditing other people's housing claims](docs/claim_audits.md) — quote verbatim, restate, recompute from pinned data; every "al día" figure and one national headline, checked (`make audit`)
 - [Methods and interpretation](docs/methods.md)
 - [Sources](docs/sources.md)
 - [Reproducible setup](docs/reproducibility.md)

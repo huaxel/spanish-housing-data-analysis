@@ -42,6 +42,16 @@ advance. Concretely:
 3. **The standing service it seeds.** The claim ledger and the doc-number
    audit already give the machinery to replicate third-party housing claims
    against pinned data. That is the natural follow-on, not a parallel project.
+   **First proof landed (2026-11):** `scripts/audit_external_claims.py` runs
+   inside `make audit` and audits five published claims against the pinned
+   marts — three `SUPPORTED`, one `PARTIAL`, one `UNVERIFIABLE`. What it
+   established: "45 al día" (1T2026, 90 days) and "67 al día" (2025, 365
+   days) are both arithmetically right and not comparable; a Forbes headline
+   level is 1.000 off while its percentage is right; and the Catalan leg of
+   the ZMRT scale claim (271 municipios) reproduces from the register while
+   the national totals remain unfetchable here. Protocol and limits:
+   `docs/claim_audits.md`. The rule that makes it a service: a third party
+   being wrong never fails the gate — only a pinned-data regression does.
 
 The three directions below remain the work programme; this revision only
 sharpens what they are for.

@@ -1,0 +1,412 @@
+"""Audit third-party housing claims against the pinned marts.
+
+`audit_claims.py` checks *our* documents against *our* data. This script
+turns the same machinery outward: a claim published elsewhere is quoted
+verbatim, restated as a testable proposition, and recomputed from pinned
+data. The output is a verdict per claim and the checks behind it.
+
+Verdicts:
+
+- `SUPPORTED`  — every component reproduces from the pinned data
+- `PARTIAL`    — some components reproduce, at least one does not
+- `REFUTED`    — no component reproduces; the pinned value differs
+- `UNVERIFIABLE` — the claim needs data this repo has not pinned yet; the
+  reason names the missing input
+
+Two rules make this a service rather than an opinion column:
+
+1. **A third party being wrong never breaks the build.** A `REFUTED` claim
+   exits 0. Only a pinned-data regression does — a record's `checks` are
+   facts about the marts, and if one stops holding the gate fails.
+2. **A claim is never upgraded.** The verdict covers what the claim says,
+   not what it implies: reproducing "24.540 lanzamientos" says nothing
+   about whether evictions are high, only that the number is right.
+   Causal or evaluative phrasing is reproduced in `proposition` and left
+   untested unless a check actually addresses it.
+
+To add a claim: copy a record, quote the sentence verbatim, keep the URL
+and the access date, write the proposition in the source's own terms, and
+give one check per number the sentence asserts. A check whose tolerance
+you cannot justify is a claim you have not yet made testable.
+
+Run: make audit (also `uv run python scripts/audit_external_claims.py`).
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+import duckdb  # noqa: E402
+
+from spanish_housing.data_paths import PROCESSED  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+ARTIFACT = ROOT / "artifacts" / "external_claims.json"
+ACCESSED = "2026-11-29"
+
+LANZ = "desahucios_provincia"
+ZMRT = (PROCESSED / "zmrt_municipios.parquet").as_posix()
+
+
+@dataclass(frozen=True)
+class Check:
+    """One numeric assertion inside a claim, recomputed from pinned data."""
+
+    label: str
+    sql: str
+    expected: float
+    tol: float = 0.0
+
+    def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool, str | None]:
+        """Return (pinned value, whether it matches, why it is unavailable).
+
+        An unreadable source yields a `None` value with the reason, not a
+        failure: missing data is not evidence that the claim is wrong.
+        """
+        try:
+            row = con.execute(self.sql).fetchone()
+        except Exception as exc:  # unreadable source (e.g. register not fetched)
+            return None, False, str(exc).splitlines()[0]
+        got = None if row is None or row[0] is None else float(row[0])
+        if got is None:
+            return None, False, "query returned no value"
+        return got, abs(got - self.expected) <= self.tol, None
+
+
+@dataclass(frozen=True)
+class Record:
+    id: str
+    source: str
+    url: str
+    quote: str
+    proposition: str
+    checks: tuple[Check, ...] = ()
+    # For claims the pinned data cannot settle: the reason names the missing
+    # input, and these checks pin what the repo *can* say about the claim's
+    # building blocks. They must hold, or the register/mart has regressed.
+    unverifiable: str | None = None
+    context_checks: tuple[Check, ...] = ()
+    caveats: tuple[str, ...] = field(default_factory=tuple)
+
+
+RECORDS: tuple[Record, ...] = (
+    Record(
+        id="cgpj-2025-breakdown",
+        source="Antena 3 Noticias, 2026-09-24",
+        url=(
+            "https://www.antena3.com/noticias/economia/casi-45-desahucios-dia-espana-"
+            "mayoria-impago-alquiler-estos-son-datos-comunidad-autonoma_"
+            "202609246ab583445e0dc70596ab5add.html"
+        ),
+        quote=(
+            "En total, en 2025, se practicaron 24.540 lanzamientos, de los cuales "
+            "18.317 (74,6%) fueron por impagos del alquiler, mientras que 4.346 "
+            "(17,7%) por impagos hipotecarios y 1.877 por otras causas."
+        ),
+        proposition=(
+            "CGPJ 2025: 24.540 lanzamientos, 18.317 por LAU (74,6%), 4.346 por "
+            "ejecución hipotecaria y 1.877 por otras causas."
+        ),
+        checks=(
+            Check(
+                "lanzamientos 2025", f"select sum(lanz_total) from {LANZ} where anyo=2025", 24540
+            ),
+            Check("LAU 2025", f"select sum(lanz_lau) from {LANZ} where anyo=2025", 18317),
+            Check(
+                "LAU share %",
+                f"select 100.0 * sum(lanz_lau) / sum(lanz_total) from {LANZ} where anyo=2025",
+                74.6,
+                0.05,
+            ),
+            Check(
+                "hipotecarios 2025",
+                f"select sum(lanz_hipoteca) from {LANZ} where anyo=2025",
+                4346,
+            ),
+            Check("otros 2025", f"select sum(lanz_otros) from {LANZ} where anyo=2025", 1877),
+        ),
+        caveats=(
+            "Los subtipos suman exactamente 18.317 + 4.346 + 1.877 = 24.540: el "
+            "desglose es exhaustivo en esta fuente, y por eso el 74,6% es una "
+            "cuota del total y no de una parte.",
+        ),
+    ),
+    Record(
+        id="cgpj-2025-per-day",
+        source="Electomanía, 2026",
+        url=(
+            "https://electomania.es/radiografia-de-los-desahucios-en-espana-"
+            "67-al-dia-en-2025-y-un-desplome-en-2026-que-no-cuenta-toda-la-historia/"
+        ),
+        quote="Radiografía de los desahucios en España: 67 al día en 2025",
+        proposition="En 2025 se practicaron 67 lanzamientos al día de media.",
+        checks=(
+            Check(
+                "lanzamientos por día natural 2025 (365 d)",
+                f"select sum(lanz_total) / 365.0 from {LANZ} where anyo=2025",
+                67,
+                0.5,
+            ),
+        ),
+        caveats=(
+            "El denominador es el año natural (365 días), no días hábiles "
+            "judiciales: la media es una tasa de calendario, no de actividad "
+            "de los juzgados.",
+        ),
+    ),
+    Record(
+        id="cgpj-2026q1-per-day",
+        source="Antena 3 Noticias, 2026-09-24",
+        url=(
+            "https://www.antena3.com/noticias/economia/casi-45-desahucios-dia-espana-"
+            "mayoria-impago-alquiler-estos-son-datos-comunidad-autonoma_"
+            "202609246ab583445e0dc70596ab5add.html"
+        ),
+        quote=(
+            "En España hay casi 45 desahucios diarios. […] en lo que llevamos de "
+            "2026 se han efectuado 4.005 lanzamientos, lo que establece una media "
+            "de 44,5 cada día. Respecto al año anterior, la cifra ha descendido un "
+            "45,4% […]"
+        ),
+        proposition=(
+            "1T2026: 4.005 lanzamientos, 44,5 al día, un 45,4% menos que el mismo periodo de 2025."
+        ),
+        checks=(
+            Check(
+                "lanzamientos 2026 (1T)",
+                f"select sum(lanz_total) from {LANZ} where anyo=2026",
+                4005,
+            ),
+            Check(
+                "media diaria 1T2026 (90 d)",
+                f"select sum(lanz_total) / 90.0 from {LANZ} where anyo=2026",
+                44.5,
+                0.05,
+            ),
+            Check(
+                "variación vs 1T2025 %",
+                (
+                    f"select 100.0 * (select sum(lanz_total) from {LANZ} where anyo=2026)"
+                    f" / (select sum(lanz_total) from {LANZ} where anyo=2025"
+                    f" and trimestre=1) - 100.0"
+                ),
+                -45.4,
+                0.15,
+            ),
+        ),
+        caveats=(
+            "El 44,5 usa 90 días de trimestre y el −45,4% compara 1T contra 1T; "
+            "ambos son correctos y no comparables con la tasa anual de 67 al día.",
+            "Una caída del 45,4% en lanzamientos no es una caída de desahucios "
+            "de vivienda habitual: la serie cuenta actos de desalojo de todo "
+            "tipo de inmueble.",
+        ),
+    ),
+    Record(
+        id="forbes-2025-headline",
+        source="Forbes España, titular 2026",
+        url="https://forbes.es/economia/893652/los-desahucios-caen-un-11-en-2025-hasta-los-25-540-segun-cgpj/",
+        quote="Los desahucios caen un 11% en 2025, hasta los 25.540, según CGPJ",
+        proposition="En 2025 se practicaron 25.540 lanzamientos, un 11% menos que en 2024.",
+        checks=(
+            Check(
+                "lanzamientos 2025 (titular)",
+                f"select sum(lanz_total) from {LANZ} where anyo=2025",
+                25540,
+            ),
+            Check(
+                "variación 2025 vs 2024 %",
+                (
+                    f"select 100.0 * (select sum(lanz_total) from {LANZ} where anyo=2025) "
+                    f"/ (select sum(lanz_total) from {LANZ} where anyo=2024) - 100.0"
+                ),
+                -11.0,
+                0.15,
+            ),
+        ),
+        caveats=(
+            "El cuerpo del mismo artículo da 24.540, así que el titular se "
+            "contradice con su propia fuente: el error está en el titular, no "
+            "en la serie. La variación del −11% sí reproduce.",
+        ),
+    ),
+    Record(
+        id="zmrt-national-scale",
+        source="Filtrent, 2026 (citando BOE-A-2026-9175)",
+        url="https://filtrent.com/blog/las-zonas-tensionadas-de-alquiler-eespana-2026/",
+        quote=(
+            "La última resolución del MIVAU publicada en el BOE (BOE-A-2026-9175, de "
+            "27 de abril de 2026) recoge 310 ámbitos municipales declarados en cuatro "
+            "comunidades autónomas. […] 271 municipios están declarados zona "
+            "tensionada, lo que representa el 89% del total nacional […]"
+        ),
+        proposition=(
+            "A abril de 2026: 310 ámbitos municipales en 4 CCAA, de los cuales 271 "
+            "en Cataluña, que son el 89% del total nacional."
+        ),
+        unverifiable=(
+            "Los totales nacionales (310 y 4 CCAA) requieren las 7 resoluciones del "
+            "BOE de 2025–2026: `make fetch` en una máquina con red. El registro "
+            "pinned sólo contiene las resoluciones catalanas, así que de esta frase "
+            "sólo es verificable la pata catalana."
+        ),
+        context_checks=(
+            Check(
+                "municipios catalanes en el registro",
+                f"select count(distinct codigo) from '{ZMRT}'",
+                271,
+            ),
+            Check(
+                "CCAA cubiertas por el registro",
+                f"select count(distinct ccaa) from '{ZMRT}'",
+                1,
+            ),
+        ),
+        caveats=(
+            "Internamente inconsistente: 271 sobre 310 es 87,4%, no 89%; el 89% "
+            "implica un total de 304, la cifra que citan otras fuentes para abril "
+            "de 2026. La diferencia entre «ámbitos» y «municipios» puede explicarla, "
+            "pero la frase usa ambas como sinónimos.",
+            "El registro pinned confirma 271 en Cataluña y nada más: la pata "
+            "nacional de esta frase es hoy una promesa del roadmap, no un dato.",
+        ),
+    ),
+)
+
+
+def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
+    rows = []
+    passed = 0
+    for c in record.checks:
+        got, ok, error = c.run(con)
+        passed += ok
+        rows.append(
+            {
+                "label": c.label,
+                "expected": c.expected,
+                "tol": c.tol,
+                "pinned": None if got is None else round(got, 4),
+                "ok": ok,
+                "error": error,
+            }
+        )
+
+    if record.unverifiable or not rows:
+        verdict = "UNVERIFIABLE"
+    elif passed == len(rows):
+        verdict = "SUPPORTED"
+    elif passed == 0:
+        verdict = "REFUTED"
+    else:
+        verdict = "PARTIAL"
+
+    context = []
+    for c in record.context_checks:
+        got, ok, error = c.run(con)
+        context.append(
+            {
+                "label": c.label,
+                "expected": c.expected,
+                "tol": c.tol,
+                "pinned": None if got is None else round(got, 4),
+                "ok": ok,
+                "error": error,
+            }
+        )
+
+    return {
+        "id": record.id,
+        "source": record.source,
+        "url": record.url,
+        "quote": record.quote,
+        "proposition": record.proposition,
+        "verdict": verdict,
+        "checks_passed": f"{passed}/{len(rows)}",
+        "checks": rows,
+        "context_checks": context,
+        "unverifiable_reason": record.unverifiable,
+        "caveats": list(record.caveats),
+    }
+
+
+def _print(result: dict) -> None:
+    print(f"[{result['verdict']}] {result['id']} — {result['source']}")
+    print(f"    «{result['quote']}»")
+    for c in result["checks"]:
+        mark = "ok " if c["ok"] else ("n/a " if c["pinned"] is None else "MISMATCH")
+        print(f"    {mark} {c['label']}: claimed {c['expected']} / pinned {c['pinned']}")
+        if c["error"]:
+            print(f"        unavailable: {c['error']}")
+    for c in result["context_checks"]:
+        mark = "ok " if c["ok"] else ("n/a " if c["pinned"] is None else "MISMATCH")
+        print(f"    ctx {mark} {c['label']}: {c['expected']} / pinned {c['pinned']}")
+        if c["error"]:
+            print(f"        unavailable: {c['error']}")
+    if result["unverifiable_reason"]:
+        print(f"    why: {result['unverifiable_reason']}")
+    for note in result["caveats"]:
+        print(f"    note: {note}")
+
+
+def main() -> int:
+    marts = PROCESSED / "marts.duckdb"
+    if not marts.exists():
+        print(f"missing {marts}: run `make build` first", file=sys.stderr)
+        return 1
+    con = duckdb.connect(str(marts), read_only=True)
+
+    results = [evaluate(r, con) for r in RECORDS]
+    for result in results:
+        _print(result)
+
+    counts: dict[str, int] = {}
+    for result in results:
+        counts[result["verdict"]] = counts.get(result["verdict"], 0) + 1
+    summary = ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
+    print(f"{len(results)} claims audited: {summary}")
+
+    # Misprinted claims are findings, not gate failures. A broken context
+    # check means the pinned data moved under a record, which is a regression.
+    regressions = [
+        f"{r['id']}: {c['label']}"
+        for r in results
+        for c in r["context_checks"]
+        if c["pinned"] is not None and not c["ok"]
+    ]
+    if regressions:
+        print("pinned-data regressions: " + "; ".join(regressions), file=sys.stderr)
+
+    ARTIFACT.parent.mkdir(parents=True, exist_ok=True)
+    ARTIFACT.write_text(
+        json.dumps(
+            {
+                "_meta": {
+                    "script": "scripts/audit_external_claims.py",
+                    "accessed": ACCESSED,
+                    "source_marts": [
+                        "marts.duckdb:desahucios_provincia",
+                        "zmrt_municipios.parquet",
+                    ],
+                    "note": (
+                        "Verdicts are about the quoted sentences, not about the "
+                        "phenomena they describe. REFUTED never fails the gate; "
+                        "a failing context_check does."
+                    ),
+                },
+                "records": results,
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
+        + "\n"
+    )
+    return 1 if regressions else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

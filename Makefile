@@ -142,6 +142,7 @@ verify:
 
 audit: audit-docs
 	uv run python scripts/audit_claims.py
+	uv run python scripts/audit_external_claims.py
 
 # Doc-number cross-check: every result-like number in the narrative docs
 # must match an audited claim or an explicit allowlist entry (closes the
