@@ -71,6 +71,13 @@ series are national. So the deliverable is two legs of three, national grain,
 with a documented recovery method and two independent cross-checks — enough to
 state the divergence, not enough to explain it.
 
+Nothing here can be pinned to an artifact while the fetch cannot run, so
+`tests/test_eurostat_comparison_doc.py` checks the arithmetic instead: every
+percentage in the two tables must still follow from the index or level printed
+beside it, and every figure the summary paragraph repeats must still be in its
+table. That catches a row edited without its neighbour. It cannot tell you
+whether Eurostat's figures are right — that is what the fetch is for.
+
 To make any of this citable: run `make fetch` on a networked machine. That pins
 all three datasets with manifest hashes, and `explorations/eurostat_comparison.py`
 then writes the same comparison with the permits leg included. These provisional

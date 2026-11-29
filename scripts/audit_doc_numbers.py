@@ -107,7 +107,11 @@ COVERED_DOCS = [
     # `tests/test_cadastre_all_capitals_doc.py` resolve the figures their
     # arguments turn on straight from the artifacts and require them in the
     # prose, so an artifact that moves or a sentence edited to a different
-    # number fails a gate. `eurostat_comparison.md` still has only a reviewer.
+    # number fails a gate. `eurostat_comparison.md` has no artifact to pin at
+    # all, so `tests/test_eurostat_comparison_doc.py` checks its arithmetic
+    # against itself instead: each published percentage must still follow from
+    # the index beside it, which catches a row edited without its neighbour.
+    # Whether Eurostat's figures are right stays external until the fetch runs.
     # docs/claim_audits.md is excluded for the same reason from the other
     # side: every figure in it is recomputed by audit_external_claims.py, so
     # pinning the prose to a second claim group would just duplicate that.
