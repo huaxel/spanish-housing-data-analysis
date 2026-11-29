@@ -5,6 +5,12 @@ capitals fetch on `make fetch`.** This note covers the coverage/validation
 layer; the Sevilla pilot's record semantics (`docs/cadastre_stock.md`) apply
 unchanged.
 
+The figures below are pinned to `artifacts/cadastre_all_capitals.json` by
+`tests/test_cadastre_all_capitals_doc.py` — the record total, each pilot
+capital's dwelling count at the thousands the prose quotes, and the coverage
+range. The note stays outside `make audit-docs` while the layer is a pilot, so
+that check is what stands between this prose and a stale artifact.
+
 ## What this layer is
 
 Every provincial capital's Catastro INSPIRE Buildings archive, parsed with the

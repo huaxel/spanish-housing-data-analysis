@@ -97,12 +97,17 @@ COVERED_DOCS = [
     "docs/explorations/panel_quarterly.md",
     "docs/explorations/absorption_hypothesis.md",
     "docs/explorations/iv_migration.md",
-    # Deliberately NOT covered: the roadmap's three new layer docs —
-    # docs/explorations/zmrt_national.md, cadastre_all_capitals.md and
-    # eurostat_comparison.md. Their figures are provisional pipeline output
-    # (Catalonia-only register pre-review; the 4-capital pilot slice; the
-    # unfetched Eurostat series), so pinning them to claim groups now would
-    # encode numbers the review gate or the first full fetch may replace.
+    # Deliberately NOT covered: three layer docs whose figures are provisional
+    # pipeline output — docs/explorations/zmrt_national.md (a 742-unmatched-token
+    # design note), cadastre_all_capitals.md (the 4-capital pilot slice) and
+    # eurostat_comparison.md (the unfetched Eurostat series). Pinning them to
+    # claim groups here would encode numbers a full fetch may replace, and for
+    # the first two allowlisting hundreds of tokens would check nothing. They
+    # are not left unchecked, though: `tests/test_zmrt_national_doc.py` and
+    # `tests/test_cadastre_all_capitals_doc.py` resolve the figures their
+    # arguments turn on straight from the artifacts and require them in the
+    # prose, so an artifact that moves or a sentence edited to a different
+    # number fails a gate. `eurostat_comparison.md` still has only a reviewer.
     # docs/claim_audits.md is excluded for the same reason from the other
     # side: every figure in it is recomputed by audit_external_claims.py, so
     # pinning the prose to a second claim group would just duplicate that.
