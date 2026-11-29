@@ -875,6 +875,14 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
 
 def main() -> None:
     result = run()
+    result["_meta"] = ols.model_meta(
+        __file__,
+        [
+            "data/raw/parquet/serpavi_municipal.parquet",
+            "data/processed/zmrt_municipios.parquet",
+            "data/processed/catalonia_rent_control.parquet",
+        ],
+    )
     ARTIFACTS.mkdir(exist_ok=True)
     out = ARTIFACTS / "zmrt_national.json"
     out.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")

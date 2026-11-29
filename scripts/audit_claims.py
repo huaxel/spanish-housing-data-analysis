@@ -44,6 +44,11 @@ MODEL_FRESHNESS = [
         "explorations/cadastre_era_rehab.py",
     ),
     (
+        "zmrt_national",
+        "artifacts/zmrt_national.json",
+        "explorations/zmrt_national.py",
+    ),
+    (
         "cadastre_era_quality",
         "artifacts/cadastre_era_quality.json",
         "explorations/cadastre_era_quality.py",
@@ -6648,6 +6653,20 @@ def main() -> int:
         ok = got == expected
         print(f"[{'OK' if ok else 'FAIL'}] deficit_vivienda: {desc} = {got} (doc: {expected})")
         failures += not ok
+    zm = _model_output("artifacts/zmrt_national.json")
+    for desc, path, expected, tol in (
+        ("register ATT full", "register_quarterly.att_pct", -6.83, 0.02),
+        ("register ATT balanced", "register_quarterly.balanced.att_pct", -7.56, 0.02),
+        ("register TWFE full", "register_quarterly.twfe.pct", -5.79, 0.02),
+        ("register TWFE balanced", "register_quarterly.balanced.twfe.pct", -6.03, 0.02),
+        ("register markets full", "register_quarterly.n_units", 310, 0),
+        ("register markets balanced", "register_quarterly.balanced.n_units", 238, 0),
+    ):
+        got = _json_path(zm, path)
+        ok = got is not None and abs(got - expected) <= tol
+        print(f"[{'OK' if ok else 'FAIL'}] zmrt_national: {desc} = {got} (doc: {expected})")
+        failures += not ok
+    total += 6
     print(f"{total - failures}/{total} claims hold")
     fresh_failures = check_freshness()
     total += len(MODEL_FRESHNESS)
