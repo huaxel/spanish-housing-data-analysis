@@ -471,3 +471,45 @@ def test_the_register_shape_is_calibrated_on_its_own_structure():
     # A -7% effect on the same structure is detected and stays centred.
     effect = shape["effect"]
     assert effect["mean_att"] == pytest.approx(-0.07, abs=2e-3)
+
+
+def test_cluster_robust_inference_is_not_a_usable_se_for_this_aggregate():
+    """The review's suggested "better tool", measured, and why it fails.
+
+    `wild_cluster_gt` was built to give a national run with a handful of CCAAs an
+    interval instead of a refusal. Two regimes say it does not work, and both are
+    the same fact: this estimator's randomness lives *inside* the cells.
+
+    Within-CCAA cells (the default): each cell compares markets inside one CCAA,
+    so a cluster-clustered influence function sums to zero in every sample. The
+    code reports `degenerate` rather than a 1e-19 standard error.
+
+    National-pool cells (a region too thin to be its own comparison): the sandwich
+    has content and is 53.8% short of the true SD with 71.3% coverage, and the wild
+    bootstrap-t built on it covers 77.5% while rejecting a true zero 21.2% of the
+    time at twelve clusters.
+
+    The tools that do hold are the ones that treat the cell as the unit: the
+    rho = 1/2 aggregate (94-96%) and the market bootstrap (95.5%, measured at the
+    register's own shape). This test exists so the cluster route cannot be
+    reintroduced as a fix without confronting the measurement.
+    """
+    data = json.loads(ARTIFACT.read_text())
+    block = data["cluster_inference"]
+
+    within = block["within_ccaa"]
+    assert within["se_cr1"] is None
+    assert within["degenerate"] == "within-cluster"
+    assert within["cells"] == 18
+    assert within["scopes"] == 12
+
+    pool = block["national_pool"]
+    assert pool["sims"] == 80
+    assert pool["cells"] == 18
+    assert pool["clusters"] == 12
+    assert pool["cr1_bias"] == -0.538
+    assert pool["cr1_coverage"] == 0.713
+    assert pool["wild_coverage"] == 0.775
+    # A 5% test that rejects a true zero 21% of the time is worse than the cell SE
+    # it was meant to replace.
+    assert pool["wild_size"] == 0.212

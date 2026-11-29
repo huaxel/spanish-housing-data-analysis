@@ -210,6 +210,7 @@ def _cell(
     prefer_same_ccaa: bool,
     horizon: int | None = None,
     exclude_group: bool = False,
+    keep_dy: bool = False,
 ) -> dict | None:
     """One 2x2 cell: ATT(g,t) from outcome changes between b and t.
 
@@ -258,6 +259,17 @@ def _cell(
     se2_control = (vc or 0.0) / len(ctrl_dy)
     se2 = se2_treated + se2_control
     se = math.sqrt(se2) if se2 > 0 else None
+    extra = {}
+    if keep_dy:
+        # Only the wild cluster bootstrap asks for these: it resamples the
+        # unit-level changes, so the arms have to survive the aggregation. Off by
+        # default, which keeps every artifact byte-identical.
+        extra = {
+            "dy_treated": treat_dy,
+            "dy_control": ctrl_dy,
+            "treated_units": [c for c in group if (c, t) in ymap and (c, b) in ymap],
+            "control_units": eligible,
+        }
     return {
         "att": att,
         "se": se,
@@ -269,6 +281,7 @@ def _cell(
         "n_controls_distinct": len(set(eligible)),
         "control_scope": scope,
         "group_ccaas": sorted({ccaa_of(c) for c in group}),
+        **extra,
     }
 
 
@@ -366,6 +379,185 @@ def _weighted(rows: list[dict]) -> dict:
         "t_stat": est / se if se and se > 0 else None,
         "cells": len(rows),
         "weight": wsum,
+    }
+
+
+def _gt_influence(
+    cells: list[dict],
+    cluster_of=None,
+    treated_dy: list[list[float]] | None = None,
+    control_dy: list[list[float]] | None = None,
+) -> tuple[float, float | None, dict[str, float]]:
+    """Aggregate ATT and its cluster-robust SE by linearisation.
+
+    The aggregate is a weighted mean of cell means, and a market appears in every
+    cell of its cohort, so the cells cannot be treated as independent. Summing
+    each market's influence over the cells it enters, then over its cluster, gives
+    the CR1 variance of the estimator itself — overlapping arms included, which is
+    the thing the ad-hoc aggregations have to approximate.
+
+    `treated_dy` / `control_dy` override the observed changes, which is how the
+    wild bootstrap resamples them without rebuilding the cells.
+    """
+    if not cells:
+        return 0.0, None, {}
+    key = cluster_of or ccaa_of
+    wsum = sum(c["n_treated"] for c in cells)
+    att = 0.0
+    psi: dict[str, float] = defaultdict(float)
+    for index, c in enumerate(cells):
+        t_dy = treated_dy[index] if treated_dy is not None else c["dy_treated"]
+        c_dy = control_dy[index] if control_dy is not None else c["dy_control"]
+        if not t_dy or not c_dy:
+            continue
+        weight = c["n_treated"] / wsum
+        mt = _mean(t_dy)
+        mc = _mean(c_dy)
+        # The estimate is recomputed from whatever changes are in hand, not read
+        # off the cell: the bootstrap resamples them, and reading `c["att"]` would
+        # hold the resampled estimate fixed while its SE moved.
+        att += weight * (mt - mc)
+        for u, dy in zip(c["treated_units"], t_dy, strict=True):
+            psi[u] += weight * (dy - mt) / len(t_dy)
+        for u, dy in zip(c["control_units"], c_dy, strict=True):
+            psi[u] -= weight * (dy - mc) / len(c_dy)
+    by_cluster: dict[str, float] = defaultdict(float)
+    for u, v in psi.items():
+        by_cluster[key(u)] += v
+    g_count = len(by_cluster)
+    if g_count < 2:
+        return att, None, dict(by_cluster)
+    var = (g_count / (g_count - 1)) * sum(v * v for v in by_cluster.values())
+    # A within-cluster estimator has no between-cluster variance: if every cell
+    # compares markets inside one cluster, that cluster's influence sums to zero
+    # for each drawn sample and the variance is identically 0, not merely small.
+    # The tolerance separates that exact zero from rounding dust.
+    if var <= 1e-20:
+        return att, None, dict(by_cluster)
+    return att, math.sqrt(var), dict(by_cluster)
+
+
+def wild_cluster_gt(
+    obs: list[tuple[str, int, float]],
+    treated: dict[str, int],
+    reps: int = WILD_REPS,
+    min_treated: int = 5,
+    min_controls: int = 10,
+    prefer_same_ccaa: bool = True,
+    pre_periods: int = 4,
+    seed: int = SEED,
+    cluster_of=None,
+    cells: list[dict] | None = None,
+) -> dict:
+    """Wild cluster bootstrap-t for the group-time aggregate.
+
+    The block bootstrap needs ten clusters and refuses below that, which is the
+    wrong answer for a national run with a handful of designating CCAAs: it
+    declines to price anything exactly when precision matters most. The wild
+    bootstrap does not resample clusters, it flips the sign of every residual in a
+    cluster (Rademacher weights) and recomputes the estimate and its
+    cluster-robust SE, so six clusters are enough for it to have something to say.
+
+    The null imposed is ATT = 0: the treated arm is shifted by minus the estimate,
+    residuals are taken within arm, and both arms get the same draw so the null
+    survives resampling. Reported: the estimate, its linearised CR1 SE, the
+    percentile-t interval, and the bootstrap p-value against zero.
+    """
+    if cells is None:
+        res = att_gt(
+            obs,
+            treated,
+            min_treated=min_treated,
+            min_controls=min_controls,
+            prefer_same_ccaa=prefer_same_ccaa,
+            pre_periods=pre_periods,
+            boot_reps=0,
+            keep_dy=True,
+        )
+        cells = res.get("cells") or []
+    if not cells:
+        return {"error": "no estimable group-time cells"}
+    att, se, by_cluster = _gt_influence(cells, cluster_of)
+    clusters = len(by_cluster)
+    if not se:
+        local = sorted(
+            {c["control_scope"] for c in cells if c["control_scope"].startswith("ccaa:")}
+        )
+        if len(local) == len({c["control_scope"] for c in cells}):
+            return {
+                "att": att,
+                "se_cr1": None,
+                "clusters": clusters,
+                "degenerate": "within-cluster",
+                "note": (
+                    "every cell compares markets inside one CCAA, so the estimator "
+                    "has no between-cluster variation and a cluster-robust SE at that "
+                    "level is identically zero — not small, zero. Price within-cell "
+                    "variation instead (`se`, or the rho = 1/2 aggregate), or resample "
+                    "markets. The wild bootstrap only has content for cells that "
+                    "borrow the national control pool."
+                ),
+            }
+        return {
+            "att": att,
+            "se_cr1": None,
+            "clusters": clusters,
+            "note": f"{clusters} clusters: a cluster-robust SE needs at least 2",
+        }
+    t_obs = att / se
+    # Residuals with the null imposed: the treated arm shifted to the control mean
+    # has the same within-arm deviations as the observed arm, so the residuals are
+    # the deviations from each arm's own mean.
+    resid_t = [[dy - _mean(c["dy_treated"]) for dy in c["dy_treated"]] for c in cells]
+    resid_c = [[dy - _mean(c["dy_control"]) for dy in c["dy_control"]] for c in cells]
+    key = cluster_of or ccaa_of
+    unit_cluster = {}
+    for c in cells:
+        for u in c["treated_units"]:
+            unit_cluster[u] = key(u)
+        for u in c["control_units"]:
+            unit_cluster[u] = key(u)
+    ids = sorted(by_cluster)
+    rng = random.Random(seed)
+    t_star: list[float] = []
+    for _ in range(reps):
+        flips = {g: (1.0 if rng.random() < 0.5 else -1.0) for g in ids}
+        t_dy = [
+            [flips[unit_cluster[u]] * r for u, r in zip(c["treated_units"], rt, strict=True)]
+            for c, rt in zip(cells, resid_t, strict=True)
+        ]
+        c_dy = [
+            [flips[unit_cluster[u]] * r for u, r in zip(c["control_units"], rc, strict=True)]
+            for c, rc in zip(cells, resid_c, strict=True)
+        ]
+        att_s, se_s, _ = _gt_influence(cells, cluster_of, t_dy, c_dy)
+        if not se_s:
+            continue
+        t_star.append(att_s / se_s)
+    if len(t_star) < 20:
+        return {
+            "att": att,
+            "se_cr1": se,
+            "clusters": clusters,
+            "note": f"only {len(t_star)} usable draws",
+        }
+    t_star.sort()
+    extreme = sum(1 for t in t_star if abs(t) >= abs(t_obs))
+    q_lo = t_star[int(0.025 * len(t_star))]
+    q_hi = t_star[int(0.975 * len(t_star))]
+    return {
+        "att": att,
+        "se_cr1": round(se, 6),
+        "t_cr1": round(t_obs, 2),
+        "clusters": clusters,
+        "reps": len(t_star),
+        "p_wild": round((extreme + 1) / (len(t_star) + 1), 4),
+        "ci_wild": [round(att - q_hi * se, 6), round(att - q_lo * se, 6)],
+        "note": (
+            "wild cluster bootstrap-t imposed at ATT = 0, Rademacher weights by "
+            "cluster; se_cr1 linearises the aggregate so a market entering several "
+            "cells is not counted as independent draws"
+        ),
     }
 
 
@@ -482,6 +674,7 @@ def att_gt(
     pre_periods: int = 3,
     boot_reps: int = 200,
     seed: int = SEED,
+    keep_dy: bool = False,
 ) -> dict:
     """Group-time ATT with not-yet-treated controls (Callaway–Sant'Anna style).
 
@@ -524,7 +717,17 @@ def att_gt(
             skipped.append({"g": g, "ccaa": ccaa, "reason": f"base year {b} absent"})
             continue
         for t in [y for y in years if y >= g]:
-            cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
+            cell = _cell(
+                units,
+                group,
+                t,
+                b,
+                ymap,
+                treated,
+                min_controls,
+                prefer_same_ccaa,
+                keep_dy=keep_dy,
+            )
             if cell is None or cell["n_treated_distinct"] < min_treated:
                 skipped.append(
                     {

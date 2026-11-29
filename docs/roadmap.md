@@ -256,6 +256,18 @@ into `verdict()`: switching the rule's pricing is a pre-registration decision
 with a measured cost, and it belongs to the national run's design, not to a code
 change made after seeing the numbers.
 
+**And the cluster route, priced and rejected.** The obvious fix for a national run
+with a handful of designating CCAA — a wild cluster bootstrap-t at the CCAA level
+— was implemented and measured, and it is the wrong shape for this estimator.
+Where cells compare markets inside their own CCAA (the design's intent) each
+cluster's influence sums to exactly zero, so a cluster-robust SE is identically
+zero rather than small; where cells borrow the national pool the sandwich is
+53,8% short of the true SD with 71,3% coverage, and the wild bootstrap-t on it
+covers 77,5% while rejecting a true zero 21,2% of the time. The estimator's
+randomness lives inside the cells, so the cell is the unit of variation: ρ = ½
+and the market bootstrap are the interval, and this is now an argument rather
+than a preference.
+
 **Then the register's own shape**, which was the last thing the calibration could
 not reach: 310 synthetic markets over 2019Q1–2026Q2, waves in 2024Q2 and 2024Q4,
 sixteen post cells from two cohort-groups and six placebos — the artifact exactly.

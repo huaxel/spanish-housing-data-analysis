@@ -34,10 +34,14 @@ cell differences the same markets against a shared base period, so two cells of 
 cohort share one noise draw against each one's two, i.e. ρ = ½. Measured, that
 member sits within −8,4% to +4,3% of the true SD with 90–96% coverage, and on the
 register it gives 1,17 pp against the market bootstrap's 1,07 pp — two
-independent routes agreeing. A third pass should attack the annual generator's
-inability to reproduce the register's cell structure (sixteen cells from two
-cohort-groups), which is now the largest remaining gap between the calibration
-and the sample it is meant to certify. Full disposition table in the same section of the
+independent routes agreeing. A third pass has already answered the brief's remaining suggestion — the wild
+cluster bootstrap-t — with a negative result worth knowing before it is proposed
+again: at the CCAA level the cluster-robust variance is identically zero when
+cells compare markets inside their own CCAA, and 53,8% short of the true SD when
+they borrow the national pool (wild coverage 77,5%, size 21,2%). The estimator's
+variation is within-cell, so the cell is the unit. What is still open: serial
+correlation in the generator's markets, within-comarca fixed effects, and the
+matching caliper applied market by market. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than

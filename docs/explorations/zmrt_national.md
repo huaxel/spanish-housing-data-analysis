@@ -694,6 +694,25 @@ correlation and this generator gives them iid noise — but the *structure* bein
 matched is what the variance argument depends on, and the three statistics
 disagree exactly as the algebra says they should.
 
+**The cluster route, priced and rejected.** The review's remaining suggestion was
+a wild cluster bootstrap-t, so that a national run with six designating CCAAs
+gets an interval instead of a refusal. It is implemented
+(`_gt_influence` linearises the aggregate, `wild_cluster_gt` resamples it) and
+the measurement says it is the wrong shape:
+
+| Regime | What the cluster-robust SE does | Coverage |
+| --- | --- | --- |
+| every cell within its own CCAA | **identically zero** — each cluster's influence sums to zero | n/a |
+| cells borrowing the national pool | 53.8% short of the true SD | 71.3% (wild bootstrap-t: 77.5%, size 21.2%) |
+
+The first row is algebra, not bad luck: a within-cluster comparison has no
+between-cluster variance, so a cluster sandwich on it is zero in every sample.
+The second row is the same fact seen from the other side — with pooled controls
+the sandwich has content but still misses the within-cell sharing that the ρ = ½
+model prices. So the national run's interval comes from the cell-level
+statistics, and `verdict()` keeps refusing when those are unavailable rather than
+substituting a cluster SE that would have produced a 21% false-positive rate.
+
 **Which of them is the repair?** The bracket above says the independence form is
 too narrow and the between-cell form is no better. A third pricing follows from
 the structure, and it is not a free parameter. A cell differences the same
@@ -929,11 +948,30 @@ Still open, and named rather than fixed:
   run lands in if a designating region is its own cluster. An earlier version of
   this bullet quoted ~59% from an ad-hoc run with nothing in the artifact behind
   it; that number is gone and this one is pinned by a test.
-- **Small-cluster behaviour is refused, not fixed.** Below the floor the
-  bootstrap declines to price variance rather than reporting an SE that shrinks
-  as clusters are removed. The better tool is a wild-cluster bootstrap-t, which
-  already exists for the TWFE path and is not wired into the group-time
-  aggregate.
+- **Small-cluster behaviour is refused, and the obvious fix does not work.** Below
+  the floor the bootstrap declines to price variance rather than reporting an SE
+  that shrinks as clusters are removed. It was wired up anyway —
+  `_gt_influence` linearises the aggregate and `wild_cluster_gt` runs a wild
+  cluster bootstrap-t on it — and the measurement says the whole cluster route is
+  the wrong shape for this estimator. Two regimes, one cause:
+
+  *Within-CCAA cells*, which is what `prefer_same_ccaa` is for and what the
+  estimator does whenever a region has its own untreated markets: every cell
+  compares markets inside one CCAA, so each cluster's influence sums to exactly
+  zero in every sample and the cluster-robust variance is **identically zero** —
+  the code now reports `degenerate: within-cluster` instead of a 1e-19 standard
+  error. *National-pool cells*, when a region is too thin to be its own
+  comparison: the sandwich has content and is **53.8% short** of the true SD with
+  71.3% coverage, and the wild bootstrap-t built on it covers **77.5%** while
+  rejecting a true zero **21.2%** of the time at twelve clusters. A 5% test that
+  fires on a fifth of true nulls is worse than the cell SE it was meant to
+  replace.
+
+  The cause is the same in both: this estimator's randomness lives *inside* the
+  cells. Anything that treats the CCAA as the unit of variation either cancels it
+  or understates it. The tools that hold are the ones that treat the cell as the
+  unit — the ρ = ½ aggregate (94–96%) and the market bootstrap (95.5% at the
+  register's own shape) — and that is now an argument rather than a preference.
 - **Within-comarca FE**, named as the spillover sensitivity at the top of this
   note, is implemented nowhere.
 - **Power.** Wave-1 cohorts have one post year on SERPAVI. The reviewers both

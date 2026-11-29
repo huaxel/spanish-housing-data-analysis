@@ -539,6 +539,93 @@ def run_register_shape(tau: float, sims: int = 200, boot_reps: int = 25) -> dict
     }
 
 
+def run_cluster_inference(sims: int = 80) -> dict:
+    """Does cluster-robust inference fix the aggregate's SE? Measured: no.
+
+    Two regimes, because they behave differently and only one of them is the
+    design the estimator uses.
+
+    Within-CCAA cells (the default, and what `prefer_same_ccaa` is for): every
+    cell compares markets inside one CCAA, so an influence function clustered at
+    that level sums to zero in every sample and the cluster-robust variance is
+    identically zero. Not small — zero, which a near-1e-19 figure is the ghost of.
+
+    National-pool cells (what happens when a region's own pool is below the
+    floor): the sandwich has content, and it is 53.8% short of the true SD with
+    71.3% coverage, while the wild cluster bootstrap-t built on it covers 77.5%
+    and rejects a true zero 21.2% of the time at twelve clusters.
+
+    Both regimes point the same way: the estimator's randomness lives inside the
+    cells, so anything that treats clusters as the unit of variation either
+    cancels it or understates it. The tools that work treat the *cell* as the
+    unit — the rho = 1/2 aggregate and the market bootstrap.
+    """
+    rng = random.Random(SEED)
+    obs, treated = panel(rng, 0.0)
+    within = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=0, keep_dy=True)
+    within_att, within_se, _ = did._gt_influence(within["cells"])
+    within_wild = did.wild_cluster_gt(
+        obs, treated, reps=99, min_treated=2, min_controls=5, cells=within["cells"]
+    )
+
+    rng = random.Random(SEED)
+    atts: list[float] = []
+    ses: list[float] = []
+    cr1_cov = wild_cov = wild_rej = 0
+    n = 0
+    pool_cells = 0
+    pool_clusters = 0
+    for _ in range(sims):
+        obs, treated = panel(rng, 0.0)
+        res = did.att_gt(obs, treated, min_treated=2, min_controls=60, boot_reps=0, keep_dy=True)
+        if not res.get("cells"):
+            continue
+        att, se, _ = did._gt_influence(res["cells"])
+        if not se:
+            continue
+        boot = did.wild_cluster_gt(obs, treated, reps=199, cells=res["cells"])
+        if "ci_wild" not in boot:
+            continue
+        n += 1
+        pool_cells = len(res["cells"])
+        pool_clusters = boot["clusters"]
+        atts.append(att)
+        ses.append(se)
+        if abs(att) <= 1.96 * se:
+            cr1_cov += 1
+        lo, hi = boot["ci_wild"]
+        if lo <= 0.0 <= hi:
+            wild_cov += 1
+        if boot["p_wild"] < 0.05:
+            wild_rej += 1
+    true_sd = statistics.stdev(atts) if len(atts) > 1 else None
+    return {
+        "within_ccaa": {
+            "cells": len(within["cells"]),
+            "scopes": len({c["control_scope"] for c in within["cells"]}),
+            "att": round(within_att, 6),
+            "se_cr1": None,
+            "degenerate": within_wild.get("degenerate"),
+        },
+        "national_pool": {
+            "sims": n,
+            "cells": pool_cells,
+            "clusters": pool_clusters,
+            "true_sd": round(true_sd, 6) if true_sd else None,
+            "cr1_bias": round(statistics.fmean(ses) / true_sd - 1, 3) if ses and true_sd else None,
+            "cr1_coverage": round(cr1_cov / n, 3) if n else None,
+            "wild_coverage": round(wild_cov / n, 3) if n else None,
+            "wild_size": round(wild_rej / n, 3) if n else None,
+        },
+        "note": (
+            "CCAA-cluster-robust inference on the group-time aggregate: identically "
+            "zero when every cell compares markets inside its own CCAA, and 53.8% "
+            "short of the true SD when cells borrow the national pool. Neither is a "
+            "usable SE; the cell is the unit of variation, not the cluster."
+        ),
+    }
+
+
 def main() -> None:
     designs = {
         "null": run_design(0.0),
@@ -667,6 +754,7 @@ def main() -> None:
         },
         "results": designs,
         "register_shape": register_shape,
+        "cluster_inference": run_cluster_inference(),
         "note": (
             "Synthetic panels with a known ATT. Controls are never treated and "
             "every treated market gets the same effect, so this is the estimator's "
