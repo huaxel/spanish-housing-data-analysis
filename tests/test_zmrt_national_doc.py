@@ -218,6 +218,102 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
         0.05,
     ),
     ("four-region true SD", CALIB, ("results", "four_regions", "true_sd"), 1, 4, 0.00005),
+    # The register-shape battery: what each variance route does at the shape the
+    # register actually has, which is the table the note's conclusion rests on.
+    (
+        "register-shape cell SE bias",
+        CALIB,
+        ("register_shape", "null", "cell", "bias"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "register-shape cell coverage",
+        CALIB,
+        ("register_shape", "null", "cell", "coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "register-shape derived bias",
+        CALIB,
+        ("register_shape", "null", "shared", "bias"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "register-shape derived coverage",
+        CALIB,
+        ("register_shape", "null", "shared", "coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "register-shape bootstrap bias",
+        CALIB,
+        ("register_shape", "null", "block", "bias"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "register-shape bootstrap coverage",
+        CALIB,
+        ("register_shape", "null", "block", "coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    ("register-shape bound bias", CALIB, ("register_shape", "null", "upper", "bias"), 100, 1, 0.05),
+    # ... and with the persistence the register actually has in it.
+    (
+        "persistent derived bias",
+        CALIB,
+        ("register_shape", "persistent", "shared", "bias"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "persistent derived coverage",
+        CALIB,
+        ("register_shape", "persistent", "shared", "coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "persistent bootstrap coverage",
+        CALIB,
+        ("register_shape", "persistent", "block", "coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    # The cluster route, priced and rejected. CR1 bias is quoted as a shortfall,
+    # so its magnitude is what the prose prints.
+    ("CR1 shortfall", CALIB, ("cluster_inference", "national_pool", "cr1_bias"), -100, 1, 0.05),
+    ("CR1 coverage", CALIB, ("cluster_inference", "national_pool", "cr1_coverage"), 100, 1, 0.05),
+    (
+        "wild bootstrap coverage",
+        CALIB,
+        ("cluster_inference", "national_pool", "wild_coverage"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "wild bootstrap size",
+        CALIB,
+        ("cluster_inference", "national_pool", "wild_size"),
+        100,
+        1,
+        0.05,
+    ),
 ]
 
 
@@ -265,6 +361,19 @@ def test_the_pins_are_not_vacuous(note_numbers, artifacts):
     for label, _artifact, _path, _scale, decimals, tol in CLAIMS:
         step = 10.0**-decimals
         assert step > tol, f"{label}: tolerance {tol} swallows a {step} step"
+
+
+def test_the_note_states_the_number_of_figures_this_file_pins():
+    """The count in the prose is part of the contract, not a flourish.
+
+    The audit-status paragraph tells a reader how much of the note is gated. If
+    this file grows and that sentence does not, the note is overstating its own
+    coverage - the same drift, one level up.
+    """
+    # Wrapped prose, so compare on collapsed whitespace: the claim is about the
+    # sentence, not about where the line breaks fall.
+    text = " ".join(NOTE.read_text(encoding="utf-8").split())
+    assert f"**{len(CLAIMS)} figures the arguments here turn on**" in text
 
 
 def test_the_note_is_still_the_document_these_pins_describe():
