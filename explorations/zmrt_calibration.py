@@ -237,6 +237,36 @@ def _verdict_block(res: dict, treated_ccaas: int) -> dict:
     }
 
 
+A2_RHO = 0.5
+
+
+def _verdict_a2(res: dict, treated_ccaas: int, rho: float = A2_RHO) -> str:
+    """The rule as it would read under amendment A2, applied to one panel.
+
+    Not a different rule: the pre-trend gate, the two-cluster floor and the 1.96
+    threshold are the ones `verdict()` already applies. Only the priced SE
+    changes - the rho = 1/2 aggregate of the cells stands where the CCAA block
+    bootstrap stands - and A1's coverage question does not arise, because the
+    derived aggregate has no replicates to lose. Its coverage is measured
+    directly on these same panels (`rho_curve`), which is the point: A2 trades a
+    refused SE for a priced one whose nominal coverage is checkable.
+    """
+    overall = dict(_verdict_block(res, treated_ccaas)["att_gt"]["overall"])
+    att = overall.get("att")
+    derived = _rho_se(cells_of(res), rho)
+    if att is None or not derived:
+        return "DIRECTIONAL_ONLY"
+    overall["block_se"] = derived
+    overall["block_t"] = att / derived
+    # The derived aggregate carries the whole reported weight by construction;
+    # setting the field says so rather than leaving A1 to read it as unrecorded.
+    overall["block_weight_mean"] = 1.0
+    overall["block_weight_min"] = 1.0
+    block = _verdict_block(res, treated_ccaas)
+    block["att_gt"]["overall"] = overall
+    return did.verdict({"serpavi": block})["verdict"]
+
+
 def run_design(
     tau: float,
     sims: int = SIMS,
@@ -298,6 +328,7 @@ def run_design(
     single_window_reject = 0
     single_window_seen = 0
     labels: dict[str, int] = {}
+    a2_labels: dict[str, int] = {}
     detected = 0
     # Amendment A1's own metric: how much of the reported estimand each block
     # bootstrap replicate carried. Collected here so the design which models the
@@ -404,6 +435,8 @@ def run_design(
         n_ccaas = len({did.ccaa_of(c) for c in treated})
         label = did.verdict({"serpavi": _verdict_block(res, n_ccaas)})["verdict"]
         labels[label] = labels.get(label, 0) + 1
+        a2_label = _verdict_a2(res, n_ccaas)
+        a2_labels[a2_label] = a2_labels.get(a2_label, 0) + 1
     n = len(atts)
     mean_se = statistics.fmean(cell_se) if cell_se else None
     mean_bse = statistics.fmean(block_se) if block_se else None
@@ -451,6 +484,17 @@ def run_design(
         "coverage_shared_upper": (
             round(cover_shared_upper / len(upper_se), 3) if upper_se else None
         ),
+        # What A2 would quote as its own minimum detectable effect: the same
+        # 2.802 convention the rule uses, applied to the SE A2 would price. At
+        # the national shape this is what says whether A2's 53.5% at 2.18 pp is a
+        # defect or just a bigger MDE - those are different findings and only the
+        # number separates them.
+        "mean_derived_se": round(statistics.fmean(rho_hits[A2_RHO]), 6)
+        if rho_hits.get(A2_RHO)
+        else None,
+        "derived_mde_80pct_power": round(2.802 * statistics.fmean(rho_hits[A2_RHO]), 5)
+        if rho_hits.get(A2_RHO)
+        else None,
         "rho_curve": {
             str(rho): {
                 "bias": round(statistics.fmean(vals) / true_sd - 1, 3)
@@ -489,6 +533,11 @@ def run_design(
         if mean_bse and tau
         else None,
         "verdicts": dict(sorted(labels.items())),
+        # What the rule would answer if it priced the derived aggregate instead
+        # of the refused block SE. Read at tau = 0 this is A2's size and at the
+        # MDE its power; it is a measurement of the declined amendment, not a
+        # second rule in force.
+        "verdicts_a2": dict(sorted(a2_labels.items())),
         "note": (
             "coverage_* is the share of 95% intervals containing the true tau; "
             "the *_shared figures price the same aggregate as if a cohort's "
@@ -512,7 +561,11 @@ def run_design(
             "reports the bias and coverage of each, because the derivation gives 0.5 "
             "and the measurement does not; "
             "tau_over_claimed_mde puts the true effect in units of the verdict's "
-            "own 80%-power minimum detectable effect."
+            "own 80%-power minimum detectable effect; "
+            "verdicts_a2 applies the same rule with the rho = 1/2 aggregate in place "
+            "of the block SE (amendment A2, declined), so at tau = 0 its "
+            "ESTIMATE_DETECTED count is what A2 would cost in false positives and "
+            "at the MDE its count is what A2 would buy in power."
         ),
     }
 
@@ -690,6 +743,21 @@ def run_cluster_inference(sims: int = 80) -> dict:
     }
 
 
+# The register the national run will have, declared once so the A2 rows cannot
+# drift from the shape they are priced at: seventeen CCAA, one holding 271 of the
+# 411 treated markets, five declaring a handful each and five the second wave.
+NATIONAL_SHAPE = {
+    "regions": 17,
+    "region_pool": NATIONAL_REGIONS,
+    "cohort_by_region": (2023,) + (2023,) * 5 + (2024,) * 5 + (0,) * 6,
+    "treated_by_region": {
+        0: 271,
+        **{i: 2 for i in range(1, 6)},
+        **{i: 26 for i in range(6, 11)},
+    },
+}
+
+
 def main() -> None:
     designs = {
         "null": run_design(0.0),
@@ -791,18 +859,15 @@ def main() -> None:
         # national run will actually have, and it exists to measure what amendment
         # A1 will see: `(1 - 1/17)**17 = 35.7%` of draws omit Cataluña, and when
         # they do the replicate carries almost none of the reported weight.
-        "national_shape": run_design(
-            -0.07,
-            sims=200,
-            regions=17,
-            region_pool=NATIONAL_REGIONS,
-            cohort_by_region=(2023,) + (2023,) * 5 + (2024,) * 5 + (0,) * 6,
-            treated_by_region={
-                0: 271,
-                **{i: 2 for i in range(1, 6)},
-                **{i: 26 for i in range(6, 11)},
-            },
-        ),
+        "national_shape": run_design(-0.07, sims=200, **NATIONAL_SHAPE),
+        # A2 as a measurement rather than an opinion. The same seventeen-CCAA
+        # shape at a true zero and at the verdict's own MDE, both priced with the
+        # derived aggregate: the first is what A2 would cost in false positives,
+        # the second what it would buy. `rho_curve` says the aggregate covers
+        # 95.0% there; these two rows say what the rule does with it, which is a
+        # different question because the rule also has to pass the gate.
+        "national_shape_a2_null": run_design(0.0, sims=200, **NATIONAL_SHAPE),
+        "national_shape_a2_mde": run_design(-0.0218, sims=200, **NATIONAL_SHAPE),
         # Four regions is below the bootstrap's floor: the rule should refuse to
         # reach a verdict at all rather than detect something. This row prices
         # what the floor costs.

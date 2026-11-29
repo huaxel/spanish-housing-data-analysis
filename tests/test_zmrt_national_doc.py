@@ -312,6 +312,31 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
         1,
         0.05,
     ),
+    # Amendment A2 measured on the rule itself, not only on the interval.
+    (
+        "A2 detections at a true zero",
+        CALIB,
+        ("results", "national_shape_a2_null", "verdicts_a2", "ESTIMATE_DETECTED"),
+        1,
+        0,
+        0.0,
+    ),
+    (
+        "A2 detections at the MDE",
+        CALIB,
+        ("results", "national_shape_a2_mde", "verdicts_a2", "ESTIMATE_DETECTED"),
+        1,
+        0,
+        0.0,
+    ),
+    (
+        "A2 own MDE",
+        CALIB,
+        ("results", "national_shape_a2_mde", "derived_mde_80pct_power"),
+        100,
+        2,
+        0.005,
+    ),
     # The register-shape battery: what each variance route does at the shape the
     # register actually has, which is the table the note's conclusion rests on.
     (

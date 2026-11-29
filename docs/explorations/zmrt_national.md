@@ -190,7 +190,7 @@ measured with that gate's own extractor, this note carries **820 numeric tokens
 (376 distinct) and 742 of them match no claim in its own group**, so covering it
 means pinning or allowlisting them one at a time — and an allowlist spanning a
 whole document checks nothing. What exists instead is a deliberately narrower
-contract, `tests/test_zmrt_national_doc.py`: **61 hand-listed figures** — the ones
+contract, `tests/test_zmrt_national_doc.py`: **64 hand-listed figures** — the ones
 an argument depends on, out of the 376 distinct values this file contains — plus
 five tables compared row by row (the spillover battery, the base-quarter battery,
 the two matching comparisons, the aggregate-SE family and the ρ family's ranges),
@@ -655,10 +655,29 @@ aggregate six ways:
 The derived aggregate is the only route that holds nominal coverage at the shape
 the national run will have — and it is not the route the rule prices, because the
 verdict's priced SE is the block bootstrap. A1 was argued from a measurement in
-which no route held; at the national shape one does. That does not change the
-rule, since pricing with the derived aggregate is amendment A2 and A2 was
-declined — but the evidence for reopening it is now a measurement in the artifact
-rather than a possibility, and the review brief says so. If the national register turns
+which no route held; at the national shape one does.
+
+Coverage is not the same question as what the rule would then *say*, so the rule
+is applied to those same 200 panels twice: once as it stands, once with the
+derived aggregate in the block SE's place and nothing else touched. As it stands
+it refuses 151 panels at τ = −7% (`DIRECTIONAL_ONLY` under A1); with the derived
+SE it labels all 151 `ESTIMATE_DETECTED`, and the 49 pre-trend failures are the
+same 49 either way, because identifiability was never a pricing problem.
+
+| A2 measured on the national shape | Result |
+| --- | --- |
+| `ESTIMATE_DETECTED` at a true zero | 6 of 200 (3.0%) |
+| `ESTIMATE_DETECTED` at −2.18 pp | 107 of 200 (53.5%) |
+| A2's own 80%-power MDE | **2.56 pp** |
+| the refused block SE's MDE | 1.60 pp |
+
+So A2 does not buy its power with false positives — 3.0% against the 5% the
+threshold promises — it buys it with resolution: the derived aggregate is 60%
+wider than the block bootstrap, so the effect the old MDE called detectable is
+detected just over half the time. **That is the trade the review gate has to
+price: nominal size and a 2.56 pp MDE, against a rule that currently makes no
+precision claim at all.** The rule is unchanged, and the decision is recorded as
+the gate's rather than taken here. If the national register turns
 out to have many designating regions of similar size, the forecast weakens in
 proportion — which is exactly what the recorded coverage will show, and why it is
 recorded rather than assumed.

@@ -176,7 +176,11 @@ the derived aggregate at ρ = ½ covers 95,0% at −6,9% bias — the one route 
 holds nominal coverage there. Pricing the verdict with it is amendment A2,
 declined when no route held at any shape; the measurement now argues for
 reopening it, which is the review gate's decision rather than a quiet edit, so
-the rule is unchanged and the note carries the number),
+the rule is unchanged and the note carries the number. Run both ways on the same
+panels, A2 reaches `ESTIMATE_DETECTED` in 6 of 200 at a true zero (3,0%) and 107
+of 200 at −2,18 pp, so its own MDE at that shape is 2,56 pp against the 1,60 pp
+the block SE would have quoted: nominal size, coarser resolution, identifiability
+unchanged),
 because it also has to
 pass the gate. The one number that is not nominal is the pre-trend gate: it fires
 on 10% of genuinely flat panels, twice its 5% rate — and on 15,7% at the

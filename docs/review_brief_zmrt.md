@@ -84,7 +84,17 @@ aggregate at ρ = ½ covers **95,0%** at −6,9% bias: the only route that holds
 nominal coverage at that shape. Pricing the verdict with it is amendment A2, and
 A2 was declined at a moment when no route held at any shape. One now holds at
 one, so a reviewer should treat A2 as re-openable on evidence rather than settled
-by assumption; changing the rule is the review gate's call, not a silent edit. The matching caliper
+by assumption; changing the rule is the review gate's call, not a silent edit.
+
+The trade is measured, so nobody has to argue it from premises. The rule has been
+run both ways on the same national panels: with the derived SE in the block SE's
+place it reaches `ESTIMATE_DETECTED` in 6 of 200 panels at a true zero (3,0%,
+under the 5% the threshold promises) and in 107 of 200 at −2,18 pp, which makes
+its own 80%-power MDE there 2,56 pp against the 1,60 pp the refused block SE
+would have quoted. Identifiability is untouched — the 49 pre-trend failures are
+the same 49 under either pricing. So the decision is exactly one question: is a
+nominally sized verdict with a 2,56 pp MDE worth more than a rule that makes no
+precision claim at all? The matching caliper
 applied market by market is in too: controls drawn only from the treated market's
 own bin of two-year pre-growth give −6,68 / −7,04 / −6,34% across bands against
 the cohort-median −5,81 / −6,57 / −6,66%, placebos passing, at the cost of

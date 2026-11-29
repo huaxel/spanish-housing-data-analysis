@@ -119,6 +119,8 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
         "lone_cohort",
         "pool20_ar08",
         "national_shape",
+        "national_shape_a2_null",
+        "national_shape_a2_mde",
         "four_regions",
         "artifact_shape_null",
         "artifact_shape_slope_half",
@@ -181,6 +183,24 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     assert national["coverage_cell"] == 0.87
     assert national["se_bias_block"] == pytest.approx(-0.418, abs=1e-3)
     assert national["se_bias_cell"] == pytest.approx(-0.228, abs=1e-3)
+    # What the declined amendment A2 would do to the rule itself, measured on the
+    # same panels: the derived aggregate has nominal size and a coarser MDE.
+    # Size first - 6 of 200 panels reach a false ESTIMATE_DETECTED, under the 5%
+    # the threshold promises, and the 49 gate failures are untouched by pricing.
+    a2_null = results["national_shape_a2_null"]
+    assert a2_null["verdicts_a2"]["ESTIMATE_DETECTED"] == 6
+    assert a2_null["verdicts_a2"]["ESTIMATE_NULL"] == 145
+    assert a2_null["verdicts_a2"]["NOT_IDENTIFIABLE_PRETREND"] == 49
+    a2_mde = results["national_shape_a2_mde"]
+    assert a2_mde["verdicts_a2"]["ESTIMATE_DETECTED"] == 107
+    assert a2_mde["verdicts_a2"]["ESTIMATE_NULL"] == 44
+    # The price: A2's own 80%-power MDE at this shape is 2.56 pp, 60% wider than
+    # the 1.60 pp the refused block SE would have quoted. So the rule's quoted
+    # MDE is not A2's MDE, and the note has to say which is which.
+    assert a2_mde["mean_derived_se"] == pytest.approx(0.009138, abs=1e-6)
+    assert a2_mde["derived_mde_80pct_power"] == pytest.approx(0.0256, abs=1e-4)
+    assert national["mean_block_se"] == pytest.approx(0.005712, abs=1e-6)
+    assert national["claimed_mde"] == pytest.approx(0.016006, abs=1e-5)
 
     # The experiment that refuted "thin control pools cause the gate's excess":
     # quadrupling the pool makes the reported SE *more* optimistic, not less, and
