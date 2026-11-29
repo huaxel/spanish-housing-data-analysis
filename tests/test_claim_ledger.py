@@ -42,6 +42,25 @@ def test_claim_ledger_artifact_integrity():
         assert b["why_it_differs"]
 
 
+def test_the_rent_cap_claim_says_it_does_not_declare_the_causal_verb():
+    """The public claim may not imply an attribution this project cannot price.
+
+    The register result is `DIRECTIONAL_ONLY` under amendment A1: a design whose
+    cohorts are also its clusters cannot price its own variance, so the sign and
+    the magnitude stand and the causal verb does not. That belongs on the claim
+    itself, not only in the design note - a reader who sees "-3,79% a -6,19%"
+    on the public page is one step from reading it as "el tope provocó".
+    """
+    path = ROOT / "artifacts/claim_ledger.json"
+    if not path.is_file():
+        return
+    claims = {c["claim_id"]: c for c in json.loads(path.read_text())["claims"]}
+    caveat = claims["C6_catalonia_rent_cap"]["what_breaks_claim"]
+    assert "DIRECTIONAL_ONLY" in caveat, "the claim no longer states its own verdict"
+    assert "A1" in caveat, "the caveat must name the amendment that causes it"
+    assert "provocó" in caveat, "the claim must name the verb it declines"
+
+
 def test_the_rent_cap_claim_carries_four_readings_of_one_register():
     """The public claim reconciles the Catalan designs with the national one.
 

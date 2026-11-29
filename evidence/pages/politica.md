@@ -201,8 +201,18 @@ precios de mercado.
   de inquilinos actuales** (menos rotación) con **retirada de viviendas del
   alquiler habitual**. Sin microdatos de duración contractual no puede atribuirse
   toda la caída de firmas a pérdida neta de oferta ocupada.
+- **Qué no se declara:** la atribución causal. Los cuatro diseños de esta página
+  se estiman con TWFE y errores agrupados con *wild bootstrap*, y describen con
+  qué se compara el tope; el veredicto preregistrado del registro —un ATT de
+  grupo-tiempo sobre las mismas fianzas, con placebo de tendencias previas y regla
+  de decisión fijada antes de correrlo— queda en **`DIRECTIONAL_ONLY`**. El motivo
+  está medido y no es prudencia genérica: las cohortes de ese diseño son también
+  sus clusters, así que el *bootstrap* por CCAA no puede poner precio a su propia
+  varianza (enmienda A1 de la nota metodológica). Signo y magnitud se sostienen;
+  el verbo «provocó», no.
 - **Estado de revisión:** módulo cuasi-experimental de trabajo; requiere lectura
   independiente antes de incorporarse a la síntesis principal. Ver
-  [nota metodológica completa](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/explorations/catalonia_rent_control.md).
+  [nota metodológica completa](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/explorations/catalonia_rent_control.md)
+  y el [diseño nacional y su veredicto](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/explorations/zmrt_national.md).
 
 <SnapshotFooter coverage="registro catalán de fianzas y contratos, por ola trimestral" doc="docs/explorations/catalonia_rent_control.md" />

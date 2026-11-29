@@ -359,7 +359,12 @@ def build_ledger() -> dict:
             ),
             "what_breaks_claim": (
                 "Caen tanto las rentas firmadas como los nuevos contratos habituales "
-                "(que mezclan menor rotación y desvío a temporada/salida)."
+                "(que mezclan menor rotación y desvío a temporada/salida). Y la "
+                "atribución causal no se declara: el ATT de grupo-tiempo sobre el "
+                "registro queda `DIRECTIONAL_ONLY` tras la enmienda A1, porque el "
+                "bootstrap por CCAA no puede poner precio a un diseño cuyas cohortes "
+                "son también sus clusters. El signo y la magnitud se sostienen; el "
+                "verbo «provocó», no."
             ),
             "deep_dive_path": "/politica/",
         },
