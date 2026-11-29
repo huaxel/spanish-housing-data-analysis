@@ -816,6 +816,10 @@ def test_register_sensitivity_answers_the_brief_and_agrees_with_the_headline():
             if "error" in spec:
                 continue
             assert spec["placebo"] is not None
+        for spec in sens[sample]["matching_marketwise"].values():
+            if "error" in spec:
+                continue
+            assert spec["placebo"] is not None
         # Both aggregates carry a market-bootstrap SE, so no published t rests
         # on the cell variance alone.
         for spec in sens[sample]["base_period"].values():
@@ -930,6 +934,50 @@ def test_matching_carries_its_own_placebo():
     # non-zero one here would be the estimator manufacturing a pre-trend.
     assert res["placebo"]["att"] == pytest.approx(0.0)
     assert res["placebo"]["cells"] >= 1
+
+
+def test_marketwise_matching_prices_each_market_against_its_own_stratum():
+    """The brief asked for the caliper market by market, not at the cohort median.
+
+    Cohort-median matching gives every control one band around the cohort's
+    middle, so a market at the edge of its cohort's pre-growth distribution is
+    priced against a counterfactual from the centre. Doing it market by market —
+    bins of width `band`, controls only from the treated market's own bin — moves
+    the register's estimate by less than a point at every band and passes all
+    three placebos, which is the answer the open item was waiting for.
+    """
+    import json
+
+    data = json.loads((ROOT / "artifacts" / "zmrt_national.json").read_text())
+    sens = data["register_quarterly"]["sensitivity"]
+    market = sens["full"]["matching_marketwise"]
+
+    assert set(market) == {"0.1", "0.2", "0.4"}
+    assert market["0.2"]["pct"] == -7.04
+    assert market["0.2"]["t"] == -14.08
+    # Narrowing the bins costs treated markets rather than making them
+    # comparable, and the count says how many: at a tenth of a log point 115
+    # treated markets have no stratum with three controls in it.
+    assert market["0.1"]["treated_dropped"] == 115
+    assert market["0.1"]["treated_dropped"] > market["0.2"]["treated_dropped"]
+    assert market["0.2"]["treated_dropped"] > market["0.4"]["treated_dropped"]
+    # A bin floor of three is the thinnest a comparison gets, and it is reported.
+    assert {m["min_controls"] for m in market.values()} == {3}
+
+    # Every band passes its own pre-trend placebo, and the estimate stays within
+    # a point of the cohort-median version at the same band.
+    for band, row in market.items():
+        assert abs(row["placebo"]["t"]) < 1.96
+        assert row["pct"] < 0
+        median = sens["full"]["matching"][band]
+        if "error" not in median:
+            assert abs(row["pct"] - median["pct"]) < 1.0
+
+    # Balanced sample: same conclusion, thinner strata.
+    bal = sens["balanced"]["matching_marketwise"]
+    assert bal["0.2"]["pct"] == -7.74
+    for row in bal.values():
+        assert abs(row["placebo"]["t"]) < 1.96
 
 
 def test_matching_placebo_detects_a_diverging_control_group():

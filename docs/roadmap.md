@@ -226,11 +226,17 @@ its own placebo too — the same fit on pre-treatment quarters with the cap date
 four quarters early — and it lands at +1,12% (t 1,77): passing at 5%, and in the
 direction that attenuates rather than manufactures the negative ATT, which the
 group-time placebo cell at the same fake date independently reproduces (+2,65%,
-t 1,77). What remains open: the matching caliper (matched at the
-cohort median, 0.10-0.40 log points of two-year growth, coarser than
-"coarsened exact" suggests), and the cohort renormalisation inside the block
-bootstrap — the bootstrap now refuses below 10 blocks and its duplicate-counts
-problem is fixed, but draws that drop a whole cohort still move the estimand.
+t 1,77). The matching caliper is
+answered at the level the brief asked for as well: compared market by market —
+controls drawn only from the treated market's own bin of two-year pre-growth —
+the register gives −6,68 / −7,04 / −6,34% across the three bands against the
+cohort-median −5,81 / −6,57 / −6,66%, with every placebo passing, so the
+selection story the matching was introduced to fix is answered at both grains.
+The cost is published beside it: at a tenth of a log point 115 treated markets
+have no stratum with three controls in it. The cohort renormalisation inside the
+block bootstrap is measured rather than merely admitted (62,6% mean target-weight
+coverage at the twelve-cluster shape, every draw losing a cohort). Nothing on the
+review's list is now simply open.
 
 **Independent review, second pass (2026-11):** the arithmetic held, and the
 *calibration* section came back `OVERCLAIMED` — sixteen findings, most of them

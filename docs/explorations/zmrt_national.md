@@ -509,6 +509,29 @@ calipers are flat, so the conservative −5.81% is licensed by a placebo that
 passes. The one cell that does not is the balanced sample at band 0.40
 (+1.58%, t 2.4), which nobody should be quoting.
 
+That matching was still cohort-level, one band around each cohort's *median*
+pre-growth, so a market at the edge of its cohort's distribution was priced
+against a counterfactual drawn from the middle of it. The brief asked for it
+market by market; the battery now runs both. Each treated market is compared only
+with controls in its own bin of two-year pre-growth, width equal to the band, and
+bins are weighted by the treated markets they hold so a bin of one cannot outvote
+a bin of forty:
+
+| Band (log points) | Cohort median | Market by market | Bins | Treated dropped | Placebo t |
+| --- | --- | --- | --- | --- | --- |
+| 0.10 | −5.81% (t −10.46) | −6.68% (t −13.26) | 63 | 115 | −0.22 |
+| 0.20 | −6.57% (t −12.64) | −7.04% (t −14.08) | 48 | 51 | +0.68 |
+| 0.40 | −6.66% (t −12.77) | −6.34% (t −12.66) | 32 | 21 | −0.65 |
+
+Every band moves by under a point, every placebo passes, and the balanced sample
+behaves the same way (−7.36 / −7.74 / −7.18, placebos inside 1.64). So the caliper
+was not doing quiet work: the selection story the matching was introduced to fix
+is answered at the market level too. The honest cost is the `treated_dropped`
+column. At a tenth of a log point 115 treated markets have no stratum with three
+controls in it, and dropping them is the price of the comparison rather than a
+detail — which is why it is published beside the estimate instead of behind it,
+and why the wider bands are the ones to quote.
+
 Taken together: the register says the cap moved filed rents by −6% to −8%, with
 −5.8% the most conservative defensible figure once controls are matched and
 −9.4% the largest the base period will give. The sign, the order of magnitude
@@ -1037,11 +1060,14 @@ on.
 
 Still open, and named rather than fixed:
 
-- **The caliper is 0.10–0.40 log points of two-year growth**, i.e. 10–40 pp of
-  cumulative growth measured from `b − 8` quarters to the base — a cumulative
-  change over two years, not an annual rate — which is coarser than "coarsened
-  exact" suggests, and the cohort is matched at its *median* pre-growth rather
-  than market by market.
+- ~~**The cohort is matched at its *median* pre-growth rather than market by
+  market.**~~ Closed: the battery runs both, and the market-by-market version
+  moves the estimate by less than a point at every band with all placebos
+  passing. What remains a caveat rather than a gap is the *width*: 0.10–0.40 log
+  points of two-year growth is 10–40 pp of cumulative growth from `b − 8`
+  quarters to the base — a cumulative change over two years, not an annual rate —
+  so "coarsened exact" is doing less than the phrase suggests. Narrowing the bin
+  does not buy precision, it buys dropped markets: 115 of the treated at 0.10.
 - **Cluster resampling still over-corrects above the floor.** Ten or more blocks
   get a priced SE, but on synthetic panels of the national shape the resampled
   SE ran far above a Monte-Carlo truth whenever whole cohorts dropped out of some

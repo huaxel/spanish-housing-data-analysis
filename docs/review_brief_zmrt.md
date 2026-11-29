@@ -60,9 +60,12 @@ replicate is scored against the point estimate's cell weights, and on the
 twelve-cluster synthetic panel of the national shape the mean coverage is 62,6%
 with every draw losing at least one cohort — so the cluster route cannot price
 the reported estimand there at all, which is a second reason (independent of the
-CR1 cancellation) to keep it out of the verdict. What is still open: the matching
-caliper applied market by market. Full disposition table in the same section of the
-note.
+CR1 cancellation) to keep it out of the verdict. The matching caliper
+applied market by market is in too: controls drawn only from the treated market's
+own bin of two-year pre-growth give −6,68 / −7,04 / −6,34% across bands against
+the cohort-median −5,81 / −6,57 / −6,66%, placebos passing, at the cost of
+dropping up to 115 treated markets to the thinnest stratum. Full disposition
+table in the same section of the note.
 
 One item below is now known to be unanswerable on the current data rather than
 merely unanswered: the timing sensitivity (declaration quarter vs

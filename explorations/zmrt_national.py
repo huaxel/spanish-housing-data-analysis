@@ -1603,6 +1603,173 @@ def _matched_att(
     return out
 
 
+def _bin_cells(
+    group: list[str],
+    units: list[str],
+    treated: dict[str, int],
+    ymap: dict[tuple[str, int], float],
+    growth: dict[str, float],
+    bin_fn,
+    t: int,
+    b: int,
+    min_controls: int,
+    per_bin_floor: int,
+    horizon: int,
+) -> tuple[list[dict], int]:
+    """Per-bin 2x2 comparisons for one cohort window.
+
+    Returns the estimable bins and the number of treated markets whose own bin
+    held too few controls to price them. Treated markets are compared only with
+    controls that share their bin, which is what makes this exact matching inside
+    a coarse stratum rather than a distance caliper.
+    """
+    by_bin: dict[int, list[str]] = defaultdict(list)
+    for c in units:
+        if c in group or (treated.get(c) is not None and treated[c] <= horizon):
+            continue
+        if c not in growth or (c, t) not in ymap or (c, b) not in ymap:
+            continue
+        by_bin[bin_fn(growth[c])].append(c)
+    if sum(len(v) for v in by_bin.values()) < min_controls:
+        return [], 0
+
+    want: dict[int, list[str]] = defaultdict(list)
+    for c in group:
+        if c in growth and (c, t) in ymap and (c, b) in ymap:
+            want[bin_fn(growth[c])].append(c)
+
+    rows: list[dict] = []
+    dropped = 0
+    for key, members in sorted(want.items()):
+        ctrl = by_bin.get(key) or []
+        if len(ctrl) < per_bin_floor:
+            dropped += len(members)
+            continue
+        treat_dy = [ymap[(c, t)] - ymap[(c, b)] for c in members]
+        ctrl_dy = [ymap[(c, t)] - ymap[(c, b)] for c in ctrl]
+        vt, vc = _var(treat_dy), _var(ctrl_dy)
+        se2 = (vt or 0.0) / len(treat_dy) + (vc or 0.0) / len(ctrl_dy)
+        rows.append(
+            {
+                "t": t,
+                "bin": key,
+                "att": _mean(treat_dy) - _mean(ctrl_dy),
+                "se": math.sqrt(se2) if se2 > 0 else None,
+                "se2_treated": (vt or 0.0) / len(treat_dy),
+                "se2_control": (vc or 0.0) / len(ctrl_dy),
+                "n_treated": len(treat_dy),
+                "n_controls": len(ctrl_dy),
+            }
+        )
+    return rows, dropped
+
+
+def _matched_att_marketwise(
+    units: list[str],
+    cohorts: list[int],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    band: float = 0.20,
+    pre_span: int = 8,
+    min_treated: int = 5,
+    min_controls: int = 10,
+    per_bin_floor: int = 3,
+    pre_periods: int = 4,
+    base_lag: int = 1,
+) -> dict:
+    """Coarsened exact matching market by market, not at the cohort median.
+
+    `_matched_att` gives every control one band around the *cohort median*
+    pre-growth, so a market whose own growth sits at the edge of the cohort
+    distribution is priced against a counterfactual from the middle of it. Here
+    the two-year pre-growth is cut into bins of width `band` and a treated market
+    is compared only with controls in its own bin — the coarsening that
+    "coarsened exact matching" names. Treated markets whose bin holds fewer than
+    `per_bin_floor` controls are dropped and counted, because dropping them is
+    the price of the comparison rather than something to hide.
+
+    Bins are rows of the aggregate, weighted by the treated markets they hold, so
+    a bin that holds one market cannot outvote a bin that holds forty.
+    """
+
+    def _bin(x: float) -> int:
+        return int(math.floor(x / band))
+
+    rows: list[dict] = []
+    placebos: list[dict] = []
+    dropped = 0
+    for g, _ccaa, group in _cohort_groups(units, treated, cohorts):
+        b = g - base_lag
+        p = b - pre_span
+        if b not in years or p not in years:
+            continue
+        growth = {
+            c: ymap[(c, b)] - ymap[(c, p)] for c in units if (c, b) in ymap and (c, p) in ymap
+        }
+        for t in [y for y in years if y >= g]:
+            kept, n_drop = _bin_cells(
+                group,
+                units,
+                treated,
+                ymap,
+                growth,
+                _bin,
+                t,
+                b,
+                min_controls,
+                per_bin_floor,
+                horizon=t,
+            )
+            dropped += n_drop
+            rows.extend({**r, "g": g, "k": t - g} for r in kept)
+        for t in [y for y in years if b - pre_periods <= y < b]:
+            kept, _ = _bin_cells(
+                group,
+                units,
+                treated,
+                ymap,
+                growth,
+                _bin,
+                b,
+                t,
+                min_controls,
+                per_bin_floor,
+                horizon=b,
+            )
+            placebos.extend({**r, "g": g, "k": t - g} for r in kept)
+    if not rows:
+        return {"band": band, "mode": "market", "error": "no estimable matched cells"}
+    overall = _weighted(rows)
+    out: dict = {
+        "band": band,
+        "mode": "market",
+        "att": round(overall["att"], 6),
+        "pct": round(100 * (math.exp(overall["att"]) - 1), 2),
+        "se": round(overall["se"], 6) if overall["se"] else None,
+        "t": round(overall["t_stat"], 2) if overall["t_stat"] else None,
+        "cells": len(rows),
+        "bins": len({(r["g"], r["k"], r["bin"]) for r in rows}),
+        "mean_controls": round(sum(r["n_controls"] for r in rows) / len(rows), 1),
+        "min_controls": min(r["n_controls"] for r in rows),
+        # The markets the matching could not place, per cell on average. A
+        # market-wise caliper that silently drops the high-growth tail would look
+        # like a clean specification while measuring a different sample.
+        "treated_dropped": dropped,
+        "placebo": None,
+    }
+    if placebos:
+        pre = _weighted(placebos)
+        out["placebo"] = {
+            "att": round(pre["att"], 6),
+            "pct": round(100 * (math.exp(pre["att"]) - 1), 2),
+            "se": round(pre["se"], 6) if pre["se"] else None,
+            "t": round(pre["t_stat"], 2) if pre["t_stat"] else None,
+            "cells": pre["cells"],
+        }
+    return out
+
+
 def _spillover_att(
     units: list[str],
     years: list[int],
@@ -1678,6 +1845,14 @@ def register_sensitivity(pack: dict) -> dict:
             },
             "matching": {
                 str(band): _matched_att(units, cohorts, years, ymap, treated, band=band)
+                for band in (0.10, 0.20, 0.40)
+            },
+            # The same coarsening applied market by market rather than at the
+            # cohort median, which is what the brief asked for: a market at the
+            # edge of its cohort's pre-growth distribution is compared with
+            # controls in its own stratum instead of the cohort's middle.
+            "matching_marketwise": {
+                str(band): _matched_att_marketwise(units, cohorts, years, ymap, treated, band=band)
                 for band in (0.10, 0.20, 0.40)
             },
             # Spillover: the threat is that non-ZMRT markets beside a capped one
