@@ -888,3 +888,46 @@ def test_the_note_still_carries_the_census_it_claims():
     assert "more than 400 of them distinct" in text
     assert len(numbers) > 900, len(numbers)
     assert len(distinct) > 400, len(distinct)
+
+
+def test_the_a2_table_cannot_be_satisfied_by_a_stray_number():
+    """The A2 table's cells are pinned by their whole row, not by a bare number.
+
+    The general claim list asks whether a value appears *somewhere* in a
+    nine-hundred-token document, which is the right question for a figure like
+    −6.83 but the wrong one for `8 of 200`: a stray "8" satisfies it, and an
+    independent reviewer showed exactly that by editing the cell to `3 of 200`
+    and watching every test stay green. So these rows are matched as rows,
+    assembled from the artifact, and a cell edited to any other number fails.
+    """
+    results = json.loads(CALIB.read_text(encoding="utf-8"))["results"]
+    national = results["national_shape"]
+    sims = national["sims"]
+    null = results["national_shape_a2_null"]["verdicts_a2"]
+    at_block = results["national_shape_a2_at_block_mde"]["verdicts_a2"]
+    at_own = results["national_shape_a2_at_own_mde"]["verdicts_a2"]
+
+    def rate(count: int) -> str:
+        return f"{100 * count / sims:.1f}%"
+
+    own_mde = results["national_shape_a2_at_own_mde"]["derived_mde_80pct_power"]
+    block_fails = round(national["pretrend_reject_block"] * sims)
+    gate_fails = null["NOT_IDENTIFIABLE_PRETREND"]
+
+    def row(label: str, count: int) -> str:
+        return f"| {label} | {count} of {sims} ({rate(count)}) |"
+
+    text = NOTE.read_text(encoding="utf-8")
+    rows = [
+        row("`ESTIMATE_DETECTED` at a true zero", null["ESTIMATE_DETECTED"]),
+        row("`ESTIMATE_DETECTED` at −2.18 pp, the block SE's MDE", at_block["ESTIMATE_DETECTED"]),
+        row("`ESTIMATE_DETECTED` at −2.56 pp, A2's own MDE", at_own["ESTIMATE_DETECTED"]),
+        f"| pre-trend failures, gate priced by ρ = ½ | {gate_fails} of {sims},"
+        f" against {block_fails} under the block gate |",
+        f"| A2's own 80%-power MDE | **{100 * own_mde:.2f} pp** |",
+        f"| the refused block SE's MDE | {100 * national['claimed_mde']:.2f} pp |",
+    ]
+    missing = [row for row in rows if row not in text]
+    assert not missing, "the A2 table no longer states what its artifact produces:\n" + "\n".join(
+        missing
+    )
