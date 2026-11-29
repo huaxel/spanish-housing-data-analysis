@@ -388,6 +388,58 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert dos_anys["checks_passed"] == "0/1"
     assert dos_anys["checks"][0]["pinned"] == 23503
 
+    # The Público piece of the same presentation: the careful levels
+    # reproduce, the 877,81 closes the eldiario truncation, and the sin-tope
+    # 11% resolves as the Govern's unsuppressed aggregate (584 -> 648,2),
+    # unprintable here, with the published-only series at +13,81%.
+    assert results["publico-nivel-cat-877-81"]["verdict"] == "UNVERIFIABLE"
+    assert all(c["ok"] is True for c in results["publico-nivel-cat-877-81"]["contrast_checks"])
+
+    bcn = results["publico-bcn-44-11409"]
+    assert bcn["verdict"] == "SUPPORTED"
+    assert bcn["checks_passed"] == "2/2"
+    assert sorted(c["pinned"] for c in bcn["checks"]) == [-4.4086, 1140.9]
+
+    tensio = results["publico-tensio-07-894"]
+    assert tensio["verdict"] == "SUPPORTED"
+    assert tensio["checks_passed"] == "2/2"
+    assert sorted(c["pinned"] for c in tensio["checks"]) == [0.7055, 894.0]
+
+    assert results["publico-sin-tope-584-648"]["verdict"] == "UNVERIFIABLE"
+    assert sorted(c["pinned"] for c in results["publico-sin-tope-584-648"]["contrast_checks"]) == [
+        13.8087,
+        577.17,
+        656.87,
+    ]
+
+    saldo = results["publico-saldo-23512"]
+    assert saldo["verdict"] == "REFUTED"
+    assert saldo["checks_passed"] == "0/1"
+    assert saldo["checks"][0]["pinned"] == 23503
+
+    assert results["publico-parque-800"]["verdict"] == "UNVERIFIABLE"
+    assert all(c["ok"] is True for c in results["publico-parque-800"]["contrast_checks"])
+
+    assert results["publico-saldo-2t-2512"]["verdict"] == "SUPPORTED"
+    assert results["publico-saldo-2t-2512"]["checks"][0]["pinned"] == 2512
+
+    semestre = results["publico-temporada-semestre-405"]
+    assert semestre["verdict"] == "REFUTED"
+    assert semestre["checks_passed"] == "0/1"
+    assert semestre["checks"][0]["pinned"] == -36.4422
+    assert all(c["ok"] is True for c in semestre["context_checks"])
+
+    tercer = results["publico-temporada-963-tercer"]
+    assert tercer["verdict"] == "SUPPORTED"
+    assert tercer["checks_passed"] == "2/2"
+    assert sorted(c["pinned"] for c in tercer["checks"]) == [-963, 3]
+
+    assert results["publico-expedients"]["verdict"] == "UNVERIFIABLE"
+    assert results["publico-esforc-hipoteca"]["verdict"] == "UNVERIFIABLE"
+    assert results["publico-compraventa-m2"]["verdict"] == "UNVERIFIABLE"
+    assert all(c["ok"] is True for c in results["publico-compraventa-m2"]["contrast_checks"])
+    assert results["publico-pisos-venda-18"]["verdict"] == "UNVERIFIABLE"
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

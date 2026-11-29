@@ -156,6 +156,14 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
         48: "forty-eight",
         49: "forty-nine",
         50: "fifty",
+        51: "fifty-one",
+        52: "fifty-two",
+        53: "fifty-three",
+        54: "fifty-four",
+        55: "fifty-five",
+        56: "fifty-six",
+        57: "fifty-seven",
+        58: "fifty-eight",
     }
     roadmap = " ".join(ROADMAP.read_text(encoding="utf-8").split())
     assert f"audits {words[len(records)]} published claims" in roadmap

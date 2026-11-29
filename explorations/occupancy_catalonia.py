@@ -334,6 +334,17 @@ def build() -> dict:
         ),
         "temporada_saldo_2025Q4": triple(add(region_balances, "seasonal", [(2025, "4T")])),
         "temporada_saldo_2026Q2": triple(add(region_balances, "seasonal", [(2026, "2T")])),
+        # The run the November 2026 Público piece calls "the third consecutive
+        # quarter of reduction". The assert above pins that the only negative
+        # quarters of the whole series are 4T2025, 1T2026 and 2T2026, so the
+        # count of negatives up to 2T2026 is the run's length - and the run
+        # is the only one the series has.
+        "temporada_negativos_consecutivos_2026Q2": sum(
+            1
+            for year, quarters in region_balances["seasonal"].items()
+            for quarter, cell in quarters.items()
+            if (int(year), quarter) <= (2026, "2T") and cell[2] < 0
+        ),
         # The two years the Govern itself counts as the cap's life so far:
         # the nine quarters fully in force since 16 March 2024. The
         # November 2026 eldiario piece quotes a cumulative balance of 23.506

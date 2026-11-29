@@ -109,6 +109,19 @@ Two rules keep it a service rather than an opinion column:
 | "el precio por m² es 11 € menor en Barcelona; 13 en Girona; 9 en Tarragona y 22 en Lleida" | eldiario.es, quoting the Govern | `UNVERIFIABLE` |
 | "en los dos años en vigor, 23.506 contratos más" | eldiario.es, quoting Paneque | `REFUTED` (0/1) |
 | "unas 2.000 viviendas más en el mercado" | eldiario.es, quoting Paneque | `UNVERIFIABLE` |
+| "el precio medio fue de 877,81 € en Catalunya, +2,7% interanual y ocho euros más que en 1T2024" | Público | `UNVERIFIABLE` |
+| "en Barcelona el precio ha caído un 4,4% desde el tope y ahora es de 1.140,9 €" | Público | `SUPPORTED` (2/2) |
+| "en las zonas tensionadas las rentas han subido un 0,7%, hasta los 894 €" | Público | `SUPPORTED` (2/2) |
+| "en las zonas sin tope las rentas han pasado de 584 a 648,2 € (+11%)" | Público | `UNVERIFIABLE` |
+| "el parque de alquiler ha aumentado en 23.512 contratos" | Público, quoting Territorio | `REFUTED` (0/1) |
+| "el parque de alquiler supera las 800.000 viviendas" | Público, quoting Territorio | `UNVERIFIABLE` |
+| "saldo positivo de 2.512 contratos firmados en 2T2026" | Público | `SUPPORTED` (1/1) |
+| "los contratos de temporada han caído un 40,5% en este semestre" | Público | `REFUTED` (0/1) |
+| "se han reducido 963 contratos de temporada, el tercer trimestre consecutivo" | Público | `SUPPORTED` (2/2) |
+| "45 expedientes por 1,3 millones, 600 inspecciones, 50 inspectores" | Público, quoting Territorio | `UNVERIFIABLE` |
+| "el esfuerzo de compra: 33% del salario en Catalunya; 39%→42,2% en Madrid" | Público, quoting Territorio | `UNVERIFIABLE` |
+| "el coste de compra por m² subió un 17,6% en Barcelona y un 34,5% en Madrid" | Público, quoting Territorio | `UNVERIFIABLE` |
+| "los pisos en venta en Catalunya han aumentado un 18% desde 3T2023" | Público, quoting Territorio | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -232,6 +245,7 @@ by no claim — a series with no claim is a promise, not a capability.
 | `incasol_saldos` (deposit balances) | net registry flows — entries minus cancellations — for Barcelona city and Catalonia, by quarter and cumulative windows | a stock of tenancies in force (the workbooks publish flows, never a level); linking a filing to a contract |
 | `zmrt` (ZMRT register) | which Catalan municipality was a tourist-rental zone in which quarter | national totals until the seven BOE resolutions are fetched |
 | `did` (this repo's own estimate) | the Catalan cap's ATT under three specifications | a causal *verdict* while one CCAA is treated — `DIRECTIONAL_ONLY`, so it is a contrast and never a claim's verdict |
+| `tasaciones` (bank valuations) | mean valuation €/m² by province, CCAA and year, as levels and rates of change — the purchase-side series the marts pin | transaction prices (a valuation is an appraisal), asking prices or listings, mortgage effort (no incomes, no rates), or the province of Madrid (no P28 rows in the pinned series) |
 
 The `cannot` column is the part that makes this a service rather than a
 scoreboard: it is a list of sentences the audit will refuse to grade, chosen
@@ -489,6 +503,58 @@ than they would have been) is printed beside this repo's DiD on the same
 register (−6,83%, −5,73%, −7,56% — `DIRECTIONAL_ONLY`), and the four
 province €/m² figures name the two missing inputs at once: a counterfactual
 model nobody pins and the surface column nobody publishes.
+
+### The eleventh pass: the same release through a second outlet, and the sin-tope gap closes as an aggregation difference
+
+The Público piece of 2 November 2026 covers the same Govern presentation as
+the eldiario piece, thirteen more records — and reading the two together is
+what resolves the puzzles the first one left. Where three outlets disagree,
+the register arbitrates; where the Govern's own aggregate is unprintable, the
+audit now says so with the numbers it can print.
+
+The 877 was a truncation: the Govern's figure is 877,81 €, which rounds to
+878 — what Público's own subtitle prints — and eldiario's «877» failed even
+as rounding. The levels this outlet prints are the careful ones: Barcelona
+−4,4% and 1.140,9 € both reproduce to the decimal they print, the
+tensioned +0,7% and 894 € both reproduce — the same Generalitat
+construction as Xataka's +0,7% and El País's +0,8%, at its cleanest. And
+the sin-tope pattern closes: Público prints the levels behind the +11%
+(584 → 648,2 € over the cap window) — internally consistent arithmetic
+(+10,99%) on the Govern's unsuppressed aggregate, which this repo cannot
+print (the uncapped zones are where the register suppresses most: 708
+contracts in 2T2026). Over the same window the pinned published-only series
+gives 577,17 → 656,87 €, +13,81%. So the three «sin tope» prints (+9,4%,
++11%, +11%) were never arithmetic errors: they are a systematically
+lower-growth aggregate whose inputs nobody publishes — and eldiario's version
+of the 11% remains the one that fails hardest, because it grafted a
+cap-window figure into an interanual sentence where the register gives
++5,35%.
+
+The two-year saldo now has three numbers for one quantity: eldiario's
+23.506, Público's 23.512, and the workbook's own 23.503. The two outlets —
+same day, same presentation — disagree with each other by six, and both
+fail at tolerance 0, with the revised-extract explanation recorded as
+plausible, not proven. Beside it, the stock claim inflates: «supera las
+800.000 viviendas» is the fourth unprintable park figure, and the second
+from the Govern itself in the same month (Xataka carried «más de
+850.000, máximo histórico»): the flow side is pinned to the contract, the
+stock side moves by 50.000 between press conferences and is published by
+nobody in auditable form.
+
+The temporada numbers split the same way eldiario's did, one window off:
+the 40,5% is the quarterly fall (−40,48%) printed against a semester frame
+where the register gives −36,44% (6.594 → 4.191); the 963 saldo and the
+«tercer trimestre consecutivo» both reproduce exactly (4T2025, 1T2026 and
+2T2026 are the only negative quarters the pinned series has). And the
+enforcement and purchase paragraphs name their own missing inputs: dossiers,
+inspectors and inspections are administrative series nobody pins; mortgage
+effort needs incomes and rates no mart holds; the «coste de compra» is the
+Govern's transaction series — the valuation series the marts do pin
+answers in the claim's own window and province (+19,05% for Barcelona's
+libre tasación, 2024→2026, against the cited 17,6%, with Madrid existing
+only at CCAA level) — and listings are the same carencia the Fedea record
+already named. That series (`tasaciones`) is now declared in the surface,
+so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## Limits
 

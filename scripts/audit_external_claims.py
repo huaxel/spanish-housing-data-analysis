@@ -282,6 +282,20 @@ SOURCES: dict[str, Series] = {
         ),
         source="artifacts/zmrt_national.json",
     ),
+    "tasaciones": Series(
+        name="tasaciones",
+        settles=(
+            "mean bank-valuation euros per m2 by province, CCAA and year (libre and "
+            "protegida regimes), as levels and as rates of change - the purchase-side "
+            "series the marts pin"
+        ),
+        cannot=(
+            "sale prices as transacted (a valuation is an appraisal, not a deal), "
+            "asking prices or listings, mortgage effort (it holds no incomes and no "
+            "rates), or a province of Madrid (the pinned tasacion has no P28 rows)"
+        ),
+        source="marts.duckdb:valor_tasado_anual",
+    ),
 }
 
 
@@ -2675,6 +2689,557 @@ RECORDS: tuple[Record, ...] = (
             "distinto lado de la línea flujo/parque: +23.503 es un saldo del registro "
             "—flujo clavado—, y «2.000 viviendas más» es una afirmación sobre el "
             "parque que ningún workbook publicado permite comprobar.",
+        ),
+    ),
+    Record(
+        id="publico-nivel-cat-877-81",
+        source="Público, 2026-11-02 (citing the Departament de Territori on Incasòl deposits)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "según las fianzas depositadas en el Institut Català del Sòl (Incasòl), "
+            "el precio medio de los alquileres firmados entre abril y junio de 2026 "
+            "se situó en 877,81 euros mensuales en Catalunya, un 2,7% más que un año "
+            "atrás pero apenas ocho euros más que los registrados en el primer "
+            "trimestre de 2024, el último antes de la entrada en vigor del tope de "
+            "precios."
+        ),
+        proposition=(
+            "2T2026: el precio medio de los contratos nuevos en Cataluña fue 877,81 "
+            "€/mes; +2,7% interanual y +8 € sobre 1T2024."
+        ),
+        unverifiable=(
+            "Los tres números son el agregado sin supresión de la Generalitat: el "
+            "registro clavado suprime la renta de los municipios con pocos contratos "
+            "(781 en 2T2026), así que ni el nivel, ni el interanual, ni los «ocho "
+            "euros» son calculables aquí (el mismo estimando que "
+            "eldiario-nivel-cat-877 y economista-nivel-884)."
+        ),
+        contrast_checks=(
+            Check(
+                "media ponderada de los municipios publicados 2T2026 (€/mes)",
+                _cat_level("1=1", "2026Q2", 2),
+                884.84,
+                0.05,
+            ),
+            Check(
+                "media ponderada de los municipios publicados 1T2024 (€/mes)",
+                _cat_level("1=1", "2024Q1", 2),
+                874.62,
+                0.05,
+            ),
+            Check(
+                "interanual sobre los municipios publicados %",
+                _cat_rent("1=1", "2025Q2", "2026Q2"),
+                2.8609,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El nivel clavado sobre los municipios publicados es 884,84 € (7,03 € por "
+            "encima del citado), el de 1T2024 es 874,62 € y su deriva interanual es "
+            "+2,86%, cerca del 2,7% citado pero sobre otro estimando. Los «ocho "
+            "euros» implican un 1T2024 de ~869,8 €, también por debajo del clavado "
+            "(874,62): con los suprimidos promediando menos, todos los números de la "
+            "frase son consistentes con el registro sin ser reproducibles desde él.",
+            "El titular de la propia pieza redondea bien donde eldiario truncó: 877,81 "
+            "redondea a 878 —lo que imprime el subtítulo de Público— y eldiario "
+            "imprimió «877» (ver eldiario-nivel-cat-877). Mismo dato, mismo día, dos "
+            "salidas.",
+        ),
+    ),
+    Record(
+        id="publico-bcn-44-11409",
+        source="Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "En Barcelona, desde la aplicación del tope el precio medio de los nuevos "
+            "contratos de alquiler ha caído en un 4,4% y ahora es de 1.140,9 euros"
+        ),
+        proposition=(
+            "1T2024→2T2026 en Barcelona ciudad: la renta media de los contratos "
+            "nuevos cayó un 4,4% y es de 1.140,9 €/mes."
+        ),
+        checks=(
+            Check(
+                "renta Barcelona ciudad 1T2024→2T2026 %",
+                _cat_rent(BCN, "2024Q1", "2026Q2"),
+                -4.4,
+                0.05,
+            ),
+            Check(
+                "nivel Barcelona ciudad 2T2026 (€/mes)",
+                _cat_level(BCN, "2026Q2", 1),
+                1140.9,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Reproduce: −4,41% y 1.140,9 € (el registro da 1.140,89). Es el mismo "
+            "par que Xataka imprimió como «ha caído un 4,4%… rondaría los 1.140 "
+            "euros» (xataka-bcn-renta-44). Tres salidas, mismo registro, tres "
+            "precisiones: Xataka pasó con «rondaría», eldiario falló con el «es de "
+            "1.140» truncado (eldiario-nivel-bcn-1140) y Público imprime el nivel a "
+            "la décima y pasa.",
+            "«Desde la aplicación del tope» es una ventana (base 1T2024, el último "
+            "trimestre antes del 16 de marzo de 2024), no un contrafactual: la caída "
+            "es aritmética sobre el registro, y el veredicto cubre eso, no la "
+            "atribución.",
+        ),
+    ),
+    Record(
+        id="publico-tensio-07-894",
+        source="Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "en el conjunto de zonas tensionadas las rentas han subido un 0,7%, hasta los 894 euros"
+        ),
+        proposition=(
+            "1T2024→2T2026 en los municipios tensionados: la renta media de los "
+            "contratos nuevos subió un 0,7%, hasta 894 €/mes."
+        ),
+        checks=(
+            Check(
+                "zonas tensionadas (dos oleadas, 271 municipios) 1T2024→2T2026 %",
+                _cat_rent("wave in (1, 2)", "2024Q1", "2026Q2"),
+                0.7,
+                0.05,
+            ),
+            Check(
+                "nivel zonas tensionadas 2T2026 (€/mes)",
+                _cat_level("wave in (1, 2)", "2026Q2", 0),
+                894,
+                0.5,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "IPC Cataluña, deriva entre medias anuales 2024→2025 %",
+                (
+                    "select 100.0 * (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2025) / (select ipc from ipc_anual where territorio='Cataluña' "
+                    "and anyo=2024) - 100.0"
+                ),
+                2.4443,
+                0.05,
+            ),
+        ),
+        sources=("incasol", "zmrt", "ipc"),
+        caveats=(
+            "Reproduce: +0,71% y 894,46 € (redondea a 894). El +0,7% es la cifra que "
+            "Xataka citó del balance a dos años y que El País imprimió como +0,8% "
+            "«durante la vigencia de esa norma» — la misma construcción de la "
+            "Generalitat en tres salidas (xataka-zones-tensionades, "
+            "elpais-topes-08).",
+            "«Contener las rentas» es la lectura: +0,71% en dos años queda por debajo "
+            "de la deriva anual del IPC catalán clavado (+2,44% entre 2024 y 2025), y "
+            "eso es lo que el contraste fija. El veredicto cubre los dos números, no "
+            "la valoración.",
+        ),
+    ),
+    Record(
+        id="publico-sin-tope-584-648",
+        source="Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "En cambio, en las zonas sin tope las rentas han pasado de 584 euros el "
+            "primer trimestre del 2024 a 648,2 euros mensuales, es decir, un incremento "
+            "del 11%."
+        ),
+        proposition=(
+            "1T2024→2T2026 en los municipios sin tope: la renta media de los "
+            "contratos nuevos pasó de 584 a 648,2 €/mes (+11%)."
+        ),
+        unverifiable=(
+            "Los dos niveles son el agregado sin supresión: las zonas sin tope son "
+            "donde más suprime el registro (708 contratos en 2T2026), así que ni 584, "
+            "ni 648,2 ni su ratio son calculables aquí. El 11% es aritmética interna "
+            "de la propia frase (648,2/584 = +10,99%) sobre dos niveles que este repo "
+            "no puede imprimir."
+        ),
+        contrast_checks=(
+            Check(
+                "municipios sin tope sobre los publicados, 1T2024→2T2026 %",
+                _cat_rent("wave = 0", "2024Q1", "2026Q2"),
+                13.8087,
+                0.05,
+            ),
+            Check(
+                "nivel sin tope sobre los publicados 1T2024 (€/mes)",
+                _cat_level("wave = 0", "2024Q1", 2),
+                577.17,
+                0.05,
+            ),
+            Check(
+                "nivel sin tope sobre los publicados 2T2026 (€/mes)",
+                _cat_level("wave = 0", "2026Q2", 2),
+                656.87,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Esta frase es la resolución del patrón «sin tope»: los 584→648,2 (+11%) "
+            "son la construcción de la Generalitat sobre su agregado sin supresión, "
+            "coherente internamente, y no reproducible aquí. Sobre los municipios "
+            "publicados el mismo registro da 577,17→656,87 € (+13,81%). Los tres "
+            "vintages del hueco —+9,4% de El Economista, +11% de Xataka y de "
+            "eldiario— son esta misma cifra sobre ventanas y extractos distintos; el "
+            "de eldiario la injertó además en un marco interanual donde el registro "
+            "da +5,35% (eldiario-sin-tope-11).",
+            "Lo que sobrevive a toda construcción: en el mismo periodo las zonas sin "
+            "tope suben un orden de magnitud más que las tensionadas (+13,8% frente a "
+            "+0,7% sobre los publicados). La dirección del contraste no depende del "
+            "agregado.",
+        ),
+    ),
+    Record(
+        id="publico-saldo-23512",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "Desde la declaración de zonas tensionadas, el parque de alquiler ha "
+            "aumentado en 23.512 contratos"
+        ),
+        proposition=(
+            "Desde la entrada en vigor del tope hasta 2T2026, el saldo del registro de "
+            "alquiler habitual de Cataluña fue +23.512 contratos."
+        ),
+        checks=(
+            ArtifactCheck(
+                "saldo habituales Cataluña 2T2024→2T2026 (los nueve trimestres en vigor)",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2024Q2_2026Q2", "balance"),
+                23512,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "El workbook de la Generalitat suma +23.503 sobre los nueve trimestres "
+            "plenamente en vigor; el 23.512 citado queda a 9 contratos. Es el mismo "
+            "estimando que eldiario imprimió como 23.506 (eldiario-saldo-dos-anys): "
+            "dos salidas del mismo día citan la misma cifra del Govern con 6 de "
+            "diferencia entre sí, y las dos quedan a 3 y a 9 del dato publicado. Un "
+            "entero exacto de una serie discreta tiene tolerancia 0; el origen "
+            "plausible es un extracto interno revisado después del workbook, que "
+            "ninguna serie clavada puede arbitrar.",
+        ),
+    ),
+    Record(
+        id="publico-parque-800",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote="actualmente el parque de alquiler supera las 800.000 viviendas",
+        proposition="El parque de alquiler de Cataluña supera las 800.000 viviendas.",
+        unverifiable=(
+            "Un parque es un nivel de contratos vigentes: los workbooks clavados "
+            "publican flujos (altas y bajas), nunca un nivel. Es la carencia "
+            "recurrente del lado del parque (3.112 «vigentes», 206.400→212.400, "
+            "«más de 850.000»)."
+        ),
+        contrast_checks=(
+            ArtifactCheck(
+                "el flujo clavado sobre la ventana del tope: saldo habituales 2T2024→2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2024Q2_2026Q2", "balance"),
+                23503,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Es la cuarta cifra de parque que la audición acumula, y la segunda de la "
+            "propia Generalitat en el mismo mes: Xataka citó «más de 850.000, máximo "
+            "histórico» (xataka-bcn-parque-activo) y Público imprime ahora «supera las "
+            "800.000». Ninguna es computable desde los workbooks publicados, y las dos "
+            "del Govern difieren entre sí en 50.000 viviendas — la cara del flujo "
+            "está clavada, la del parque nadie la publica en forma auditable.",
+        ),
+    ),
+    Record(
+        id="publico-saldo-2t-2512",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "Durante el segundo trimestre de 2026 se ha producido un saldo positivo "
+            "de 2.512 contratos firmados"
+        ),
+        proposition="2T2026: el saldo del registro de alquiler habitual de Cataluña fue +2.512.",
+        checks=(
+            ArtifactCheck(
+                "saldo habituales Cataluña 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2026Q2", "balance"),
+                2512,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Reproduce exactamente: +2.512 (26.449 altas, 23.937 bajas) — las mismas "
+            "cifras que Xataka citó como contratos firmados y extinguidos "
+            "(xataka-govern-saldo). «El número de contratos de alquiler sigue "
+            "creciendo» es la lectura de un flujo positivo; el saldo es la medida.",
+        ),
+    ),
+    Record(
+        id="publico-temporada-semestre-405",
+        source="Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "En este semestre, los contratos de temporada han caído un 40,5% respecto "
+            "del mismo semestre del año pasado"
+        ),
+        proposition=("1S2026 vs 1S2025: los contratos de alquiler de temporada cayeron un 40,5%."),
+        checks=(
+            Check(
+                "contratos de temporada 1S2025→1S2026 %",
+                (
+                    f"select 100.0 * (select sum(temporada_contractes) from '{CAT}' "
+                    "where quarter_label in ('2026Q1', '2026Q2'))"
+                    f" / (select sum(temporada_contractes) from '{CAT}' "
+                    "where quarter_label in ('2025Q1', '2025Q2')) - 100.0"
+                ),
+                -40.5,
+                0.05,
+            ),
+        ),
+        context_checks=(
+            Check(
+                "el trimestre: 2T2025→2T2026 %",
+                f"select 100.0 * {_cat_seasonal('2026Q2')} / {_cat_seasonal('2025Q2')} - 100.0",
+                -40.4784,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El semestre que la frase nombra cae un 36,44% (6.594 → 4.191 depósitos); "
+            "el 40,5% impreso es la caída trimestral (−40,48%, 2T2026 contra 2T2025) "
+            "puesta en un marco semestral. El subtítulo de la propia pieza lo dice "
+            "bien («caen un 40,5% respecto del año pasado»). Es el desliz de ventana "
+            "de la familia de eldiario: la cifra existe, el marco que la sostiene no "
+            "es el que la frase declara.",
+            "La pieza data la regulación de temporada «en vigor el 1 de enero de "
+            "2026» (aprobada el 18 de diciembre de 2025): el primer saldo negativo "
+            "es 4T2025, anterior a la norma (economista-temporada-primer-descenso), "
+            "así que «evidencian que ha funcionado la regulación» es cronología que "
+            "la serie no sostiene por sí sola.",
+        ),
+    ),
+    Record(
+        id="publico-temporada-963-tercer",
+        source="Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "durante el segundo trimestre de 2026 se han reducido 963 contratos de "
+            "temporada, y se consolida una tendencia decreciente, puesto que es el "
+            "tercer trimestre consecutivo de reducción."
+        ),
+        proposition=(
+            "2T2026: el saldo de temporada fue −963, y es el tercer trimestre "
+            "consecutivo de saldo negativo."
+        ),
+        checks=(
+            ArtifactCheck(
+                "saldo de temporada 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "temporada_saldo_2026Q2", "balance"),
+                -963,
+            ),
+            ArtifactCheck(
+                "trimestres consecutivos en negativo hasta 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "temporada_negativos_consecutivos_2026Q2"),
+                3,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Reproduce exactamente: −963 (1.891 altas, 2.854 bajas) y la racha es de "
+            "tres: 4T2025 (−1.233), 1T2026 (−102) y 2T2026 (−963) son los únicos "
+            "trimestres negativos de toda la serie clavada, así que «tercer "
+            "consecutivo» se sostiene y la racha es además la única. La convención "
+            "«contratos menos» = saldo es la del 1.233 de EFE y del 963 de eldiario.",
+        ),
+    ),
+    Record(
+        id="publico-expedients",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "ha incoado 45 expedientes con una propuesta de sanción que sumaría hasta "
+            "1,3 millones de euros […] se habrían realizado unas 600 inspecciones, y "
+            "hay 50 inspectores en activo de los 100 previstos."
+        ),
+        proposition=(
+            "La Direcció General de Disciplina ha incoado 45 expedientes sancionadores "
+            "por 1,3 millones de euros propuestos, tras 600 inspecciones, con 50 de "
+            "los 100 inspectores previstos en activo."
+        ),
+        unverifiable=(
+            "Los expedientes, las sanciones propuestas, las inspecciones y la plantilla "
+            "de la Disciplina son series administrativas que este repo no clava: el "
+            "registro de fianzas cuenta depósitos, no dossiers ni inspectores. Lo que "
+            "decidiría los cuatro números es la publicación de la propia Disciplina, "
+            "que no está clavada."
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los 45 expedientes y los 1,3 millones aparecían ya en la pieza de "
+            "eldiario del mismo día, tampoco allí decidibles: dos salidas citando la "
+            "misma presentación no la vuelven auditable. El operador «con hasta 900 "
+            "viviendas» es del mismo tenor.",
+        ),
+    ),
+    Record(
+        id="publico-esforc-hipoteca",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "El esfuerzo de las familias para comprar un piso en Catalunya se ha "
+            "mantenido estable en los últimos dos años, y el precio de una hipoteca "
+            "estaría alrededor del 33% del salario. Por el contrario, en los últimos "
+            "dos años, desde la aplicación del tope de alquileres, en Madrid el "
+            "esfuerzo para comprar un piso habría pasado del 39% al 42,2% del salario."
+        ),
+        proposition=(
+            "El esfuerzo de compra (hipoteca sobre salario) está en ~33% en Cataluña y "
+            "en Madrid pasó del 39% al 42,2% en los dos años del tope."
+        ),
+        unverifiable=(
+            "El esfuerzo de compra necesita precios, tipos hipotecarios y renta de los "
+            "hogares sobre la misma ventana: ninguna de las tres cosas está clavada "
+            "en la combinación que la frase requiere. La tasación que este repo "
+            "clava es un €/m² de tasación, sin rentas ni tipos."
+        ),
+        sources=("tasaciones",),
+        caveats=(
+            "Ni el 33%, ni el 39→42,2% tienen contraste posible aquí: el repo clava "
+            "precios de tasación por m², pero el esfuerzo es un ratio sobre salarios "
+            "que ninguna serie clavada sostiene. La serie que lo decidiría —esfuerzo "
+            "de acceso por CCAA, la que publica el Banco de España o el INE— no está "
+            "clavada.",
+        ),
+    ),
+    Record(
+        id="publico-compraventa-m2",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "En cifras de precio según metro cuadrado, en la provincia de Barcelona "
+            "el coste de compra de un piso habría aumentado un 17,6% mientras que en "
+            "Madrid se ha subido un 34,5%."
+        ),
+        proposition=(
+            "En los dos años del tope, el coste de compra por m² subió un 17,6% en la "
+            "provincia de Barcelona y un 34,5% en Madrid."
+        ),
+        unverifiable=(
+            "El «coste de compra» que cita el Govern es su serie de precios de "
+            "transacción, que este repo no clava: la tasación es una tasación "
+            "(€/m² de tasación, no un precio cerrado), y la tasación clavada no "
+            "tiene filas de la provincia de Madrid. Ni el 17,6% ni el 34,5% son "
+            "decidibles aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "tasación libre provincia de Barcelona, 2024→2026 %",
+                (
+                    "select 100.0 * (select eur_m2 from valor_tasado_anual where "
+                    "terr_key='P08' and regimen='Libre' and anyo=2026)"
+                    " / (select eur_m2 from valor_tasado_anual where "
+                    "terr_key='P08' and regimen='Libre' and anyo=2024) - 100.0"
+                ),
+                19.0545,
+                0.05,
+            ),
+        ),
+        sources=("tasaciones",),
+        caveats=(
+            "La tasación clavada responde en la ventana y la provincia de la frase: "
+            "+19,05% (2.692,8 → 3.205,9 €/m² libre, con dos trimestres publicados de "
+            "2026) contra el 17,6% citado — cerca, pero otra serie (una tasación no "
+            "es una transacción). Para Madrid la tasación clavada sólo existe a "
+            "nivel CCAA (+25,58% 2024→2026), así que el 34,5% queda sin contraste "
+            "provincial. Dirección y orden coinciden con lo citado; el estimando no.",
+        ),
+    ),
+    Record(
+        id="publico-pisos-venda-18",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "Desde datos de Territorio, desde el tercer trimestre de 2023 hasta la "
+            "actualidad, la cantidad de pisos en venta en Catalunya habría aumentado "
+            "un 18%"
+        ),
+        proposition=(
+            "Desde 3T2023, la cantidad de pisos en venta en Cataluña ha aumentado un 18%."
+        ),
+        unverifiable=(
+            "Los pisos en venta son oferta de portal: la misma carencia que los "
+            "anuncios de Fedea (xataka-fedea-anuncios), y la tasación clavada mide "
+            "valores, no listados. Ninguna serie clavada cuenta anuncios de venta en "
+            "Cataluña por trimestre."
+        ),
+        sources=("tasaciones",),
+        caveats=(
+            "No hay contraste posible: el registro de fianzas cuenta alquileres, la "
+            "tasación cuenta valores de tasación, y los anuncios de venta no los "
+            "cuenta nadie que este repo clave. La serie que lo decidiría es la de "
+            "oferta publicada (portales o Registradores), que no está clavada.",
         ),
     ),
 )
