@@ -240,11 +240,18 @@ def _cell(
     mt, mc = _mean(treat_dy), _mean(ctrl_dy)
     vt, vc = _var(treat_dy), _var(ctrl_dy)
     att = mt - mc
-    se2 = (vt or 0.0) / len(treat_dy) + (vc or 0.0) / len(ctrl_dy)
+    # The two arms are kept apart because differences between cells that share
+    # one control pool cancel the control-arm variance while the cell SEs each
+    # carry it. Combining whole SEs then double-counts the shared arm.
+    se2_treated = (vt or 0.0) / len(treat_dy)
+    se2_control = (vc or 0.0) / len(ctrl_dy)
+    se2 = se2_treated + se2_control
     se = math.sqrt(se2) if se2 > 0 else None
     return {
         "att": att,
         "se": se,
+        "se2_treated": se2_treated,
+        "se2_control": se2_control,
         "n_treated": len(treat_dy),
         "n_controls": len(ctrl_dy),
         "control_scope": scope,
@@ -254,13 +261,27 @@ def _cell(
 def _weighted(rows: list[dict]) -> dict:
     wsum = sum(r["n_treated"] for r in rows)
     est = sum(r["n_treated"] * r["att"] for r in rows) / wsum
-    # Cohorts are independent groups, so the aggregate variance is the
-    # cohort-size-weighted sum of cell variances.
-    var = sum((r["n_treated"] / wsum) ** 2 * (r["se"] or 0.0) ** 2 for r in rows)
+    # Cells are NOT independent groups: every cell of a cohort reuses the same
+    # treated units and base period, and every cell in a sample reuses the same
+    # control pool. Treating them as independent understates the aggregate SE,
+    # measured at about half on the register sample (`register_sensitivity`),
+    # where resampling whole markets gives the pay-this-price figure. `var` is
+    # the independence assumption, kept for continuity; `var_treated` and
+    # `var_control` are the arms separately, so a difference between two cells
+    # that share a control pool can drop the control arm instead of counting it
+    # twice (`att_by_pregrowth`).
+    var = var_treated = var_control = 0.0
+    for r in rows:
+        w = (r["n_treated"] / wsum) ** 2
+        var += w * (r["se"] or 0.0) ** 2
+        var_treated += w * r.get("se2_treated", (r["se"] or 0.0) ** 2)
+        var_control += w * r.get("se2_control", 0.0)
     se = math.sqrt(var) if var > 0 else None
     return {
         "att": est,
         "se": se,
+        "se2_treated": var_treated,
+        "se2_control": var_control,
         "t_stat": est / se if se and se > 0 else None,
         "cells": len(rows),
         "weight": wsum,
@@ -293,6 +314,13 @@ def _overall_att(
     if not rows:
         return None
     return _weighted(rows)["att"]
+
+
+def _cohort_ccaas(
+    units: list[str], treated: dict[str, int], cohorts: list[int]
+) -> dict[int, list[str]]:
+    """Which CCAAs each cohort's treated markets sit in."""
+    return {g: sorted({ccaa_of(c) for c in units if treated.get(c) == g}) for g in cohorts}
 
 
 def att_gt(
@@ -379,7 +407,19 @@ def att_gt(
                 continue
             placebos.append({"g": g, "t": t, "k": t - g, **cell})
     if not cells:
-        return {"error": "no estimable group-time cells", "skipped": skipped}
+        return {
+            "error": "no estimable group-time cells",
+            "skipped": skipped,
+            "cohort_ccaas": _cohort_ccaas(units, treated, cohorts),
+        }
+
+    # A cohort is a year, so a year in which two CCAAs designate disables the
+    # within-CCAA rule for every cell of that cohort (_cell needs one CCAA in
+    # the group) and the cells fall back to the national control pool — the
+    # specification the design note rejects on placebo grounds. The fallback is
+    # reported here so it cannot happen silently on the national register.
+    cohort_ccaas = _cohort_ccaas(units, treated, cohorts)
+    multi = {str(g): cc for g, cc in cohort_ccaas.items() if len(cc) > 1}
 
     event: dict[str, dict] = {}
     by_k: dict[int, list[dict]] = defaultdict(list)
@@ -428,7 +468,7 @@ def att_gt(
         overall["block_se"] = bse
         overall["block_t"] = overall["att"] / bse if bse > 0 else None
         overall["block_reps"] = len(draws)
-    return {
+    out = {
         "overall": overall,
         "event_time": event,
         "cells": cells,
@@ -436,7 +476,15 @@ def att_gt(
         "pretrend": _weighted(placebos) if placebos else None,
         "skipped": skipped,
         "cohorts": cohorts,
+        "cohort_ccaas": cohort_ccaas,
     }
+    if multi and prefer_same_ccaa:
+        out["within_ccaa_unavailable"] = multi
+        out["control_scope_note"] = (
+            "cohort spans more than one CCAA, so those cells use the national "
+            "control pool, not within-CCAA controls"
+        )
+    return out
 
 
 def wild_p_single(
@@ -453,8 +501,7 @@ def wild_p_single(
         return 1.0
     s_g = [sum(d_dm[i] * y_dm[i] for i in idxs) for idxs in g_list]
     dd_g = [sum(d_dm[i] * d_dm[i] for i in idxs) for idxs in g_list]
-    n = len(d_dm)
-    c_scale = (g_count / (g_count - 1)) * ((n - 1) / (n - 1))
+    c_scale = g_count / (g_count - 1)  # CR1S cluster-count correction
     extreme = 0
     for _ in range(WILD_REPS):
         v = [1.0 if rng.random() < 0.5 else -1.0 for _ in range(g_count)]
@@ -575,7 +622,11 @@ def att_by_pregrowth(
     if slow is None or fast is None:
         return {"error": "a half has no estimable cell"}
     diff = fast["att"] - slow["att"]
-    diff_se = math.sqrt((fast["se"] or 0.0) ** 2 + (slow["se"] or 0.0) ** 2)
+    # Both halves price the same control markets over the same (b, t), so the
+    # control mean is identical and cancels: only the two treated arms vary.
+    # Adding the whole SEs instead would count the shared arm twice and make
+    # the mechanism test look conservative when it is only noisy.
+    diff_se = math.sqrt(fast["se2_treated"] + slow["se2_treated"])
     return {
         "slow": {**slow, "threshold": ranked[mid - 1][1]},
         "fast": {**fast, "threshold": ranked[mid][1]},
@@ -650,8 +701,12 @@ def run_outcome(panel: dict[tuple[str, int], float], treated: dict[str, int], la
         "n_obs": len(obs),
         "n_munis": len(set(units)),
         "n_treated_munis": n_treated,
-        "n_ccaa": len(keep_ccaa),
-        "ccaa": sorted(keep_ccaa),
+        # Named for what they count: the sample spans many CCAAs, the treated
+        # markets sit in a few. A plain `n_ccaa: 1` read as a Catalonia-only
+        # sample when the control pool was all-Spain.
+        "n_ccaa_treated": len(keep_ccaa),
+        "ccaa_treated": sorted(keep_ccaa),
+        "n_ccaa_sampled": len({ccaa_of(c) for c in active}),
         "treated_years": sorted(set(treated.values())),
         "did": {
             "beta": round(beta, 5),
@@ -761,6 +816,8 @@ def _att_and_placebo(
     min_controls: int = 10,
     prefer_same_ccaa: bool = True,
     pre_periods: int = 4,
+    boot_reps: int = 0,
+    seed: int = SEED,
 ) -> dict:
     """Post ATT and pre-period placebo aggregate for one base period.
 
@@ -769,35 +826,44 @@ def _att_and_placebo(
     landlords filed or renewed early in the quarter before a wave, the base
     period is inflated and the ATT is biased away from zero, so the estimate
     should shrink towards zero as the base moves back.
+
+    With `boot_reps`, whole markets are resampled and both aggregates are
+    recomputed, so the reported `t_boot` / `placebo_t_boot` do not rest on the
+    independence assumption the cell SEs make.
     """
-    rows: list[dict] = []
-    placebo: list[dict] = []
-    for g in cohorts:
-        b = g - base_lag
-        if b not in years:
-            continue
-        group = [c for c in units if treated.get(c) == g]
-        for t in [y for y in years if y >= g]:
-            cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
-            if cell is None or cell["n_treated"] < min_treated:
+
+    def _build(subset: list[str]) -> tuple[list[dict], list[dict]]:
+        post: list[dict] = []
+        pre: list[dict] = []
+        for g in cohorts:
+            b = g - base_lag
+            if b not in years:
                 continue
-            rows.append({**cell, "g": g, "t": t, "k": t - g})
-        for t in [y for y in years if b - pre_periods <= y < b]:
-            cell = _cell(
-                units,
-                group,
-                b,
-                t,
-                ymap,
-                treated,
-                min_controls,
-                prefer_same_ccaa,
-                horizon=b,
-                exclude_group=True,
-            )
-            if cell is None or cell["n_treated"] < min_treated:
-                continue
-            placebo.append({**cell, "g": g, "t": t, "k": t - g})
+            group = [c for c in subset if treated.get(c) == g]
+            for t in [y for y in years if y >= g]:
+                cell = _cell(subset, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
+                if cell is None or cell["n_treated"] < min_treated:
+                    continue
+                post.append({**cell, "g": g, "t": t, "k": t - g})
+            for t in [y for y in years if b - pre_periods <= y < b]:
+                cell = _cell(
+                    subset,
+                    group,
+                    b,
+                    t,
+                    ymap,
+                    treated,
+                    min_controls,
+                    prefer_same_ccaa,
+                    horizon=b,
+                    exclude_group=True,
+                )
+                if cell is None or cell["n_treated"] < min_treated:
+                    continue
+                pre.append({**cell, "g": g, "t": t, "k": t - g})
+        return post, pre
+
+    rows, placebo = _build(units)
     out: dict = {"base_lag": base_lag}
     if not rows:
         out["error"] = "no estimable cells at this base period"
@@ -816,6 +882,33 @@ def _att_and_placebo(
             "placebo": _weighted(placebo) if placebo else None,
         }
     )
+    if boot_reps:
+        # The cell-level SEs treat the six-odd post cells as independent draws,
+        # which they are not: one cohort reuses its own markets and base period,
+        # and every cell reuses the control pool. Resampling whole markets puts
+        # a price on both aggregates (post and placebo) from the data instead.
+        rng = random.Random(seed)
+        post_draws: list[float] = []
+        pre_draws: list[float] = []
+        for _ in range(boot_reps):
+            picked = [units[rng.randrange(len(units))] for _ in units]
+            post_rows, pre_rows = _build(picked)
+            if post_rows:
+                post_draws.append(_weighted(post_rows)["att"])
+            if pre_rows:
+                pre_draws.append(_weighted(pre_rows)["att"])
+        for label, draws in (("se_boot", post_draws), ("placebo_se_boot", pre_draws)):
+            if len(draws) < 20:
+                out[label] = None
+                continue
+            m = sum(draws) / len(draws)
+            out[label] = round(math.sqrt(sum((d - m) ** 2 for d in draws) / (len(draws) - 1)), 6)
+        if out.get("se_boot"):
+            out["t_boot"] = round(overall["att"] / out["se_boot"], 2)
+        pre_point = (out.get("placebo") or {}).get("att")
+        if out.get("placebo_se_boot") and pre_point is not None:
+            out["placebo_t_boot"] = round(pre_point / out["placebo_se_boot"], 2)
+        out["boot_reps"] = len(post_draws)
     return out
 
 
@@ -972,13 +1065,17 @@ def register_sensitivity(pack: dict) -> dict:
     cohorts = sorted({g for g in treated.values() if g in years})
     qlabel = pack["qlabel"]
 
+    boot_reps = 200
+
     def _battery(units_keep: set[str]) -> dict:
         units = sorted(units_keep)
         return {
             "n_units": len(units),
             "n_treated": sum(1 for c in units if c in treated),
             "base_period": {
-                str(lag): _att_and_placebo(units, cohorts, years, ymap, treated, base_lag=lag)
+                str(lag): _att_and_placebo(
+                    units, cohorts, years, ymap, treated, base_lag=lag, boot_reps=boot_reps
+                )
                 for lag in (1, 2, 3, 4)
             },
             "cluster": {
@@ -1119,50 +1216,81 @@ def verdict(outcomes: dict, headline: str = "serpavi") -> dict:
     The rule is fixed before the national run so the result cannot choose its
     own standard afterwards:
 
-    - no data / no estimable cell            -> NO_DATA
-    - headline pre-trend fails |t| <= 1.96   -> NOT_IDENTIFIABLE_PRETREND
-    - fewer than 2 treated CCAAs             -> DIRECTIONAL_ONLY
+    - no estimable cell, or no att_gt block  -> NO_DATA
+    - pre-trend placebo fails, or is missing -> NOT_IDENTIFIABLE_PRETREND
+    - fewer than 2 treated CCAAs, or no      -> DIRECTIONAL_ONLY
+      usable CCAA block SE
     - otherwise, |t| on the within-CCAA ATT  -> ESTIMATE_DETECTED / ESTIMATE_NULL
+
+    Two branches are deliberately strict. A pre-trend that cannot be tested is
+    not a pre-trend that passed, so a missing placebo is a failure rather than
+    a pass with a reassuring reason string. And the reported t must come from
+    the CCAA block bootstrap: when too few draws survive, the answer is
+    DIRECTIONAL_ONLY, not a cell-level t wearing a cluster label.
+
+    The pooled placebo is a single test and cannot see a cohort whose pre-period
+    moved in the direction of the effect, so any placebo cell above 1.96 is
+    reported under `pretrend_cells` for the reader to weigh. That is disclosure,
+    not a change to the rule: adding a test after seeing which cell fails would
+    be the post-hoc standard the pre-registration exists to prevent.
     """
     block = outcomes.get(headline, {})
     if not block or "error" in block:
         return {"verdict": "NO_DATA", "reasons": ["headline outcome not estimable"]}
+    att_gt_block = block.get("att_gt") or {}
+    att = att_gt_block.get("overall")
+    if not att or ("error" in att_gt_block):
+        return {"verdict": "NO_DATA", "reasons": ["no estimable group-time cell"]}
 
-    att = block["att_gt"]["overall"]
-    pre = block.get("att_gt", {}).get("pretrend") or {}
+    pre = att_gt_block.get("pretrend") or {}
     reasons: list[str] = []
     pre_t = pre.get("t_stat")
-    if pre_t is not None and abs(pre_t) > 1.96:
+    watch = [
+        {
+            "g": c["g"],
+            "k": c["k"],
+            "pct": round(100 * (math.exp(c["att"]) - 1), 2),
+            "t": round(c["att"] / (c["se"] or 1e-12), 2) if c.get("se") else None,
+        }
+        for c in att_gt_block.get("placebos") or []
+        if c.get("se") and abs(c["att"] / c["se"]) >= 1.96
+    ]
+    if pre_t is None:
+        return {
+            "verdict": "NOT_IDENTIFIABLE_PRETREND",
+            "reasons": ["pre-trend placebo not estimable: nothing tests parallel trends"],
+            "pretrend_cells": watch,
+        }
+    if abs(pre_t) > 1.96:
         reasons.append(f"pre-trend placebo fails (t {pre_t:.2f})")
-        return {"verdict": "NOT_IDENTIFIABLE_PRETREND", "reasons": reasons}
+        return {"verdict": "NOT_IDENTIFIABLE_PRETREND", "reasons": reasons, "pretrend_cells": watch}
 
     treated_ccaas = block.get("n_treated_ccaas")
     if treated_ccaas is None or treated_ccaas < 2:
         n = treated_ccaas if treated_ccaas is not None else "unknown"
         reasons.append(f"treated CCAA clusters {n} < 2: cluster inference not available")
-        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons}
+        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons, "pretrend_cells": watch}
 
-    t = att.get("block_t") if att.get("block_se") else att.get("t_stat")
+    t = att.get("block_t") if att.get("block_se") else None
     if t is None:
-        reasons.append("no usable t statistic")
-        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons}
+        reasons.append("no usable CCAA block SE: cluster inference not available")
+        return {"verdict": "DIRECTIONAL_ONLY", "reasons": reasons, "pretrend_cells": watch}
 
     # Precision, so a null is a bounded claim rather than an absence:
     # 95% exclusion half-width and the 80%-power minimum detectable effect.
-    se = att.get("block_se") if att.get("block_se") else att.get("se")
-    bounds: dict = {}
-    if se:
-        bounds = {
-            "ci95_half_width": round(1.96 * se, 5),
-            "mde_80pct_power": round(2.802 * se, 5),
-            "se_used": round(se, 5),
-            "se_kind": "block (CCAA)" if att.get("block_se") else "cell (unit-level)",
-        }
+    se = att["block_se"]
+    bounds = {
+        "ci95_half_width": round(1.96 * se, 5),
+        "mde_80pct_power": round(2.802 * se, 5),
+        "se_used": round(se, 5),
+        "se_kind": "block (CCAA)",
+    }
     reasons.append(f"within-CCAA ATT t {t:.2f}, pre-trend flat, {treated_ccaas} treated clusters")
     return {
         "verdict": "ESTIMATE_DETECTED" if abs(t) >= 1.96 else "ESTIMATE_NULL",
         "reasons": reasons,
         "precision": bounds,
+        "pretrend_cells": watch,
     }
 
 

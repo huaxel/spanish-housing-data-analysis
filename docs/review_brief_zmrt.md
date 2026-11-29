@@ -1,8 +1,26 @@
 # Independent review brief: national ZMRT staggered DiD (roadmap 1a)
 
-Status: **OPEN — awaiting reviewer.** Prepared 2026-11. Same protocol as the
-milestone-5 brief (`docs/review_brief.md`): read-only, attack the analysis,
-cite file+line for every objection, distinguish "wrong" from "under-disclosed".
+Status: **FIRST PASS DONE (2026-11), second pass wanted before the national
+run.** Prepared 2026-11. Same protocol as the milestone-5 brief
+(`docs/review_brief.md`): read-only, attack the analysis, cite file+line for
+every objection, distinguish "wrong" from "under-disclosed".
+
+First-pass outcome: `SOUND-WITH-CAVEATS` on the arithmetic, `OVERCLAIMED` in
+four sentences. 122 figures checked, six wrong and all small; both register
+coefficients reproduced independently to 6 dp. Nine findings were fixed in
+code and prose (aggregate SE, the retraction built on it, the pre-growth
+difference SE, three `verdict()` branches, the undisclosed event-study
+pre-leads, `n_ccaa`, the within-CCAA fallback, "~317"). Disposition table and
+the list of what is still open: `docs/explorations/zmrt_national.md` §
+"Independent review".
+
+One item below is now known to be unanswerable on the current data rather than
+merely unanswered: the timing sensitivity (declaration quarter vs
+`fecha_disposicion`) cannot run, because the register keeps only the resolution
+date. The most important open item is the cohort-key problem — a year in which
+two CCAAs designate disables the within-CCAA control rule for that whole
+cohort — which is a design change, not a patch, and must land before the
+national result is read.
 
 ## Verdict requested
 

@@ -343,9 +343,30 @@ def test_verdict_rule_branches_are_mechanical():
         {"serpavi": _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=0.5, block_se=0.01)}
     )
     assert v["verdict"] == "ESTIMATE_NULL"
-    # No block bootstrap: fall back to the cell t statistic.
+    # No block bootstrap: the cell t is NOT a substitute. A cell-level t
+    # labelled as cluster inference would be the exact overclaim the
+    # pre-registered rule exists to stop, so this is directional only.
     v = did.verdict({"serpavi": _verdict_block(pre_t=1.0, treated_ccaas=3, t_stat=2.5)})
+    assert v["verdict"] == "DIRECTIONAL_ONLY"
+    assert "no usable CCAA block SE" in v["reasons"][0]
+    # A pre-trend that cannot be tested is a failure, not a pass with a
+    # reassuring reason string.
+    v = did.verdict(
+        {"serpavi": _verdict_block(pre_t=None, treated_ccaas=3, block_t=2.5, block_se=0.01)}
+    )
+    assert v["verdict"] == "NOT_IDENTIFIABLE_PRETREND"
+    assert "not estimable" in v["reasons"][0]
+    # An att_gt block with no cells must land on NO_DATA, not raise KeyError.
+    v = did.verdict(
+        {"serpavi": {"n_obs": 10, "att_gt": {"error": "no estimable group-time cells"}}}
+    )
+    assert v["verdict"] == "NO_DATA"
+    # A significant placebo cell is disclosed even when the pooled test passes.
+    block = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=2.5, block_se=0.01)
+    block["att_gt"]["placebos"] = [{"g": 2024, "k": -4, "att": -0.05, "se": 0.02}]
+    v = did.verdict({"serpavi": block})
     assert v["verdict"] == "ESTIMATE_DETECTED"
+    assert v["pretrend_cells"] == [{"g": 2024, "k": -4, "pct": -4.88, "t": -2.5}]
 
 
 REGISTER = (
@@ -414,12 +435,13 @@ def test_verdict_reports_exclusion_bounds_so_nulls_are_bounded():
     assert v["precision"]["ci95_half_width"] == pytest.approx(0.0196)
     assert v["precision"]["mde_80pct_power"] == pytest.approx(0.02802)
     assert v["precision"]["se_kind"] == "block (CCAA)"
-    # Cell-level SE falls back and is labelled as such.
+    # Without a block SE there is no precision claim to make: the cell SE is
+    # not a substitute, because it understates the aggregate by about half.
     block2 = _verdict_block(pre_t=1.0, treated_ccaas=3, t_stat=0.5)
     block2["att_gt"]["overall"]["se"] = 0.02
     v2 = did.verdict({"serpavi": block2})
-    assert v2["precision"]["se_kind"] == "cell (unit-level)"
-    assert v2["precision"]["ci95_half_width"] == pytest.approx(0.0392)
+    assert v2["verdict"] == "DIRECTIONAL_ONLY"
+    assert "precision" not in v2
 
 
 def test_register_export_reduces_to_earliest_quarter():
@@ -626,3 +648,83 @@ def test_register_sensitivity_answers_the_brief_and_agrees_with_the_headline():
         assert sens[sample]["cluster"]["ccaa"]["clusters"] == 1
         assert "not resampled" in sens[sample]["cluster"]["ccaa"]["note"]
         assert sens[sample]["cluster"]["market"]["reps"] >= 20
+        # Both aggregates carry a market-bootstrap SE, so no published t rests
+        # on the cell variance alone.
+        for spec in sens[sample]["base_period"].values():
+            if "error" in spec:
+                continue
+            assert spec["se_boot"] and spec["t_boot"] is not None
+            assert spec["se_boot"] >= spec["se"], "bootstrap must not undercut the cells"
+            assert spec["placebo_se_boot"] and spec["placebo_t_boot"] is not None
+
+
+def test_pregrowth_difference_se_drops_the_shared_control_arm():
+    # Both halves price the same controls over the same (b, t), so the control
+    # mean cancels in the difference. Adding the two SEs counts it twice and
+    # makes a noisy mechanism test look conservative.
+    obs = []
+    steps = {"T0": 0.0, "T1": 0.1, "T2": 0.2, "T3": 0.3}
+    post = {"T0": 0.10, "T1": 0.12, "T2": 0.10, "T3": 0.16}
+    for code, g in steps.items():
+        for y in range(2019, 2024):
+            level = g * (y - 2019) / 3 if y <= 2022 else g + post[code]
+            obs.append((code, y, level))
+    for i, noise in enumerate([0.0, 0.02, -0.02, 0.01, -0.01, 0.0]):
+        for y in range(2019, 2024):
+            obs.append((f"C{i}", y, noise if y == 2023 else 0.0))
+    treated = {c: 2023 for c in steps}
+    res = did.att_by_pregrowth(obs, treated, min_treated=2, min_controls=6)
+    fast_dy = [0.10, 0.16]
+    slow_dy = [0.10, 0.12]
+    expected = math.sqrt(did._var(fast_dy) / 2 + did._var(slow_dy) / 2)
+    assert res["diff_se"] == pytest.approx(expected)
+    assert res["diff_se"] < math.sqrt(res["fast"]["se"] ** 2 + res["slow"]["se"] ** 2)
+
+
+def test_att_gt_reports_when_within_ccaa_controls_are_unavailable():
+    # A cohort is a year: one year with two CCAA designating disables the
+    # within-CCAA rule for every cell of that cohort. Silent fallback to the
+    # national pool is the failure mode this pins.
+    obs = []
+    for y in range(2019, 2024):
+        for i in range(5):
+            obs.append((f"08{i:03d}", y, 0.10 if y >= 2023 else 0.0))
+        for i in range(5):
+            obs.append((f"28{i:03d}", y, 0.10 if y >= 2023 else 0.0))
+        for i in range(12):
+            obs.append((f"41{i:03d}", y, 0.0))
+        for i in range(6):  # untreated Catalan markets, so a local pool exists
+            obs.append((f"088{i:02d}", y, 0.0))
+    treated = {f"08{i:03d}": 2023 for i in range(5)} | {f"28{i:03d}": 2023 for i in range(5)}
+    res = did.att_gt(obs, treated, min_treated=5, min_controls=5)
+    assert (
+        res["cohort_ccaas"][2023] == ["Andalucía", "Cataluña"]
+        or len(res["cohort_ccaas"][2023]) == 2
+    )
+    assert "2023" in res["within_ccaa_unavailable"]
+    assert all(c["control_scope"] == "all" for c in res["cells"])
+    # One CCAA per cohort: the rule fires and the fallback is not reported.
+    single = {f"08{i:03d}": 2023 for i in range(5)}
+    res2 = did.att_gt(obs, single, min_treated=5, min_controls=5)
+    assert "within_ccaa_unavailable" not in res2
+    assert res2["cells"][0]["control_scope"] == "ccaa:Cataluña"
+
+
+def test_aggregate_bootstrap_reports_both_aggregates_and_is_weaker_than_cells():
+    # The cell SEs assume independent cells; resampling whole markets does not.
+    obs, treated = _step_panel()
+    units = sorted({c for c, _, _ in obs})
+    noise = {c: 0.01 * (i % 5) for i, c in enumerate(units)}
+    noisy = [(c, y, v + noise[c] * (y - 2019)) for c, y, v in obs]
+    ymap = {(c, y): v for c, y, v in noisy}
+    years = sorted({y for _, y, _ in noisy})
+    res = did._att_and_placebo(
+        units, [2023], years, ymap, treated, base_lag=1, min_treated=4, boot_reps=60
+    )
+    assert res["boot_reps"] >= 20
+    assert res["se_boot"] and res["t_boot"] is not None
+    assert res["se_boot"] >= res["se"] * 0.99, "the bootstrap must not be tighter than the cells"
+    # The placebo aggregate is priced by the same machinery, so it must carry
+    # its own bootstrap SE rather than inherit the cell one.
+    assert res["placebo"] is not None
+    assert "placebo_se_boot" in res and "placebo_t_boot" in res

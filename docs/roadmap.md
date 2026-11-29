@@ -115,25 +115,45 @@ curve, but only one treated CCAA cluster, so the pre-registered verdict is
 `DIRECTIONAL_ONLY` — underpowered as expected until the national register
 lands. The named grain threat is now tested rather than acknowledged: the
 same estimator run on the quarterly Incasòl register gives −7,56% on a balanced
-panel (−6,83% unbalanced) where annual SERPAVI gives −1,16%, so the national
-SERPAVI estimate is a lower bound and the Catalan designs (−3,79% to −6,20%,
-TWFE) bracket the new harness's TWFE (−5,79%) on the same sample. Design note: `docs/explorations/zmrt_national.md`.
+panel (−6,83% unbalanced) where annual SERPAVI gives −1,16%. **If** the national
+run reproduces that gap on comparable samples, a national SERPAVI estimate will
+sit well below what the cap did to filed rents — but no national estimate exists
+yet, and the two legs differ in grain, sample and estimator at once, so the
+measurement explanation is plausible and untested. The register harness's TWFE
+(−5,79%) sits between two of the repo's own Catalan TWFE designs on the same
+register (A −3,79%, D −5,30%, B −6,19%); it brackets only if B counts, which the
+design note does not claim. Design note: `docs/explorations/zmrt_national.md`.
 
 **Review-brief attack surfaces, executed (2026-11):** `register_sensitivity()`
 now answers three of them on the same sample instead of leaving them to the
 reviewer, and each one binds. *Base period*: −6,72% to −8,37% across g − 1 to
-g − 4 with |t| > 10 everywhere and no monotone decay, so quarter-before filing
-is not manufacturing the result — but the point estimate is base-sensitive at
-the 1–2 pp level. *Inference*: the cell SE (0,55 pp, t −12,9) understates by
-about half because the 16 cells reuse the same controls and cohorts; resampling
-whole markets gives 1,07 pp and a 95% interval of −8,8% to −4,9%, while province
-blocks (4 clusters) are too lumpy to use and CCAA blocks still refuse. *Matching
-on pre-growth*: restricting controls to within 0,10 log points of the cohort's
-own two-year growth moves −6,83% to −5,81% at t −10,5, so selection is worth
-about 1 pp of a 7 pp effect. Net effect on the claim: sign and size survive, the
-two-decimal precision does not, and the balanced panel's larger −7,56% turns out
-to fail the placebo at the pre-registered base (+1,49%, t +2,3), so it may not
-be cited as corroboration.
+g − 4 with |t| > 4 on the market bootstrap everywhere and no monotone decay, so
+quarter-before filing is not manufacturing the result — but the point estimate
+is base-sensitive at the 1–2 pp level. *Inference*: the cell SE (0,55 pp,
+t −12,9) understates by about half because the 16 cells reuse the same controls
+and cohorts; resampling whole markets gives 1,07 pp and a 95% interval of
+−8,8% to −4,9%, while province blocks (4 clusters) are too lumpy to use and CCAA
+blocks still refuse. *Matching on pre-growth*: restricting controls to within
+0,10 log points of the cohort's own two-year growth moves −6,83% to −5,81% at
+t −10,5, so selection is worth about 1 pp of a 7 pp effect. Net effect on the
+claim: sign and size survive, the two-decimal precision does not.
+
+**Independent review, first pass (2026-11):** two read-only reviewers took the
+brief's attack surfaces. Verdict `SOUND-WITH-CAVEATS` on the arithmetic —
+122 figures checked, six wrong and all small, both coefficients reproduced to
+6 dp — and `OVERCLAIMED` in four sentences. The two that mattered were
+structural rather than typographical: the aggregate SE was priced as if the
+cells were independent (hence the ~2× understatement above), and the same
+understated SE had been used to *retract* the balanced panel, which on the
+honest SE passes at the pre-registered base. Both are fixed; the retraction is
+withdrawn. `verdict()` also no longer reports a missing pre-trend as "flat",
+no longer falls back to a cell-level t, and lists any individual placebo cell
+above 1.96. Recorded as still open, and blocking the national run rather than
+merely pending: cohorts are keyed by year, so a year in which two CCAA
+designate disables the within-CCAA control rule for every cell of that cohort —
+the specification the design note calls defensible. `within_ccaa_unavailable`
+now reports it, and the fix (stack by CCAA, or key cohorts by CCAA×year) must
+be made *before* reading the national result.
 
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still

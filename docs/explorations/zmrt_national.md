@@ -1,10 +1,13 @@
 # National ZMRT register and cross-regional staggered DiD (design note)
 
-Status: **design + data pipeline — no estimates yet.** The treatment register
-is built (`scripts/fetch_zmrt_national.py` → `zmrt_municipios.parquet`); the
-outcome needs the SERPAVI 2025 edition. This note records the identification
-argument before any number is produced, per the project rule that causal
-designs get their own review.
+Status: **smoke-tested on a Catalonia-only register; the national run waits on
+`make fetch`.** The treatment register is built
+(`scripts/fetch_zmrt_national.py` → `zmrt_municipios.parquet`, 271 municipios,
+one CCAA) and every estimator below runs end-to-end, so the note now carries
+estimates as well as the identification argument — but they are a pipeline
+check on one region, and the pre-registered verdict is `DIRECTIONAL_ONLY`.
+Reviewed independently 2026-11; the reviewers' confirmed defects are fixed and
+the rest are listed under "Independent review".
 
 ## Question and estimand
 
@@ -31,22 +34,35 @@ design generalizes it to every declaring CCAA.
 
 `zmrt_municipios.parquet`: one row per (codigo, trimestre, boe_id). Built from
 the BOE quarterly resolutions (machine-readable XML, pinned by hash). Quarter
-assignment: quarter of the resolution date (`fecha_disposicion`), matching the
-Catalonia convention (wave 2 declared 3T2024, effective on publication
-2024-10-09 → 2024Q4). Declared-quarter vs effective-quarter is a disclosed
-sensitivity, not a silent choice. Verified offline on the two pinned Catalonia
-resolutions: 271 municipalities, 2024Q1–2024Q4, counts match the Catalonia
-table (140 + 131).
+assignment: quarter of the resolution date (`fecha_disposicion`). That is not
+the same as the first full quarter in force, and the difference is worth
+stating because the two are easy to confuse: wave 1 was resolved 2024-03-14
+and in force on 2024-03-16, so it is `2024Q1` in this register and `2024Q2` in
+the Incasòl register's own `effective_quarter` column. Wave 2 (declared
+3T2024, published 2024-10-09) agrees at `2024Q4` because the resolution fell
+in Q4 anyway. Declared-quarter vs effective-quarter is a disclosed
+sensitivity, not a silent choice — though it cannot be *run* on the current
+register, which keeps only the resolution date.
 
-Known coverage as of this note: Catalonia 271; País Vasco, Navarra, Galicia,
-Asturias, Cantabria, Baleares, Canarias and others from 2025–2026
-resolutions (fetched on `make fetch`; total ~317 municipios declared).
+Verified offline on the two pinned Catalonia resolutions: 271 municipalities,
+counts match the Catalonia table (140 + 131). The `2024Q1–2024Q4` range label
+covers two waves, not four quarters.
+
+Known coverage: Catalonia 271, and that is all the pinned register holds.
+Other CCAA designate from 2025-2026; those resolutions fetch on `make fetch`
+and the total is **not known here** — earlier drafts of this note said "~317",
+which no artifact, claim or script supports and which contradicts the 310
+*ámbitos* the claim audit records. Treat any national total as unverified
+until the MIVAU consolidated publication is fetched.
 
 ## Outcome
 
 SERPAVI municipal median rent (ALQM2_LV_M_VC, €/m²/month, vivienda
-colectiva), 2011–2024 pinned; 2025 edition published (MIVAU, includes Navarra
-for the first time) — fetch URL update in `fetch_serpavi.py` is the open task.
+colectiva), pinned 2011–2024. The 2025 and 2026 MIVAU publications are PDF
+summaries; the machine-readable database is still 2011–2024 (see the
+"Outcome-data correction" in `docs/roadmap.md`), so the annual window ends in
+2024 and wave-1 cohorts have one post year. The lever for a second post year is
+a `fetch_ipva.py` refresh, not the next SERPAVI vintage.
 Annual grain; treatment timing is quarterly, so first-treated-year = year of
 the effective quarter (a 2024Q4 designation is "treated" in annual 2025).
 
@@ -128,24 +144,33 @@ The P75 placebo failure is exactly the contamination pattern the
 all-controls variant shows, and is reported rather than dropped.
 
 Specification curve (control scope × minimum control group 5/10/20, six
-combinations): SERPAVI is negative in 6/6 specs, range −1.37% to −1.16%,
-median −1.27%; IPVA splits 3/3 between ~0% (within-Cataluña scopes) and
-−0.52% (all-controls scopes), median −0.26%. On this sample the minimum-control
+combinations): SERPAVI is negative in 6/6 specs, range −1.36% to −1.16%,
+median −1.26%; IPVA splits 3/3 between ~0% (within-Cataluña scopes) and
+−0.52% (all-controls scopes), median −0.26%. (These are converted from log
+points like every other figure here: −1.37% was the raw coefficient read as a
+percentage, which this document elsewhere warns against.) On this sample the minimum-control
 axis is not binding (the control groups are far above every threshold), so the
 curve's only real axis is the control scope — stated rather than presented as
 six independent checks.
 
 Mechanism check (treated split at median 2019→2022 rent growth, within-CCAA
-controls): SERPAVI −1.10% in the slow half vs −1.24% in the fast half,
-difference −0.14% (t −0.29); IPVA −0.03% vs +0.03%, difference +0.07%
-(t 0.29). Right direction on the outcome where the cap binds, no separation —
+controls): SERPAVI −1.09% in the slow half vs −1.23% in the fast half,
+difference −0.14% (t −0.52); IPVA −0.03% vs +0.03%, difference +0.07%
+(t 0.71). The difference's SE covers the two treated arms only: both halves
+price the same control markets over the same (b, t), so the control mean
+cancels and adding the two SEs would count it twice. Right direction on the outcome where the cap binds, no separation —
 the same honest "mechanism right-signed but indistinguishable" verdict the
 terrain design earned, and a target for the national run's extra power.
 
-Audit status: these figures are provisional pipeline output from
-`artifacts/zmrt_national.json`, deliberately outside `make audit-docs` until
-the national estimate passes review and gets a claim group (see the comment
-in `scripts/audit_doc_numbers.py`).
+Audit status: the *artifact* is gated — `zmrt_national` sits in
+`scripts/audit_claims.py`'s freshness list (47/47) and six of its values are
+pinned as claims. The *document* is not: `docs/explorations/zmrt_national.md`
+is excluded from `make audit-docs` for the reasons in
+`scripts/audit_doc_numbers.py`, and no claim pins the four annual outcomes or
+any register figure, so a wrong edit here passes the gate. Of 122 result-like
+numbers in this note, 39 match no claim. Adding it to `COVERED_DOCS` needs an
+allowlist per number; until then treat prose here as reviewer-checked, not
+gate-checked.
 
 Read (revised same session, after adding pre-period placebo cells): the
 within-CCAA specification is the defensible one, and the pre-trend test says
@@ -184,13 +209,13 @@ outcome is log monthly rent, so every figure below is log points converted to
 percent (`att_pct` in the artifact; reading the raw ATT as a percentage
 overstates it by ~0.25 pp at this magnitude).
 
-| Sample and estimator | ATT | t | markets |
+| Sample and estimator | ATT | t | sample |
 | --- | --- | --- | --- |
-| SERPAVI annual, group-time ATT (the smoke test) | −1.16% | placebo t −1.37 | 271 |
-| Register, all active markets, group-time ATT | −6.83% | −12.9 | 310 |
-| Register, all active markets, TWFE | −5.79% | −8.3 | 310 |
-| Register, balanced over 2023Q1–2026Q2, group-time ATT | −7.56% | −13.4 | 238 |
-| Register, balanced, TWFE | −6.03% | −7.2 | 238 |
+| SERPAVI annual, group-time ATT (the smoke test) | −1.16% | placebo t −1.37 | 140 treated / 322 control markets, of 2 119 in the panel |
+| Register, all active markets, group-time ATT | −6.83% | −12.9 | 254 treated / 56 control markets (310 units) |
+| Register, all active markets, TWFE | −5.79% | −8.3 | 310 units |
+| Register, balanced over 2023Q1–2026Q2, group-time ATT | −7.56% | −13.4 | 213 treated / 25 control markets (238 units) |
+| Register, balanced, TWFE | −6.03% | −7.2 | 238 units |
 
 Three readings, all needed. The `t` column for the register rows is the
 cell-level standard error; the sensitivity section below shows it is roughly
@@ -209,21 +234,33 @@ it looks.** Control cells thin from 159 markets to about 46 as wave 2 becomes
 treated, so an unbalanced panel could manufacture the trend. Restricting to the
 238 markets that report in every quarter of the event window makes the estimate
 *larger*, not smaller (−7.56% against −6.83%), and leaves the TWFE essentially
-unchanged. The effect is not a composition artifact. But the balanced panel is
-not pre-trend clean at the pre-registered base period (+1.49%, t +2.3; the full
-sample's is +0.33%, t +0.5) — see the sensitivity section below. So the larger
-balanced figure is a robustness note, not a second vote: it may not be cited as
-corroboration of the unbalanced −6.83%.
+unchanged. The effect is not a composition artifact. Two caveats now attach to
+it. First, the balanced filter conditions on reporting in every quarter of
+2023Q1–2026Q2, and whether a landlord files in 2024–26 is plausibly affected by
+the cap, so this is selection on a post-treatment variable even when it moves
+the estimate the harmless way. Second, the panel thins the control pool to 25
+markets per cell, against 56–159 unbalanced, so it is not a nested comparison.
+Taken together the balanced number is a robustness note, not a second vote.
 
-**An outcome check, which bounds how the national number may be read.** The
-same policy in the same region measures −7.6% on filed contract rents and
-−1.2% on annual SERPAVI reference rents. That gap is not statistical noise; it
-is the measurement. SERPAVI dilutes twice over: annually (a March designation
-leaves a calendar-year average carrying pre-treatment months) and by
-construction (a mean reference rent per m² is smoother than the mean of newly
-filed contracts). The national SERPAVI estimate is therefore a **lower bound**
-on what the policy did to filed rents, and `DIRECTIONAL_ONLY` in the smoke test
-is a statement about clusters, not about whether anything happened.
+**An outcome check, which bounds how a national SERPAVI number may be read.**
+In the one region where both exist, the same policy measures −7.6% on filed
+contract rents and −1.2% on annual SERPAVI reference rents. Two explanations
+fit that 5× gap and this artifact cannot separate them: the measurement (SERPAVI
+dilutes twice, annually — a March designation leaves a calendar-year average
+carrying pre-treatment months — and by construction, since a mean reference
+rent per m² is smoother than the mean of newly filed contracts), and the sample
+(310 active markets here against 2 119 in the annual panel, with a different
+treated base: 254 against 140). The measurement story is the more plausible
+one and it is *not* tested; the two legs differ in grain, sample and estimator
+at once.
+
+So the honest statement is conditional, and an earlier draft of this note made
+it unqualified: **if** the national run reproduces the gap on comparable
+samples, **then** a national SERPAVI estimate will sit well below what the cap
+did to filed rents, and a small national coefficient would not be evidence the
+policy did little. There is no national estimate yet and no sentence here
+should be read as reporting one. `DIRECTIONAL_ONLY` in the smoke test is a
+statement about clusters, not about whether anything happened.
 
 Two disclosures, and the second is where the composition check earns its
 place.
@@ -243,6 +280,35 @@ the −7.6% conservative; a pre-trend that runs with it would be fatal, and that
 is the one the unbalanced panel carried. Reading the pre-trends as "flat" would
 have missed both facts.
 
+A third fact, which this note previously left out while claiming to report it.
+The group-time placebos above are one diagnostic; the TWFE event study reports
+its own pre-leads, and they are not flat:
+
+| Outcome | k = −5 | k = −4 | k = −3 | k = −2 |
+| --- | --- | --- | --- | --- |
+| SERPAVI median | — | — | +0.58% (t 1.90) | +0.79% (**t 2.41**) |
+| SERPAVI P25 | — | −0.92% (**t −2.18**) | — | — |
+| SERPAVI P75 | +1.05% (**t 3.27**) | +1.14% (**t 3.63**) | +1.22% (**t 3.85**) | +0.99% (**t 2.74**) |
+| IPVA | −0.34% (**t −3.28**) | — | — | — |
+
+For P75 every lead is significantly *positive*: treated markets sat above their
+own pre-treatment path for four years, so the −0.72% post figure is measured
+against an elevated base — and P75 is also the margin whose group-time placebo
+fails (t −3.90). For SERPAVI median the two leads are positive and not
+monotone (+0.58% then +0.79%, against a reference of zero at k = −1), which is
+a level pattern rather than a trend, and it points the same way as the group-time
+placebo at k = −2 once the two are read together (−0.25%, t −0.81, is the change
+from k = −2 up to the base). The IPVA lead at k = −5 is negative and the post
+IPVA coefficient is the mis-signed +1.18% the estimator choice fixed; both are
+what a CCAA×year FE absorbing the treated group's own shock looks like.
+
+The honest summary is not "flat on both outcomes". It is: the group-time
+placebo aggregate is flat and does not distinguish cohorts, the TWFE leads are
+not flat for P75 (dangerous sign) or P25 (−0.92%, t −2.18), and a single pooled
+test cannot arbitrate between them. `verdict()` now lists any individual placebo
+cell above 1.96 in `pretrend_cells` so the pooled number is not the only thing a
+reader sees.
+
 ## Sensitivity: base period, cluster level, matching (2026-11)
 
 `register_sensitivity()` answers the three questions the review brief left
@@ -256,21 +322,32 @@ or renewed to get in ahead of the cap, which would inflate the base and pull the
 ATT away from zero. If that is what the 2024Q1 base holds, the estimate must
 shrink as the base moves back.
 
-| Base quarter | All active markets | Placebo t | Balanced | Placebo t |
+| Base quarter | All active markets | Placebo | Balanced | Placebo |
 | --- | --- | --- | --- | --- |
-| g − 1 (pre-registered) | −6.83% | +0.5 | −7.56% | **+2.3** |
-| g − 2 | −8.37% | +0.5 | −9.36% | **+4.4** |
-| g − 3 | −6.72% | +0.9 | −6.29% | +0.8 |
-| g − 4 | −7.85% | −1.9 | −5.98% | **−3.2** |
+| g − 1 (pre-registered) | −6.83% (t −6.6) | +0.33% (t 0.3) | −7.56% (t −6.6) | +1.49% (t 1.4) |
+| g − 2 | −8.37% (t −6.9) | +0.36% (t 0.3) | −9.36% (t −7.9) | **+2.74% (t 3.0)** |
+| g − 3 | −6.72% (t −5.0) | +0.46% (t 0.5) | −6.29% (t −4.3) | +0.43% (t 0.5) |
+| g − 4 | −7.85% (t −5.7) | −0.97% (t −1.0) | −5.98% (t −5.1) | **−1.70% (t −2.0)** |
 
-No monotone signature: the estimate wobbles between −6.7% and −8.4% rather than
-decaying towards zero, and every base period keeps |t| above 10. The
-anticipation hypothesis is therefore not supported — but the point estimate is
-genuinely base-sensitive at the 1–2 pp level, and "the register says −6.83%"
-should be read as "−6% to −8% depending on where the base is set". The balanced
-panel fails the placebo at three of four base periods, mostly *with* the result
-(a positive pre-trend makes −9% conservative) except at g − 4. That is the
-balanced panel's problem, not the headline's.
+Every t in that table is the market-block bootstrap, not the cell SE, because
+the placebo aggregate is built by the same `_weighted` call as the post ATT and
+inherits the same understatement. No monotone signature: the estimate wobbles
+between −6.7% and −8.4% rather than decaying towards zero, and every base
+period keeps |t| above 4. Both samples, all four bases. The anticipation
+hypothesis is therefore not supported — but the point estimate is genuinely
+base-sensitive at the 1–2 pp level, and "the register says −6.83%" should be
+read as "−6% to −8% depending on where the base is set".
+
+This paragraph was first written the other way, and the correction is worth
+recording. On the cell SE the balanced panel appeared to fail its placebo at
+the pre-registered base (+1.49%, t +2.3), and that was published here as a
+retraction. On the honest SE the same cell is t +1.4 and it passes. What
+survives is narrower: the balanced panel fails *with* the effect at g − 2
+(+2.74%, t 3.0) — which is the base where it also reports its largest effect,
+−9.36%, so the two cannot be separated — and fails *against* it at g − 4. The
+unbalanced sample is flat at all four bases. Using an understated SE to retract
+a robustness check is the same error as using it to claim precision, in the
+opposite direction.
 
 **Cluster level.** The brief asked whether cell SEs are silently tiny. They are.
 Resampling whole markets 200 times, the overall ATT's SD is 1.07 pp, so
@@ -347,3 +424,54 @@ Before any estimate merges into synthesis or an explorer page, this design
 gets the same independent read as milestone 5 (`docs/review_brief.md`):
 reviewer attacks the design, not the code; verdict SOUND / SOUND-WITH-CAVEATS /
 OVERCLAIMED / UNSUPPORTED.
+
+**First pass, 2026-11** (`docs/review_brief_zmrt.md`), two read-only reviewers,
+one on estimator and inference, one on whether the prose matches the artifacts.
+Verdict: **SOUND-WITH-CAVEATS on the arithmetic, OVERCLAIMED in four sentences.**
+122 result-like figures checked, six wrong and all small; the register's
+coefficients reproduced independently to 6 dp. What was actually broken, and
+what happened to it:
+
+| Finding | Disposition |
+| --- | --- |
+| The aggregate SE treated the cells as independent; the market bootstrap says it is ~2× too small | Fixed in the code comment and measured in `register_sensitivity`; every t in this note that rests on an aggregate is now the bootstrap one where it exists |
+| The same understated SE was used to *retract* the balanced panel | Withdrawn above; the balanced panel passes at the pre-registered base |
+| `att_by_pregrowth`'s difference SE counted the shared control mean twice | Fixed: the control arm cancels, only the treated arms vary (−1.09% vs −1.23%, t −0.52) |
+| `verdict()` raised `KeyError` instead of `NO_DATA` when `att_gt` returned an error | Fixed, with a test |
+| A missing pre-trend was reported as "pre-trend flat" | Fixed: an untestable pre-trend is `NOT_IDENTIFIABLE_PRETREND` |
+| No block SE fell back to the cell t while keeping the cluster label | Fixed: `DIRECTIONAL_ONLY` |
+| The pooled placebo cannot see a cohort moving with the effect | `pretrend_cells` now lists any placebo cell above 1.96; the rule itself is unchanged, because adding a test after seeing which cell fails is the post-hoc standard pre-registration exists to stop |
+| The TWFE event-study pre-leads were in the artifact and in no document, though this note promised them | Reported above |
+| `n_ccaa: 1` read as a Catalonia-only sample when the control pool was all-Spain | Renamed to `n_ccaa_treated` / `n_ccaa_sampled` (1 and 17) |
+| `prefer_same_ccaa` silently falls back to national controls when a cohort spans two CCAAs | Reported per cohort in `within_ccaa_unavailable`; the fix is a national-run precondition, below |
+| "~317 declared" had no artifact behind it | Removed |
+| Spec-curve range and mechanism halves were quoted in log points as percentages | Corrected |
+
+Still open, and named rather than fixed:
+
+- **Cohorts are years, and a cohort that spans two CCAAs loses its within-CCAA
+  controls.** The national register will contain years in which several CCAA
+  designate at once, so the headline specification this note calls defensible
+  will not be available on it as written. The fix is a design decision, not a
+  patch: stack cells by CCAA, or key cohorts by (CCAA, year). It must be made
+  before the national run, not after reading it. `within_ccaa_unavailable`
+  makes the fallback visible in the meantime.
+- **The block bootstrap is unpinned between 2 and ~10 clusters.** On the register
+  it engages at 4 provinces and returns an SE *smaller* than the cell SE
+  (0.39 pp), which is precision improving as information is destroyed; on
+  synthetic panels of the national shape it over-corrects. Market blocks are
+  used and province blocks are reported-not-used, but nothing in the code
+  enforces which. Resampling duplicated ids also lets a resampled cohort admit
+  markets the point estimator excludes, so `block_se` is not trustworthy below
+  a handful of clusters.
+- **The matching check has no placebo.** `_matched_att` is the one
+  specification introduced to fix selection on pre-growth and the one never
+  checked against the design's own kill criterion.
+- **The caliper is 0.10–0.40 log points of two-year growth**, i.e. 10–40 pp of
+  cumulative growth, which is coarser than "coarsened exact" suggests.
+- **Within-comarca FE**, named as the spillover sensitivity at the top of this
+  note, is implemented nowhere.
+- **Power.** Wave-1 cohorts have one post year on SERPAVI. The reviewers both
+  asked whether the first national estimate is worth reviewing at all; the
+  pre-registered rule answers it with a bound rather than a promise, and
+  `mde_80pct_power` carries the number.

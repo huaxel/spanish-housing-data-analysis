@@ -217,16 +217,26 @@ median rent). Validated vs DIBA: Pearson 0.825 (202 Barcelona municipios).
 
 National ZMRT register (zonas de mercado residencial tensionado), built from
 the BOE quarterly resolutions that publish each declaration under Ley 12/2023
-art. 18: `codigo` (5-digit INE), `municipio`, `ccaa`, `trimestre` (first full
-quarter the resolution was in force, `YYYYQn`), `boe_id`. One row per
-(municipio, trimestre) listing; the earliest `trimestre` per `codigo` is the
-effective date. Quarter comes from the resolution date
-(`fecha_disposicion`), matching the Catalonia convention (wave 2 declared
-3T2024 but effective on publication 2024Q4). Verified offline against the
-pinned Catalonia wave table (271 municipios, wave codes identical). Coverage
-after `make fetch`: Catalonia plus País Vasco, Navarra, Galicia, Asturias,
-Cantabria, Baleares, Canarias and others (~317 municipios declared through
-2026 per the MIVAU consolidated publication).
+art. 18: `codigo` (5-digit INE), `municipio`, `ccaa`, `trimestre`, `boe_id`.
+One row per (municipio, trimestre) listing; the earliest `trimestre` per
+`codigo` is the earliest listing.
+
+`trimestre` is the quarter of the **resolution date** (`fecha_disposicion`) —
+it is *not* the first full quarter in force. The two differ for wave 1:
+resolved 2024-03-14, in force 2024-03-16, so `2024Q1` here against
+`2024Q2` in `catalonia_rent_control.parquet`'s `effective_quarter` column. Wave
+2 agrees (`2024Q4`) only because its resolution fell in Q4. Keep the two apart
+when joining the registers, and note that the declared-quarter convention is a
+disclosed sensitivity in `docs/explorations/zmrt_national.md` that cannot be
+run on this file, which keeps only the resolution date.
+
+Verified offline against the pinned Catalonia wave table: 271 municipios, two
+waves (140 + 131), identical codes. The pinned file covers Catalonia only, and
+`2024Q1–2024Q4` is a two-wave range label, not four quarters. Other CCAA
+designate from 2025-2026 and fetch on `make fetch`; the national total is
+**unverified here** — the "~317" printed in earlier drafts had no artifact
+behind it and conflicts with the 310 ámbitos recorded in
+`scripts/audit_external_claims.py`.
 
 ## censo2021_intensidad
 
