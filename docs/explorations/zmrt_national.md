@@ -1058,6 +1058,22 @@ Still open, and named rather than fixed:
   run lands in if a designating region is its own cluster. An earlier version of
   this bullet quoted ~59% from an ad-hoc run with nothing in the artifact behind
   it; that number is gone and this one is pinned by a test.
+- **How much of the target weight a draw keeps is measured, not inferred.** The
+  bullet above reasons about the chance a draw drops a cohort; the artifact now
+  reports it. Each replicate is scored against the point estimate's cell weights
+  — `block_weight_mean`, `block_weight_min`, `block_cohort_drops` — counting each
+  (year, CCAA) cohort once, since a cohort drawn twice is the bootstrap doing its
+  job while a cohort drawn never is the estimand quietly changing. On the
+  twelve-cluster synthetic panel of the national shape the mean is **62.6%** of
+  target weight, the minimum **41.7%**, and **60 of 60** draws dropped at least
+  one cohort; `block_se_full_cohort`, an SE restricted to draws that kept every
+  cohort, is offered only past 20 such draws and therefore never appears at that
+  shape. So at twelve clusters the bootstrap prices the reported estimand
+  exactly zero times — a second, arithmetic-independent reason to distrust the
+  cluster route there, on top of the CR1 cancellation. Nothing in the register
+  block moves: its own run refuses the cluster bootstrap outright (single treated
+  CCAA, `block_note`), so this is instrumentation for the national run, where a
+  region that designates alone is a cohort of one.
 - **Small-cluster behaviour is refused, and the obvious fix does not work.** Below
   the floor the bootstrap declines to price variance rather than reporting an SE
   that shrinks as clusters are removed. It was wired up anyway —

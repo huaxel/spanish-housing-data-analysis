@@ -320,7 +320,13 @@ of twelve: (3/4)^12 = 3% of draws drop the cohort and the bootstrap is within a
 few per cent. One of twelve — Cataluña as its own cluster — (11/12)^12 = 35%,
 and the bootstrap then understates the true SD by 29,7% with 80% coverage and a
 gate over-rejecting at 14,5%. That replaces the ~59% that used to sit here with
-no artifact behind it, and it is pinned by a test.
+no artifact behind it, and it is pinned by a test. The artifact now also *counts*
+it rather than inferring it: every replicate is scored against the point
+estimate's cell weights, and on the twelve-cluster synthetic panel the mean
+coverage is 62,6%, the floor 41,7%, with all 60 draws losing a cohort. At that
+shape the bootstrap prices the reported estimand exactly zero times, which is a
+reason to distrust it that does not depend on the CR1 arithmetic. The register's
+own run refuses the cluster bootstrap outright, so no published number moved.
 
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still

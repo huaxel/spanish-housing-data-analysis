@@ -588,6 +588,34 @@ def wild_cluster_gt(
     }
 
 
+def _overall_rows(
+    units: list[str],
+    cohorts: list[int],
+    years: list[int],
+    ymap: dict[tuple[str, int], float],
+    treated: dict[str, int],
+    min_treated: int,
+    min_controls: int,
+    prefer_same_ccaa: bool,
+    base_lag: int = 1,
+) -> list[dict]:
+    """Post-period cells for a (possibly resampled) unit set."""
+    rows: list[dict] = []
+    for g, _ccaa, group in _cohort_groups(units, treated, cohorts):
+        b = g - base_lag
+        if b not in years:
+            continue
+        for t in [y for y in years if y >= g]:
+            cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
+            if cell is None or cell["n_treated_distinct"] < min_treated:
+                continue
+            # `_cell` knows its group's regions but not its cohort year, and the
+            # bootstrap needs both to tell which (year, CCAA) cell a resample
+            # kept.
+            rows.append({**cell, "g": g})
+    return rows
+
+
 def _overall_att(
     units: list[str],
     cohorts: list[int],
@@ -600,19 +628,46 @@ def _overall_att(
     base_lag: int = 1,
 ) -> float | None:
     """Post-period cohort-weighted ATT over a (possibly resampled) unit set."""
-    rows: list[dict] = []
-    for g, _ccaa, group in _cohort_groups(units, treated, cohorts):
-        b = g - base_lag
-        if b not in years:
-            continue
-        for t in [y for y in years if y >= g]:
-            cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
-            if cell is None or cell["n_treated_distinct"] < min_treated:
-                continue
-            rows.append(cell)
+    rows = _overall_rows(
+        units,
+        cohorts,
+        years,
+        ymap,
+        treated,
+        min_treated,
+        min_controls,
+        prefer_same_ccaa,
+        base_lag,
+    )
     if not rows:
         return None
     return _weighted(rows)["att"]
+
+
+def _cohort_key(row: dict) -> tuple[int, tuple[str, ...]]:
+    return (row["g"], tuple(row.get("group_ccaas") or []))
+
+
+def _target_weight_covered(target: dict, rows: list[dict]) -> float | None:
+    """Share of the full sample's cell weight a resample still carries.
+
+    A cluster resample that loses the markets of one (year, CCAA) cohort leaves
+    cells for the other cohorts, and `_weighted` renormalises over what is
+    present. That is the right estimator for the resample, but the statistic it
+    prices is then not quite the reported one: the missing cohort's effect stops
+    being averaged in. This is the size of that gap, as a share of the weight
+    the point estimate spends, so a bootstrap SE can be read knowing how much of
+    it is sampling noise and how much is a different estimand.
+    """
+    total = sum(target.values())
+    if not total:
+        return None
+    # Presence, not multiplicity: a cohort drawn twice carries double weight in
+    # the replicate, which is what a cluster bootstrap is for, but it does not
+    # make the missing cohort any less missing. So each cohort counts once.
+    present = {_cohort_key(r) for r in rows}
+    covered = sum(w for k, w in target.items() if k in present)
+    return covered / total
 
 
 def _overall_placebo(
@@ -842,12 +897,16 @@ def att_gt(
             "not priced at this level"
         )
     elif boot_reps and len(ccaa_ids) >= MIN_BOOT_CLUSTERS:
+        # What the point estimate spends its weight on, so each draw can be
+        # asked how much of that target it still carries.
+        target = {_cohort_key(r): r["n_treated"] for r in cells}
+        cover: list[float] = []
         for _ in range(boot_reps):
             picked = [ccaa_ids[rng.randrange(len(ccaa_ids))] for _ in range(len(ccaa_ids))]
             # Duplicated cluster members stay duplicated in the list, which is
             # how the bootstrap weights repeats; ids are unchanged for lookups.
             resampled = [u for cc in picked for u in units_by_ccaa[cc]]
-            est = _overall_att(
+            rows = _overall_rows(
                 resampled,
                 cohorts,
                 years,
@@ -857,8 +916,12 @@ def att_gt(
                 min_controls,
                 prefer_same_ccaa,
             )
+            est = _weighted(rows)["att"] if rows else None
             if est is not None:
                 draws.append(est)
+                share = _target_weight_covered(target, rows)
+                if share is not None:
+                    cover.append(share)
             pre_est = _overall_placebo(
                 resampled,
                 cohorts,
@@ -889,6 +952,21 @@ def att_gt(
         overall["block_se"] = bse
         overall["block_t"] = overall["att"] / bse if bse > 0 else None
         overall["block_reps"] = len(draws)
+        # A draw that drops a whole (year, CCAA) cohort renormalises the weights
+        # over the cohorts it kept, so it prices a slightly different estimand.
+        # Report the gap, and an SE computed only on draws that covered at least
+        # 95% of the target weight, so the two can be compared instead of the
+        # first being read as if it were pure sampling noise.
+        if cover:
+            overall["block_weight_min"] = round(min(cover), 3)
+            overall["block_weight_mean"] = round(sum(cover) / len(cover), 3)
+            overall["block_cohort_drops"] = sum(1 for c in cover if c < 1.0)
+            tight = [d for d, c in zip(draws, cover, strict=False) if c >= 0.999]
+            if len(tight) >= 20:
+                mt = sum(tight) / len(tight)
+                se_t = math.sqrt(sum((d - mt) ** 2 for d in tight) / (len(tight) - 1))
+                overall["block_se_full_cohort"] = se_t
+                overall["block_reps_full_cohort"] = len(tight)
     out = {
         "overall": overall,
         "event_time": event,

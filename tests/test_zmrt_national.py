@@ -357,6 +357,41 @@ def test_block_bootstrap_is_seeded_and_reported():
     assert a["overall"]["block_se"] is not None
 
 
+def test_block_bootstrap_reports_the_estimand_it_actually_prices():
+    """A resample that loses a cohort renormalises onto the cohorts it kept.
+
+    Cells are keyed (year, CCAA) and clusters are CCAAs, so a draw that never
+    picks a region loses that region's cohort outright and `_weighted` spreads
+    the weight over the rest. The bootstrap then prices a slightly different
+    estimand from the reported one, and this says by how much.
+    """
+    obs, treated = _two_ccaa_panel()
+    overall = did.att_gt(obs, treated, min_treated=4, min_controls=4, boot_reps=60, seed=7)[
+        "overall"
+    ]
+    # Twelve clusters carrying a twelfth of the weight each: no draw keeps them
+    # all, so the drift is the rule here rather than an edge case.
+    assert overall["block_weight_min"] < 1.0
+    assert 0.4 < overall["block_weight_mean"] < 1.0
+    assert overall["block_cohort_drops"] == overall["block_reps"]
+    # An SE on the untruncated estimand is only offered when enough draws kept
+    # every cohort, which never happens at this cluster count: absent, not zero.
+    assert overall.get("block_se_full_cohort") is None
+
+
+def test_target_weight_covered_counts_cohorts_once_and_ignores_multiplicity():
+    target = {(2023, ("04",)): 6, (2023, ("22",)): 2}
+    keep_both = [{"g": 2023, "group_ccaas": ["04"]}, {"g": 2023, "group_ccaas": ["22"]}]
+    assert did._target_weight_covered(target, keep_both) == 1.0
+    # A cohort drawn twice carries double weight in the replicate, which is what
+    # the bootstrap is for; it does not make the absent cohort less absent.
+    doubled = keep_both + [{"g": 2023, "group_ccaas": ["04"]}]
+    assert did._target_weight_covered(target, doubled) == 1.0
+    only_small = [{"g": 2023, "group_ccaas": ["22"]}]
+    assert did._target_weight_covered(target, only_small) == 0.25
+    assert did._target_weight_covered({}, keep_both) is None
+
+
 def test_pregrowth_split_recovers_stronger_effect_in_fast_half():
     # Slow half: no pre-growth, effect -0.05. Fast half: +0.15 pre-growth,
     # effect -0.15. A cap binding on new-contract rents should bite harder in

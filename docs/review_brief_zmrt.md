@@ -54,9 +54,14 @@ cannot clear the control floor and falls back to all controls, which is a check
 that could not run. Its local placebo is in as well — the
 same fit on pre-treatment quarters with the cap dated four quarters early —
 at +1,12% (t 1,77), passing at 5% and pointing the harmless way, with the
-group-time placebo cell at that same fake date reproducing the t exactly. What is
-still open: the matching caliper applied market by market, and the cohort
-renormalisation inside the block bootstrap. Full disposition table in the same section of the
+group-time placebo cell at that same fake date reproducing the t exactly. The cohort
+renormalisation inside the block bootstrap is no longer merely admitted: each
+replicate is scored against the point estimate's cell weights, and on the
+twelve-cluster synthetic panel of the national shape the mean coverage is 62,6%
+with every draw losing at least one cohort — so the cluster route cannot price
+the reported estimand there at all, which is a second reason (independent of the
+CR1 cancellation) to keep it out of the verdict. What is still open: the matching
+caliper applied market by market. Full disposition table in the same section of the
 note.
 
 One item below is now known to be unanswerable on the current data rather than
