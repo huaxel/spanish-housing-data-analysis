@@ -255,6 +255,7 @@ def _cell(
         "n_treated": len(treat_dy),
         "n_controls": len(ctrl_dy),
         "control_scope": scope,
+        "group_ccaas": sorted({ccaa_of(c) for c in group}),
     }
 
 
@@ -301,11 +302,10 @@ def _overall_att(
 ) -> float | None:
     """Post-period cohort-weighted ATT over a (possibly resampled) unit set."""
     rows: list[dict] = []
-    for g in cohorts:
+    for g, _ccaa, group in _cohort_groups(units, treated, cohorts):
         b = g - base_lag
         if b not in years:
             continue
-        group = [c for c in units if treated.get(c) == g]
         for t in [y for y in years if y >= g]:
             cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
             if cell is None or cell["n_treated"] < min_treated:
@@ -319,8 +319,32 @@ def _overall_att(
 def _cohort_ccaas(
     units: list[str], treated: dict[str, int], cohorts: list[int]
 ) -> dict[int, list[str]]:
-    """Which CCAAs each cohort's treated markets sit in."""
+    """Which CCAAs each year's treated markets sit in."""
     return {g: sorted({ccaa_of(c) for c in units if treated.get(c) == g}) for g in cohorts}
+
+
+def _cohort_groups(
+    units: list[str], treated: dict[str, int], cohorts: list[int]
+) -> list[tuple[int, str, list[str]]]:
+    """Cells are (year, CCAA): one cohort per region that designates that year.
+
+    A cohort keyed by year alone is the wrong grain. When two CCAAs designate in
+    the same year, the group spans both, `_cell` cannot restrict to one region,
+    and every cell of that cohort is silently priced against the national
+    control pool — the specification this design rejects on placebo grounds.
+    Splitting the cohort by CCAA keeps the within-CCAA comparison available
+    whatever the national register turns out to contain. On a one-CCAA sample
+    this is byte-identical to the year-keyed version, which the tests pin.
+    """
+    out: list[tuple[int, str, list[str]]] = []
+    for g in cohorts:
+        by_ccaa: dict[str, list[str]] = defaultdict(list)
+        for c in units:
+            if treated.get(c) == g:
+                by_ccaa[ccaa_of(c)].append(c)
+        for ccaa in sorted(by_ccaa):
+            out.append((g, ccaa, by_ccaa[ccaa]))
+    return out
 
 
 def att_gt(
@@ -368,18 +392,18 @@ def att_gt(
     cells: list[dict] = []
     placebos: list[dict] = []
     skipped: list[dict] = []
-    for g in cohorts:
+    for g, ccaa, group in _cohort_groups(units, treated, cohorts):
         b = g - 1
         if b not in years:
-            skipped.append({"g": g, "reason": f"base year {b} absent"})
+            skipped.append({"g": g, "ccaa": ccaa, "reason": f"base year {b} absent"})
             continue
-        group = [c for c in units if treated.get(c) == g]
         for t in [y for y in years if y >= g]:
             cell = _cell(units, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
             if cell is None or cell["n_treated"] < min_treated:
                 skipped.append(
                     {
                         "g": g,
+                        "ccaa": ccaa,
                         "t": t,
                         "reason": "treated/control base too small",
                     }
@@ -413,13 +437,18 @@ def att_gt(
             "cohort_ccaas": _cohort_ccaas(units, treated, cohorts),
         }
 
-    # A cohort is a year, so a year in which two CCAAs designate disables the
-    # within-CCAA rule for every cell of that cohort (_cell needs one CCAA in
-    # the group) and the cells fall back to the national control pool — the
-    # specification the design note rejects on placebo grounds. The fallback is
-    # reported here so it cannot happen silently on the national register.
     cohort_ccaas = _cohort_ccaas(units, treated, cohorts)
-    multi = {str(g): cc for g, cc in cohort_ccaas.items() if len(cc) > 1}
+    # Cells are (year, CCAA), so the within-CCAA rule now only falls back when
+    # that region has too few untreated markets to compare against — never
+    # because another region designated in the same year. Report the cells that
+    # did fall back, since that is a real change in specification.
+    fallback = sorted(
+        {
+            f"{c['g']}|{c['group_ccaas'][0] if c['group_ccaas'] else '?'}"
+            for c in cells
+            if c["control_scope"] == "all"
+        }
+    )
 
     event: dict[str, dict] = {}
     by_k: dict[int, list[dict]] = defaultdict(list)
@@ -478,11 +507,11 @@ def att_gt(
         "cohorts": cohorts,
         "cohort_ccaas": cohort_ccaas,
     }
-    if multi and prefer_same_ccaa:
-        out["within_ccaa_unavailable"] = multi
+    if fallback and prefer_same_ccaa:
+        out["national_pool_cells"] = fallback
         out["control_scope_note"] = (
-            "cohort spans more than one CCAA, so those cells use the national "
-            "control pool, not within-CCAA controls"
+            "the region's untreated market pool was below the floor for these "
+            "cohort-years, so the cells use the national control pool"
         )
     return out
 
@@ -605,11 +634,11 @@ def att_by_pregrowth(
 
     def half_att(members: set[str]) -> dict | None:
         rows: list[dict] = []
-        for g in cohorts:
+        for g, _ccaa, cohort in _cohort_groups(units, treated, cohorts):
             b = g - 1
             if b not in years:
                 continue
-            group = [c for c in units if treated.get(c) == g and c in members]
+            group = [c for c in cohort if c in members]
             for t in [y for y in years if y >= g]:
                 cell = _cell(units, group, t, b, ymap, treated, min_controls, True)
                 if cell is None or cell["n_treated"] < min_treated:
@@ -835,11 +864,10 @@ def _att_and_placebo(
     def _build(subset: list[str]) -> tuple[list[dict], list[dict]]:
         post: list[dict] = []
         pre: list[dict] = []
-        for g in cohorts:
+        for g, _ccaa, group in _cohort_groups(subset, treated, cohorts):
             b = g - base_lag
             if b not in years:
                 continue
-            group = [c for c in subset if treated.get(c) == g]
             for t in [y for y in years if y >= g]:
                 cell = _cell(subset, group, t, b, ymap, treated, min_controls, prefer_same_ccaa)
                 if cell is None or cell["n_treated"] < min_treated:
@@ -993,12 +1021,11 @@ def _matched_att(
     median. This is the specification-curve axis that can actually bind.
     """
     rows: list[dict] = []
-    for g in cohorts:
+    for g, _ccaa, group in _cohort_groups(units, treated, cohorts):
         b = g - base_lag
         p = b - pre_span
         if b not in years or p not in years:
             continue
-        group = [c for c in units if treated.get(c) == g]
         g_pre = [ymap[(c, b)] - ymap[(c, p)] for c in group if (c, b) in ymap and (c, p) in ymap]
         if len(g_pre) < min_treated:
             continue

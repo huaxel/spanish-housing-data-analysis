@@ -177,17 +177,27 @@ def test_zmrt_artifact_structure_if_present():
         assert block["spec_curve"]["n_specs"] >= 2
 
 
+def _codes(start: int, n: int) -> list[str]:
+    """Catalonia-prefixed market codes.
+
+    The cohort grain is (year, CCAA), so a synthetic unit needs a province: bare
+    labels like "A0" would each become a region of their own.
+    """
+    return [f"08{start + i:03d}" for i in range(n)]
+
+
 def _synthetic_panel():
     """Two cohorts + never-treated, no noise: exact ATT arithmetic is known."""
     obs = []
+    a, b, c = _codes(0, 4), _codes(4, 4), _codes(8, 12)
     for y in range(2020, 2025):
-        for i in range(4):  # cohort 2023: +0.10 from 2023
-            obs.append((f"A{i}", y, 0.10 if y >= 2023 else 0.0))
-        for i in range(4):  # cohort 2024: +0.20 in 2024
-            obs.append((f"B{i}", y, 0.20 if y >= 2024 else 0.0))
-        for i in range(12):  # never treated: flat
-            obs.append((f"C{i}", y, 0.0))
-    treated = {f"A{i}": 2023 for i in range(4)} | {f"B{i}": 2024 for i in range(4)}
+        for code in a:  # cohort 2023: +0.10 from 2023
+            obs.append((code, y, 0.10 if y >= 2023 else 0.0))
+        for code in b:  # cohort 2024: +0.20 in 2024
+            obs.append((code, y, 0.20 if y >= 2024 else 0.0))
+        for code in c:  # never treated: flat
+            obs.append((code, y, 0.0))
+    treated = {code: 2023 for code in a} | {code: 2024 for code in b}
     return obs, treated
 
 
@@ -233,9 +243,10 @@ def test_pretrend_placebo_cells_use_the_same_machinery():
     # Cohort A now trends +0.05 per year before treatment. Placebo cells for
     # g=2023 are 0.10 (2020) and 0.05 (2021); for g=2024 both are 0 (B is
     # flat), so the cohort-size-weighted aggregate is 0.6/16.
+    cohort_2023 = set(_codes(0, 4))
     trending = []
     for c, y, v in obs:
-        add = 0.05 * (y - 2020) if c.startswith("A") and y < 2023 else 0.0
+        add = 0.05 * (y - 2020) if c in cohort_2023 and y < 2023 else 0.0
         trending.append((c, y, v + add))
     res2 = did.att_gt(trending, treated, min_treated=4)
     assert res2["pretrend"]["att"] == pytest.approx(0.6 / 16)
@@ -252,8 +263,24 @@ def test_block_bootstrap_refuses_single_treated_cluster():
     assert "single treated CCAA" in res["overall"]["block_note"]
 
 
+def _two_ccaa_panel():
+    """Treated markets in two CCAAs, so the CCAA block bootstrap can engage."""
+    obs = []
+    treated: dict[str, int] = {}
+    for y in range(2020, 2025):
+        for code in _codes(0, 4) + [f"28{i:03d}" for i in range(4)]:
+            obs.append((code, y, 0.10 if y >= 2023 else 0.0))
+        for code in (
+            _codes(4, 8) + [f"28{i:03d}" for i in range(4, 12)] + [f"41{i:03d}" for i in range(8)]
+        ):
+            obs.append((code, y, 0.0))
+    for code in _codes(0, 4) + [f"28{i:03d}" for i in range(4)]:
+        treated[code] = 2023
+    return obs, treated
+
+
 def test_block_bootstrap_is_seeded_and_reported():
-    obs, treated = _synthetic_panel()
+    obs, treated = _two_ccaa_panel()
     a = did.att_gt(obs, treated, min_treated=4, boot_reps=60, seed=42)
     b = did.att_gt(obs, treated, min_treated=4, boot_reps=60, seed=42)
     assert a["overall"]["block_se"] == b["overall"]["block_se"]
@@ -266,16 +293,17 @@ def test_pregrowth_split_recovers_stronger_effect_in_fast_half():
     # effect -0.15. A cap binding on new-contract rents should bite harder in
     # the fast half, and the arithmetic must be exact.
     obs = []
+    slow, fast, ctrl = _codes(0, 4), _codes(4, 4), _codes(8, 12)
     for y in range(2019, 2025):
-        for i in range(4):
-            obs.append((f"S{i}", y, -0.05 if y >= 2024 else 0.0))
-        for i in range(4):
+        for code in slow:
+            obs.append((code, y, -0.05 if y >= 2024 else 0.0))
+        for code in fast:
             # Pre-growth ramps to +0.15 and holds; the post effect is -0.15 on
             # top of that level, so the 2024 change is exactly -0.15.
-            obs.append((f"F{i}", y, 0.0 if y >= 2024 else min(0.05 * (y - 2019), 0.15)))
-        for i in range(12):
-            obs.append((f"C{i}", y, 0.0))
-    treated = {f"S{i}": 2024 for i in range(4)} | {f"F{i}": 2024 for i in range(4)}
+            obs.append((code, y, 0.0 if y >= 2024 else min(0.05 * (y - 2019), 0.15)))
+        for code in ctrl:
+            obs.append((code, y, 0.0))
+    treated = {code: 2024 for code in slow} | {code: 2024 for code in fast}
     res = did.att_by_pregrowth(obs, treated, min_treated=4)
     assert res["slow"]["att"] == pytest.approx(-0.05)
     assert res["fast"]["att"] == pytest.approx(-0.15)
@@ -293,9 +321,7 @@ def test_spec_curve_reports_every_combination_with_summary():
     # The synthetic panel's effects are positive, so no spec is negative.
     assert res["share_negative"] == 0.0
     assert res["min_att"] <= res["median_att"] <= res["max_att"]
-    assert all(
-        set(s["scope_used"]) <= {"all", "ccaa:A0", "ccaa:A1", "ccaa:A2"} for s in res["specs"]
-    )
+    assert all(set(s["scope_used"]) <= {"all", "ccaa:Cataluña"} for s in res["specs"])
 
 
 def test_spec_curve_reports_error_when_no_spec_is_estimable():
@@ -494,12 +520,13 @@ def _step_panel(jump_year: int = 2023, jump_from: int = 2023):
     move in the quarter before designation and stay flat afterwards.
     """
     obs = []
+    treated_codes, ctrl = _codes(0, 4), _codes(4, 12)
     for y in range(2019, 2025):
-        for i in range(4):
-            obs.append((f"T{i}", y, 0.10 if y >= jump_from else 0.0))
-        for i in range(12):
-            obs.append((f"C{i}", y, 0.0))
-    treated = {f"T{i}": jump_year for i in range(4)}
+        for code in treated_codes:
+            obs.append((code, y, 0.10 if y >= jump_from else 0.0))
+        for code in ctrl:
+            obs.append((code, y, 0.0))
+    treated = {code: jump_year for code in treated_codes}
     return obs, treated
 
 
@@ -576,15 +603,16 @@ def test_cluster_bootstrap_refuses_one_cluster_and_is_seeded():
 def _matched_panel():
     """Treated and half the controls share one pre-growth path; the rest do not."""
     obs = []
+    tr, fast, slow = _codes(0, 4), _codes(4, 6), _codes(10, 6)
+    pre = {2019: 0.0, 2020: 0.0, 2021: 0.10, 2022: 0.20}
     for y in (2019, 2020, 2021, 2022, 2023, 2024):
-        pre = {2019: 0.0, 2020: 0.0, 2021: 0.10, 2022: 0.20}
-        for i in range(4):  # treated: pre-growth 0.20, then a permanent +0.10 step
-            obs.append((f"T{i}", y, pre[y] if y <= 2022 else pre[2022] + 0.10))
-        for i in range(6):  # fast controls: same pre-growth, no step
-            obs.append((f"F{i}", y, pre.get(y, pre[2022])))
-        for i in range(6):  # slow controls: flat, then a small common trend
-            obs.append((f"S{i}", y, 0.05 if y >= 2023 else 0.0))
-    treated = {f"T{i}": 2023 for i in range(4)}
+        for code in tr:  # treated: pre-growth 0.20, then a permanent +0.10 step
+            obs.append((code, y, pre[y] if y <= 2022 else pre[2022] + 0.10))
+        for code in fast:  # fast controls: same pre-growth, no step
+            obs.append((code, y, pre.get(y, pre[2022])))
+        for code in slow:  # slow controls: flat, then a small common trend
+            obs.append((code, y, 0.05 if y >= 2023 else 0.0))
+    treated = {code: 2023 for code in tr}
     return obs, treated
 
 
@@ -663,15 +691,16 @@ def test_pregrowth_difference_se_drops_the_shared_control_arm():
     # mean cancels in the difference. Adding the two SEs counts it twice and
     # makes a noisy mechanism test look conservative.
     obs = []
-    steps = {"T0": 0.0, "T1": 0.1, "T2": 0.2, "T3": 0.3}
-    post = {"T0": 0.10, "T1": 0.12, "T2": 0.10, "T3": 0.16}
+    codes = _codes(0, 4)
+    steps = dict(zip(codes, [0.0, 0.1, 0.2, 0.3], strict=True))
+    post = dict(zip(codes, [0.10, 0.12, 0.10, 0.16], strict=True))
     for code, g in steps.items():
         for y in range(2019, 2024):
             level = g * (y - 2019) / 3 if y <= 2022 else g + post[code]
             obs.append((code, y, level))
-    for i, noise in enumerate([0.0, 0.02, -0.02, 0.01, -0.01, 0.0]):
+    for code, noise in zip(_codes(10, 6), [0.0, 0.02, -0.02, 0.01, -0.01, 0.0], strict=True):
         for y in range(2019, 2024):
-            obs.append((f"C{i}", y, noise if y == 2023 else 0.0))
+            obs.append((code, y, noise if y == 2023 else 0.0))
     treated = {c: 2023 for c in steps}
     res = did.att_by_pregrowth(obs, treated, min_treated=2, min_controls=6)
     fast_dy = [0.10, 0.16]
@@ -681,33 +710,40 @@ def test_pregrowth_difference_se_drops_the_shared_control_arm():
     assert res["diff_se"] < math.sqrt(res["fast"]["se"] ** 2 + res["slow"]["se"] ** 2)
 
 
-def test_att_gt_reports_when_within_ccaa_controls_are_unavailable():
-    # A cohort is a year: one year with two CCAA designating disables the
-    # within-CCAA rule for every cell of that cohort. Silent fallback to the
-    # national pool is the failure mode this pins.
+def test_two_ccaa_designating_in_one_year_get_their_own_cells():
+    # A cohort keyed by year alone spans both regions, so every cell falls back
+    # to the national control pool — the specification this design rejects on
+    # placebo grounds. Keyed by (year, CCAA) each region keeps its own controls.
     obs = []
     for y in range(2019, 2024):
         for i in range(5):
             obs.append((f"08{i:03d}", y, 0.10 if y >= 2023 else 0.0))
         for i in range(5):
-            obs.append((f"28{i:03d}", y, 0.10 if y >= 2023 else 0.0))
-        for i in range(12):
-            obs.append((f"41{i:03d}", y, 0.0))
-        for i in range(6):  # untreated Catalan markets, so a local pool exists
+            obs.append((f"28{i:03d}", y, 0.20 if y >= 2023 else 0.0))
+        for i in range(6):  # untreated Catalan markets
             obs.append((f"088{i:02d}", y, 0.0))
+        for i in range(6):  # untreated Madrid markets
+            obs.append((f"288{i:02d}", y, 0.0))
+        for i in range(12):  # pool neither region needs
+            obs.append((f"41{i:03d}", y, 0.0))
     treated = {f"08{i:03d}": 2023 for i in range(5)} | {f"28{i:03d}": 2023 for i in range(5)}
     res = did.att_gt(obs, treated, min_treated=5, min_controls=5)
-    assert (
-        res["cohort_ccaas"][2023] == ["Andalucía", "Cataluña"]
-        or len(res["cohort_ccaas"][2023]) == 2
-    )
-    assert "2023" in res["within_ccaa_unavailable"]
-    assert all(c["control_scope"] == "all" for c in res["cells"])
-    # One CCAA per cohort: the rule fires and the fallback is not reported.
+    assert len(res["cohort_ccaas"][2023]) == 2
+    # Two cells, one per region, each priced against its own untreated markets
+    # and each recovering its own region's effect.
+    assert len(res["cells"]) == 2
+    by_scope = {c["control_scope"]: c for c in res["cells"]}
+    assert set(by_scope) == {"ccaa:Cataluña", "ccaa:Madrid"}
+    assert by_scope["ccaa:Cataluña"]["att"] == pytest.approx(0.10)
+    assert by_scope["ccaa:Madrid"]["att"] == pytest.approx(0.20)
+    assert by_scope["ccaa:Cataluña"]["n_controls"] == 6
+    assert "national_pool_cells" not in res
+    # One CCAA: unchanged behaviour, no fallback noted.
     single = {f"08{i:03d}": 2023 for i in range(5)}
     res2 = did.att_gt(obs, single, min_treated=5, min_controls=5)
-    assert "within_ccaa_unavailable" not in res2
+    assert len(res2["cells"]) == 1
     assert res2["cells"][0]["control_scope"] == "ccaa:Cataluña"
+    assert "national_pool_cells" not in res2
 
 
 def test_aggregate_bootstrap_reports_both_aggregates_and_is_weaker_than_cells():

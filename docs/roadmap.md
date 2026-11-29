@@ -148,12 +148,14 @@ understated SE had been used to *retract* the balanced panel, which on the
 honest SE passes at the pre-registered base. Both are fixed; the retraction is
 withdrawn. `verdict()` also no longer reports a missing pre-trend as "flat",
 no longer falls back to a cell-level t, and lists any individual placebo cell
-above 1.96. Recorded as still open, and blocking the national run rather than
-merely pending: cohorts are keyed by year, so a year in which two CCAA
-designate disables the within-CCAA control rule for every cell of that cohort —
-the specification the design note calls defensible. `within_ccaa_unavailable`
-now reports it, and the fix (stack by CCAA, or key cohorts by CCAA×year) must
-be made *before* reading the national result.
+above 1.96. The one item that blocked the national run is now fixed at the
+cause rather than reported: cohorts are keyed by **(year, CCAA)**, so a year in
+which several CCAA designate no longer collapses every cell of that cohort onto
+the national control pool — the specification the design note rejects on placebo
+grounds. The change is behaviour-preserving where it must be: on the
+single-CCAA smoke test the artifact is byte-identical apart from the new
+`group_ccaas` label. What remains open is the block bootstrap between 2 and ~10
+clusters, the missing placebo on the matching spec, and within-comarca FE.
 
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still

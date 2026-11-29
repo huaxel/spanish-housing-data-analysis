@@ -68,6 +68,14 @@ the effective quarter (a 2024Q4 designation is "treated" in annual 2025).
 
 ## Design
 
+Cohort cells are keyed by **(year, CCAA)**, not by year alone. A year-keyed
+cohort that spans two regions cannot be priced against within-region controls at
+all — `_cell` needs one CCAA in the group — so every cell of that cohort
+silently drops to the national pool, which is the specification this note
+rejects on placebo grounds. On a sample that is one CCAA (the smoke test) the
+two constructions are identical; the artifact is byte-identical apart from the
+new `group_ccaas` label, which is how that equivalence is checked.
+
 Staggered adoption DiD on the annual panel municipio × year:
 
 - Treatment: ever-ZMRT by year; cohorts by effective quarter.
@@ -443,19 +451,12 @@ what happened to it:
 | The pooled placebo cannot see a cohort moving with the effect | `pretrend_cells` now lists any placebo cell above 1.96; the rule itself is unchanged, because adding a test after seeing which cell fails is the post-hoc standard pre-registration exists to stop |
 | The TWFE event-study pre-leads were in the artifact and in no document, though this note promised them | Reported above |
 | `n_ccaa: 1` read as a Catalonia-only sample when the control pool was all-Spain | Renamed to `n_ccaa_treated` / `n_ccaa_sampled` (1 and 17) |
-| `prefer_same_ccaa` silently falls back to national controls when a cohort spans two CCAAs | Reported per cohort in `within_ccaa_unavailable`; the fix is a national-run precondition, below |
+| `prefer_same_ccaa` silently fell back to national controls whenever a cohort spanned two CCAAs — i.e. for every year in which two regions designate at once, which the national register will be full of | Fixed at the cause: cells are keyed by **(year, CCAA)** (`_cohort_groups`), so each region keeps its own untreated markets and the comparison never degrades because somewhere else also capped rents. `national_pool_cells` now reports the cells that fall back for the honest reason — the region's own pool was below the floor |
 | "~317 declared" had no artifact behind it | Removed |
 | Spec-curve range and mechanism halves were quoted in log points as percentages | Corrected |
 
 Still open, and named rather than fixed:
 
-- **Cohorts are years, and a cohort that spans two CCAAs loses its within-CCAA
-  controls.** The national register will contain years in which several CCAA
-  designate at once, so the headline specification this note calls defensible
-  will not be available on it as written. The fix is a design decision, not a
-  patch: stack cells by CCAA, or key cohorts by (CCAA, year). It must be made
-  before the national run, not after reading it. `within_ccaa_unavailable`
-  makes the fallback visible in the meantime.
 - **The block bootstrap is unpinned between 2 and ~10 clusters.** On the register
   it engages at 4 provinces and returns an SE *smaller* than the cell SE
   (0.39 pp), which is precision improving as information is destroyed; on

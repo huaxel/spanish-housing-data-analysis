@@ -17,10 +17,12 @@ the list of what is still open: `docs/explorations/zmrt_national.md` §
 One item below is now known to be unanswerable on the current data rather than
 merely unanswered: the timing sensitivity (declaration quarter vs
 `fecha_disposicion`) cannot run, because the register keeps only the resolution
-date. The most important open item is the cohort-key problem — a year in which
-two CCAAs designate disables the within-CCAA control rule for that whole
-cohort — which is a design change, not a patch, and must land before the
-national result is read.
+date. The cohort-key problem — a year in which two CCAAs designate disabled the
+within-CCAA control rule for that whole cohort — is fixed: cells are keyed by
+(year, CCAA) and the single-CCAA artifact is unchanged apart from a new
+`group_ccaas` label. A second pass should start from what is still open
+(bootstrap behaviour below ~10 clusters, no placebo on the matching spec, no
+comarca-level spillover check) and from the national run itself.
 
 ## Verdict requested
 
