@@ -45,6 +45,9 @@ BOOT_REPS = 25
 # One province per CCAA, so each treated market has a within-region control pool
 # and the CCAA bootstrap clears its floor.
 REGIONS = ["04", "22", "33", "07", "35", "39", "05", "02", "08", "28", "31", "30"]
+# Spain has 17 CCAA. The national run resamples *those*, so a design that models
+# it needs seventeen clusters even though the battery's own designs use twelve.
+NATIONAL_REGIONS = REGIONS + ["01", "09", "10", "11", "12"]
 COHORTS = (2023, 2024)
 YEARS = range(2019, 2025)
 
@@ -65,6 +68,8 @@ def panel(
     treated_by_cohort: dict[int, int] | None = None,
     cohort_by_region: tuple[int, ...] | None = None,
     persistence: float = 0.0,
+    region_pool: list[str] | None = None,
+    treated_by_region: dict[int, int] | None = None,
 ) -> tuple[list[tuple[str, int, float]], dict[str, int]]:
     """Staggered cohorts with unit effects, a common trend and iid noise.
 
@@ -92,6 +97,14 @@ def panel(
     persistence rises. That prediction is testable, which is why the parameter
     exists.
 
+    `region_pool` and `treated_by_region` exist for one shape the battery could
+    not otherwise express: the national register, where Cataluña is one CCAA
+    holding 271 of the 402 treated markets and the other designating regions hold
+    a handful each. `treated_by_cohort` sets one size per cohort, which would give
+    every region in that cohort the same count; here the size is keyed by region
+    index, and the pool lets the design have Spain's seventeen clusters rather
+    than the battery's twelve.
+
     `cohort_by_region` makes a cohort a single region — the national shape, where
     Cataluña is one bootstrap cluster holding most of the treated markets and
     every other designating CCAA is another. That is also the only way to reach
@@ -101,7 +114,8 @@ def panel(
     """
     obs: list[tuple[str, int, float]] = []
     treated: dict[str, int] = {}
-    for i, region in enumerate(REGIONS[:regions]):
+    pool = region_pool or REGIONS
+    for i, region in enumerate(pool[:regions]):
         if cohort_by_region and i < len(cohort_by_region):
             g = cohort_by_region[i]
         else:
@@ -109,6 +123,8 @@ def panel(
         size = treated_per
         if treated_by_cohort and g in treated_by_cohort:
             size = treated_by_cohort[g]
+        if treated_by_region and i in treated_by_region:
+            size = treated_by_region[i]
         for j in range(size):
             code = f"{region}{j:03d}"
             treated[code] = g
@@ -235,6 +251,8 @@ def run_design(
     cohort_by_region: tuple[int, ...] | None = None,
     expected: float | None = None,
     persistence: float = 0.0,
+    region_pool: list[str] | None = None,
+    treated_by_region: dict[int, int] | None = None,
 ) -> dict:
     """One true effect, `sims` independent panels.
 
@@ -281,6 +299,11 @@ def run_design(
     single_window_seen = 0
     labels: dict[str, int] = {}
     detected = 0
+    # Amendment A1's own metric: how much of the reported estimand each block
+    # bootstrap replicate carried. Collected here so the design which models the
+    # national run reports what the coverage floor will see, rather than leaving
+    # that to arithmetic alone.
+    a1_coverage: list[float] = []
     for _ in range(sims):
         obs, treated = panel(
             rng,
@@ -294,6 +317,8 @@ def run_design(
             treated_by_cohort=treated_by_cohort,
             cohort_by_region=cohort_by_region,
             persistence=persistence,
+            region_pool=region_pool,
+            treated_by_region=treated_by_region,
         )
         res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=boot_reps)
         overall = res.get("overall") or {}
@@ -339,6 +364,8 @@ def run_design(
                 cover_block += 1
             if abs(att / bse) >= 1.96:
                 detected += 1
+        if overall.get("block_weight_mean") is not None:
+            a1_coverage.append(overall["block_weight_mean"])
         pre = (res.get("pretrend") or {}).get("t_stat")
         if pre is not None and abs(pre) > 1.96:
             pretrend_reject += 1
@@ -444,6 +471,19 @@ def run_design(
             round(single_window_reject / single_window_seen, 3) if single_window_seen else None
         ),
         "detection_rate": round(detected / n, 3) if n else None,
+        # A1 coverage: the share of the point estimate's cell weight an average
+        # replicate retained, and the share of panels that clears the floor - the
+        # panels where the verdict would be allowed to price at all.
+        "a1_coverage_mean": round(statistics.fmean(a1_coverage), 3) if a1_coverage else None,
+        "a1_coverage_min": round(min(a1_coverage), 3) if a1_coverage else None,
+        "a1_floor_met": (
+            round(
+                sum(1 for c in a1_coverage if c >= did.BLOCK_COVERAGE_FLOOR) / len(a1_coverage),
+                3,
+            )
+            if a1_coverage
+            else None
+        ),
         "claimed_mde": round(2.802 * mean_bse, 6) if mean_bse else None,
         "tau_over_claimed_mde": round(abs(tau) / (2.802 * mean_bse), 2)
         if mean_bse and tau
@@ -744,6 +784,24 @@ def main() -> None:
                 2024,
             ),
             treated_by_cohort={2022: 40, 2023: 2, 2024: 2},
+        ),
+        # The national shape: seventeen CCAA, one of them holding 271 of the 411
+        # treated markets, five others declaring a handful each and five declaring
+        # the second wave. This is the only row that models the register the
+        # national run will actually have, and it exists to measure what amendment
+        # A1 will see: `(1 - 1/17)**17 = 35.7%` of draws omit Cataluña, and when
+        # they do the replicate carries almost none of the reported weight.
+        "national_shape": run_design(
+            -0.07,
+            sims=200,
+            regions=17,
+            region_pool=NATIONAL_REGIONS,
+            cohort_by_region=(2023,) + (2023,) * 5 + (2024,) * 5 + (0,) * 6,
+            treated_by_region={
+                0: 271,
+                **{i: 2 for i in range(1, 6)},
+                **{i: 26 for i in range(6, 11)},
+            },
         ),
         # Four regions is below the bootstrap's floor: the rule should refuse to
         # reach a verdict at all rather than detect something. This row prices

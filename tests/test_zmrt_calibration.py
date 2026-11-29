@@ -118,6 +118,7 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
         "unequal_cohorts",
         "lone_cohort",
         "pool20_ar08",
+        "national_shape",
         "four_regions",
         "artifact_shape_null",
         "artifact_shape_slope_half",
@@ -161,6 +162,26 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     assert "ESTIMATE_DETECTED" not in results["null"]["verdicts"]
     assert results["null"]["verdicts"]["DIRECTIONAL_ONLY"] == 270
     assert results["null"]["verdicts"]["NOT_IDENTIFIABLE_PRETREND"] == 30
+    # The national shape: seventeen clusters, Cataluña holding 271 of 411 treated
+    # markets. The point estimate is unbiased, and every pricing route is
+    # unreliable in a different way - which is why the verdict refuses all of them.
+    national = results["national_shape"]
+    assert national["sims"] == 200
+    assert national["mean_att"] == pytest.approx(-0.069843, abs=1e-5)
+    # A1 coverage is a property of the geometry, not of the draw: identical in
+    # every panel, and far below the 0.90 floor it has to clear.
+    assert national["a1_coverage_mean"] == 0.702
+    assert national["a1_coverage_min"] == 0.702
+    assert national["a1_floor_met"] == 0.0
+    assert set(national["verdicts"]) == {"DIRECTIONAL_ONLY", "NOT_IDENTIFIABLE_PRETREND"}
+    assert national["verdicts"]["DIRECTIONAL_ONLY"] == 151
+    # The finding the forecast did not anticipate: at this shape the cluster
+    # bootstrap is *worse* than the cell SE it was meant to repair.
+    assert national["coverage_block"] == 0.735
+    assert national["coverage_cell"] == 0.87
+    assert national["se_bias_block"] == pytest.approx(-0.418, abs=1e-3)
+    assert national["se_bias_cell"] == pytest.approx(-0.228, abs=1e-3)
+
     # The experiment that refuted "thin control pools cause the gate's excess":
     # quadrupling the pool makes the reported SE *more* optimistic, not less, and
     # every symptom gets worse — coverage down, gate up, and now the effect test

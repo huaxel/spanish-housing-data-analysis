@@ -190,7 +190,7 @@ measured with that gate's own extractor, this note carries **820 numeric tokens
 (376 distinct) and 742 of them match no claim in its own group**, so covering it
 means pinning or allowlisting them one at a time — and an allowlist spanning a
 whole document checks nothing. What exists instead is a deliberately narrower
-contract, `tests/test_zmrt_national_doc.py`: **49 hand-listed figures** — the ones
+contract, `tests/test_zmrt_national_doc.py`: **57 hand-listed figures** — the ones
 an argument depends on, out of the 376 distinct values this file contains — plus
 five tables compared row by row (the spillover battery, the base-quarter battery,
 the two matching comparisons, the aggregate-SE family and the ρ family's ranges),
@@ -612,6 +612,33 @@ the largest designating region *and* enough of the others: the national run's
 expected verdict is `DIRECTIONAL_ONLY`, whatever the point estimate turns out to
 be. That is arithmetic on the cluster count, not a simulation result, and it is
 the answer before the fetch rather than after it. If the national register turns
+out to have many designating regions of similar size, the forecast weakens in
+proportion — which is exactly what the recorded coverage will show, and why it is
+recorded rather than assumed.
+
+**Measured, not only derived: the national shape.** The arithmetic above says
+what the floor will do; `national_shape` in the calibration battery now runs it —
+seventeen CCAA, Cataluña holding 271 of the 411 treated markets, five other
+regions declaring a handful each and five declaring the second wave, 200 panels.
+Three results, the third of which the forecast did not anticipate.
+
+- **The estimand is fine.** Mean ATT −6.98% against a −7% truth: nothing about the
+  national shape biases the point estimate.
+- **A1's coverage, measured: 70.2%** of the reported weight per replicate on
+  average — identical in all 200 panels, because it is a property of the cluster
+  and cohort geometry rather than of the data. The 0.90 floor is met in **none**
+  of them, so the verdict prints `DIRECTIONAL_ONLY` 151 times and
+  `NOT_IDENTIFIABLE_PRETREND` 49 times, and never an estimate label.
+- **The cluster route is worse here than the SE it was meant to repair.** Block
+  coverage is **73.5%** against the cell SE's **87%**, with the block SE
+  understating the true SD by **41.8%** against the cell's **22.8%**. At the
+  national shape, then, the block bootstrap does not merely fail to price the
+  design; it is the least reliable of the two.
+
+That last line matters beyond this note: it is a third, independent reason to keep
+the cluster route out of the verdict, alongside the CR1 cancellation and the A1
+refusal, and it is measured on the shape the national run will actually have
+rather than inferred from twelve-cluster batteries. If the national register turns
 out to have many designating regions of similar size, the forecast weakens in
 proportion — which is exactly what the recorded coverage will show, and why it is
 recorded rather than assumed.

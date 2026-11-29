@@ -220,6 +220,65 @@ CLAIMS: list[tuple[str, Path, tuple[str, ...], float, int, float]] = [
         0.05,
     ),
     ("four-region true SD", CALIB, ("results", "four_regions", "true_sd"), 1, 4, 0.00005),
+    # The national shape: seventeen clusters, Cataluña holding most of the treated
+    # markets. These are the numbers that forecast the verdict before the fetch.
+    ("national shape ATT", CALIB, ("results", "national_shape", "mean_att"), 100, 2, 0.005),
+    (
+        "national shape A1 coverage",
+        CALIB,
+        ("results", "national_shape", "a1_coverage_mean"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "national shape block coverage",
+        CALIB,
+        ("results", "national_shape", "coverage_block"),
+        100,
+        1,
+        0.05,
+    ),
+    (
+        "national shape cell coverage",
+        CALIB,
+        ("results", "national_shape", "coverage_cell"),
+        100,
+        0,
+        0.5,
+    ),
+    (
+        "national shape block shortfall",
+        CALIB,
+        ("results", "national_shape", "se_bias_block"),
+        -100,
+        1,
+        0.05,
+    ),
+    (
+        "national shape cell shortfall",
+        CALIB,
+        ("results", "national_shape", "se_bias_cell"),
+        -100,
+        1,
+        0.05,
+    ),
+    (
+        "national shape directional",
+        CALIB,
+        ("results", "national_shape", "verdicts", "DIRECTIONAL_ONLY"),
+        1,
+        0,
+        0.0,
+    ),
+    (
+        "national shape pretrend",
+        CALIB,
+        ("results", "national_shape", "verdicts", "NOT_IDENTIFIABLE_PRETREND"),
+        1,
+        0,
+        0.0,
+    ),
     # The register-shape battery: what each variance route does at the shape the
     # register actually has, which is the table the note's conclusion rests on.
     (
