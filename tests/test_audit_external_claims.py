@@ -325,6 +325,22 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert topes["verdict"] == "SUPPORTED"
     assert topes["checks_passed"] == "1/1"
 
+    # The Xataka article closes: the Cigna estimate the El Pais "3%" descends
+    # from fails both endpoints from the register, the Fedea listings are
+    # unprintable but the register answers in its own window, and the surface
+    # claim names the column the register lacks.
+    cigna = results["xataka-cigna-temporada"]
+    assert cigna["verdict"] == "REFUTED"
+    assert cigna["checks_passed"] == "0/2"
+    assert sorted(c["pinned"] for c in cigna["checks"]) == [13.3698, 25.8752]
+    assert all(c["ok"] is True for c in cigna["contrast_checks"])
+
+    assert results["xataka-fedea-anuncios"]["verdict"] == "UNVERIFIABLE"
+    assert results["xataka-fedea-anuncios"]["unverifiable_reason"]
+    assert all(c["ok"] is True for c in results["xataka-fedea-anuncios"]["contrast_checks"])
+    assert results["xataka-superficie-711"]["verdict"] == "UNVERIFIABLE"
+    assert results["xataka-superficie-711"]["unverifiable_reason"]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

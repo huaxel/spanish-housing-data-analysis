@@ -2001,6 +2001,157 @@ RECORDS: tuple[Record, ...] = (
             "siguió positivo.",
         ),
     ),
+    Record(
+        id="xataka-cigna-temporada",
+        source="Xataka Magnet, 2026-11 (quoting Cigna)",
+        url=(
+            "https://www.xataka.com/magnet/"
+            "barcelona-ha-conseguido-bajar-alquileres-ley-vivienda-problema-que-esta-pasando-pisos-disponibles"
+        ),
+        quote=(
+            "Parte de la oferta se desvió a los contratos de temporada, que quedaron "
+            "fuera del límite hasta enero de 2026. Según Cigna, en Barcelona pasaron "
+            "del 2%-5% de los contratos nuevos antes de 2024 al 24% en la segunda "
+            "mitad de ese año."
+        ),
+        proposition=(
+            "En Barcelona ciudad, la cuota de los contratos de temporada sobre los "
+            "contratos nuevos pasó del 2%–5% antes de 2024 (2023) al 24% en la segunda "
+            "mitad de 2024."
+        ),
+        checks=(
+            # A quoted range checks against its midpoint with half the range as
+            # tolerance: 3.5 ± 1.5 is exactly [2, 5].
+            Check(
+                "cuota de temporada 2023, Barcelona ciudad (año) % — la frase dice 2%–5%",
+                _cat_temporada_share_scope(BCN, "anyo=2023"),
+                3.5,
+                1.5,
+            ),
+            Check(
+                "cuota de temporada 2S2024, Barcelona ciudad %",
+                _cat_temporada_share_scope(
+                    BCN, "(quarter_label='2024Q3' or quarter_label='2024Q4')"
+                ),
+                24,
+                0.5,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "cuota 3T2024 %",
+                _cat_temporada_share_scope(BCN, "quarter_label='2024Q3'"),
+                25.473,
+                0.05,
+            ),
+            Check(
+                "cuota 4T2024 %",
+                _cat_temporada_share_scope(BCN, "quarter_label='2024Q4'"),
+                26.2641,
+                0.05,
+            ),
+            Check(
+                "el trimestre más bajo de 2023 (1T) %",
+                _cat_temporada_share_scope(BCN, "quarter_label='2023Q1'"),
+                7.1057,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Ninguno de los dos extremos reproduce desde el registro que las palabras "
+            "de la frase invocan («contratos nuevos»): 2023 fue 13,37% —y su trimestre "
+            "más bajo, 7,11%—, no 2%–5%; la segunda mitad de 2024 fue 25,88% (25,47% y "
+            "26,26% por trimestre), no 24%.",
+            "La dirección es correcta —la cuota sí se disparó— pero ambos números "
+            "quedan a 2 y a 9 puntos del registro. Si Cigna mide anuncios de portal y "
+            "no depósitos, el registro no puede confirmar su serie; pero la frase dice "
+            "«contratos nuevos», que es el estimando del registro.",
+            "Es la estimación de la que desciende el «3%» de El País ya auditado "
+            "(elpais-cuota-temporada-3-281): el registro contradice su línea base "
+            "todavía más claramente que la de El País.",
+        ),
+    ),
+    Record(
+        id="xataka-fedea-anuncios",
+        source="Xataka Magnet, 2026-11 (quoting the Fedea study by Fernando Pinto)",
+        url=(
+            "https://www.xataka.com/magnet/"
+            "barcelona-ha-conseguido-bajar-alquileres-ley-vivienda-problema-que-esta-pasando-pisos-disponibles"
+        ),
+        quote=(
+            "Otra cara la aporta un estudio de Fedea firmado por Fernando Pinto: los "
+            "anuncios de alquiler cayeron un 22,2% en la provincia de Barcelona entre "
+            "el primer trimestre de 2024 y el cuarto de 2025, mientras en Madrid "
+            "subían un 3,9%. Cada anuncio barcelonés recibió de media 462 contactos "
+            "en sus diez primeros días, frente a los 103 de Madrid."
+        ),
+        proposition=(
+            "1T2024→4T2025: los anuncios de alquiler cayeron un 22,2% en la provincia "
+            "de Barcelona (en Madrid subieron un 3,9%); cada anuncio barcelonés recibió "
+            "462 contactos de media en sus diez primeros días (103 en Madrid)."
+        ),
+        unverifiable=(
+            "Los anuncios de portal y sus contactos no tienen serie clavada en este "
+            "repo: son oferta y demanda de portal, no depósitos. Ni el 22,2%, ni el "
+            "3,9% de Madrid ni los contactos por anuncio son decidibles aquí."
+        ),
+        contrast_checks=(
+            # The closest decidable quantity over the study's own window: the
+            # register's new deposits in the same province fell even more than
+            # the listings the study counts.
+            Check(
+                "depósitos nuevos en la provincia de Barcelona, 1T2024→4T2025 %",
+                (
+                    f"select 100.0 * {_cat_prov_contracts('Barcelona', '2025Q4')}"
+                    f" / {_cat_prov_contracts('Barcelona', '2024Q1')} - 100.0"
+                ),
+                -24.0845,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El registro dice lo suyo en la misma ventana: los depósitos nuevos de la "
+            "provincia cayeron un 24,08% (25.834 → 19.612), más que los anuncios del "
+            "estudio (−22,2%). Dirección y magnitud coinciden; serie distinta.",
+            "Los contactos por anuncio (462 contra 103) no tienen contraste posible: "
+            "ninguna serie clavada mide demanda de portal.",
+            "Anuncios y contratos miden cosas distintas: que los anuncios caigan más "
+            "o menos que los depósitos habla de rotación y duración, no directamente "
+            "del parque.",
+        ),
+    ),
+    Record(
+        id="xataka-superficie-711",
+        source=("Xataka Magnet, 2026-11 (quoting Crónica Global, citing the Ayuntamiento)"),
+        url=(
+            "https://www.xataka.com/magnet/"
+            "barcelona-ha-conseguido-bajar-alquileres-ley-vivienda-problema-que-esta-pasando-pisos-disponibles"
+        ),
+        quote=(
+            "Según Crónica Global, con datos del Ayuntamiento, los pisos que se "
+            "alquilan en Barcelona miden de media 71,1 metros cuadrados, un 5,2% "
+            "menos que hace dos años."
+        ),
+        proposition=(
+            "Los pisos que se alquilan en Barcelona ciudad miden de media 71,1 m², un "
+            "5,2% menos que dos años antes."
+        ),
+        unverifiable=(
+            "El registro de fianzas no publica superficie —no hay columna de m²— así "
+            "que ni el 71,1 ni el −5,2% son decidibles aquí. Es la misma carencia que "
+            "impide leer la renta por m² en xataka-bcn-renta-44."
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Es el dato que decide qué significa la caída de la renta mensual: con "
+            "mensualidad −4,4% y superficie −5,2%, la aritmética de las dos cifras que "
+            "cita la propia pieza da una renta por m² al alza (~+0,9%). La pieza lo "
+            "dice ella misma —«ese descenso es de la mensualidad, no del metro "
+            "cuadrado»—; este repo no puede sustituir al Ayuntamiento en medirla.",
+        ),
+    ),
 )
 
 

@@ -93,6 +93,9 @@ Two rules keep it a service rather than an opinion column:
 | "temporada: del 3% de las nuevas altas en 2023 al 28,1% en 2025" | El País | `PARTIAL` (1/4) |
 | "en Barcelona, una vivienda media costaba casi 1.100 euros" | El País | `REFUTED` (0/1) |
 | "en las zonas con topes los precios han subido un 0,8% durante la vigencia de la norma" | El País | `SUPPORTED` (1/1) |
+| "temporada: del 2%-5% de los contratos nuevos antes de 2024 al 24% en la segunda mitad de ese año" | Xataka, quoting Cigna | `REFUTED` (0/2) |
+| "anuncios de alquiler −22,2% en la provincia de Barcelona; 462 contactos por anuncio" | Xataka, quoting Fedea | `UNVERIFIABLE` |
+| "los pisos alquilados en Barcelona miden de media 71,1 m², un 5,2% menos" | Xataka, quoting Crónica Global | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -392,6 +395,31 @@ matches Xataka's +0,7% read forward to 2026Q2 — the same Generalitat
 construction at three vintages. When the number comes from the register, it
 reproduces; the failures in this piece are the numbers that came from
 somewhere else.
+
+### The ninth pass: closing the article, and the estimate the 3% descends from
+
+The Xataka piece is now fully audited — seven records, one per assertion — and
+its remaining numbers close the loop on where El País's «3%» came from. Cigna's
+"del 2%-5% de los contratos nuevos antes de 2024 al 24% en la segunda mitad de
+ese año" fails both endpoints from the register the phrase itself invokes:
+2023 was 13,37% (its lowest quarter, 7,11%), and H2-2024 was 25,88% (25,47% and
+26,26% by quarter). The direction is right — the share did explode — but both
+numbers sit 2 and 9 points from the register, and this is the estimate whose
+baseline El País printed as «3%». The register contradicts Cigna's floor even
+more clearly than El País's echo.
+
+The Fedea study beside it cannot be graded — portal listings and contacts have
+no pinned series — but the register answers in the study's own window and
+province: new deposits fell −24,08% (25.834 → 19.612) against the study's
+−22,2% of listings. Different series, same direction, same magnitude.
+
+And the 71,1 m² of Barcelona's rented floors names the column whose absence
+runs through this whole debate: without surface, the register cannot say
+whether −4,4% of monthly rent is cheaper housing or smaller homes. The
+arithmetic of the piece's own two numbers — monthly −4,4%, surface −5,2% —
+implies rent per m² rose ~0,9% while the headline said rents fell. The article
+admits this itself; what the audit adds is that the series which would settle
+it, floor size of new contracts, is published by nobody this repo pins.
 
 ## Limits
 
