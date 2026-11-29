@@ -670,6 +670,107 @@ def run_outcome(panel: dict[tuple[str, int], float], treated: dict[str, int], la
     }
 
 
+def run_register_outcome() -> dict:
+    """Same group-time ATT on the Incasòl deposit register, at quarter grain.
+
+    The national run's outcome is annual SERPAVI, which the design note names
+    as a make-or-break threat: designations land mid-year and SERPAVI is a
+    municipal reference rent, not the rent actually filed. Catalonia is the one
+    place where both exist, so this variant runs the identically specified
+    estimator on the quarterly register the policy's own evaluations use
+    (`catalonia_rent_control.parquet`), with wave 1 treated from 2024Q2 and
+    wave 2 from 2024Q4. It is a grain and outcome check, not a second estimate
+    of the national effect, and it stays outside `verdict()`.
+
+    The repo's own Catalan designs use TWFE on this register
+    (`explorations/catalonia_rent_control.py`, Design A -3.79% on 2019Q1-
+    2024Q3). Reporting both estimators on the same sample is the point: a
+    group-time ATT and a TWFE coefficient differ under staggered timing, and a
+    large gap is information about the design, not noise to hide.
+    """
+    path = PROCESSED / "catalonia_rent_control.parquet"
+    if not path.exists():
+        return {"label": "Incasòl register (quarterly)", "error": "register not built"}
+    rows = pq.read_table(path).to_pylist()
+    qidx: dict[str, int] = {}
+    for r in rows:
+        lab = r["quarter_label"]
+        if lab not in qidx:
+            qidx[lab] = int(r["quarter_idx"])
+    q1_2024, q2_2024, q4_2024 = qidx.get("2024Q1"), qidx.get("2024Q2"), qidx.get("2024Q4")
+    if q1_2024 is None or q2_2024 is None or q4_2024 is None:
+        return {"label": "Incasòl register (quarterly)", "error": "2024 quarters absent"}
+
+    panel: dict[tuple[str, int], float] = {}
+    wave_of: dict[str, int] = {}
+    for r in rows:
+        wave_of[r["codi"]] = int(r["wave"])
+        v = r["lloguer_eur"]
+        if v is None or v <= 0:
+            continue
+        panel[(r["codi"], int(r["quarter_idx"]))] = math.log(v)
+
+    # Active market: rent observed in the base quarter and in >= 12 of the
+    # 20 quarters before it (2019Q1-2023Q4), so a cell cannot rest on a
+    # municipality that only reports on and off.
+    pre_q = [
+        qidx[f"{y}Q{q}"] for y in range(2019, 2024) for q in (1, 2, 3, 4) if f"{y}Q{q}" in qidx
+    ]
+    pre_counts: dict[str, int] = defaultdict(int)
+    for code, qi in panel:
+        if qi in pre_q:
+            pre_counts[code] += 1
+    active = {c for c, n in pre_counts.items() if n >= 12 and (c, q1_2024) in panel}
+    if not active:
+        return {"label": "Incasòl register (quarterly)", "error": "no active markets"}
+
+    treated = {}
+    for code in active:
+        wave = wave_of.get(code, 0)
+        if wave == 1:
+            treated[code] = q2_2024
+        elif wave == 2:
+            treated[code] = q4_2024
+    obs = [(c, qi, v) for (c, qi), v in sorted(panel.items()) if c in active and qi >= pre_q[0]]
+    att = att_gt(
+        obs,
+        treated,
+        min_treated=5,
+        min_controls=10,
+        prefer_same_ccaa=True,
+        pre_periods=4,
+    )
+
+    # The repo's Catalan designs report TWFE, so compute the same sample's
+    # TWFE coefficient with municipality and quarter FE for comparison.
+    units = [c for c, _, _ in obs]
+    times = [f"{qi}" for _, qi, _ in obs]
+    y_raw = [v for _, _, v in obs]
+    d_raw = [1.0 if (c in treated and qi >= treated[c]) else 0.0 for c, qi, _ in obs]
+    y_dm = two_way_demean(y_raw, units, times)
+    d_dm = two_way_demean(d_raw, units, times)
+    fit = ols.ols_cluster([[v] for v in d_dm], y_dm, units)
+    beta, se = fit["beta"][0], fit["se"][0]
+    return {
+        "label": "Incasòl register (quarterly)",
+        "n_active": len(active),
+        "n_treated_active": len(treated),
+        "att_overall": att.get("overall"),
+        "placebos": att.get("placebos"),
+        "cells": att.get("cells"),
+        "twfe": {
+            "beta": round(beta, 6),
+            "pct": round(100 * (math.exp(beta) - 1), 2),
+            "se": round(se, 6),
+            "t": round(beta / se, 2) if se > 1e-12 else None,
+        },
+        "note": (
+            "Group-time ATT and TWFE on the same quarterly register sample; "
+            "the modular repo design (catalonia_rent_control.py) reports TWFE."
+        ),
+    }
+
+
 def run() -> dict:
     treated = load_treatment()
     outcomes = {
@@ -683,6 +784,7 @@ def run() -> dict:
     outcomes["ipva"] = run_outcome(load_ipva_panel(), treated, "IPVA municipal rent index (log)")
     return {
         **outcomes,
+        "register_quarterly": run_register_outcome(),
         "n_treated_register": len(treated),
         "verdict": verdict(outcomes),
     }

@@ -171,6 +171,50 @@ index (IPVA). Still not a finding: one post year, thin within-region IPVA
 controls (20), 2×2 standard errors that do not absorb CCAA shocks, a
 Catalonia-only register, and the review gate ahead.
 
+## Outcome grain and timing: the register check (2026-11)
+
+"Threats" names the outcome grain as make-or-break: SERPAVI is annual and is a
+municipal reference rent, while designations land mid-year. Catalonia is the
+one place where the policy's own register exists beside it, so
+`run_register_outcome()` runs the **same** group-time ATT on the quarterly
+Incasòl deposit register (`catalonia_rent_control.parquet`): wave 1 treated
+from 2024Q2 (in force 16 March 2024), wave 2 from 2024Q4, controls are
+not-yet-treated Catalan municipios, base quarter 2024Q1, 2019Q1–2026Q2.
+
+| Outcome and estimator | ATT | t | treated |
+| --- | --- | --- | --- |
+| SERPAVI annual, group-time ATT (the smoke test) | −1.16% | placebo t −1.37 | 271 |
+| Register quarterly, group-time ATT | −7.08% | −12.9 (cell SE) | 254 |
+| Register quarterly, TWFE on the same sample | −5.79% | −8.3 | 254 |
+
+Two readings, and both are needed.
+
+**An implementation check.** On one sample, this harness's group-time ATT
+(−7.1%) and its plain TWFE (−5.8%) sit in the same family as the repo's
+independently written Catalan designs on the same register (Design A −3.79%,
+Design D −5.30%). They do not agree exactly, and should not: one is a
+cohort-time weighted ATT, the other a single TWFE coefficient that admits
+already-treated comparisons. Agreement in sign and order of magnitude is the
+point — a new estimator that produced a different world would be a bug, not a
+discovery.
+
+**An outcome check, which bounds how the national number may be read.** The
+same policy in the same region measures −7.1% on filed contract rents and
+−1.2% on annual SERPAVI reference rents. That gap is not statistical noise; it
+is the measurement. SERPAVI dilutes twice over: annually (a designation in
+March leaves a calendar-year average carrying pre-treatment months) and by
+construction (a mean reference rent per m² is a smoother object than the mean
+of newly filed contracts). So the national SERPAVI estimate is a **lower
+bound** on what the policy did to filed rents, and `DIRECTIONAL_ONLY` in the
+smoke test is a statement about clusters, not about whether anything happened.
+
+Two disclosures. The register's horizon profile grows (−4.7% at k = 0, −9.0%
+at k = 4, −12.8% at k = 7), consistent with the repo's Catalan event study, so
+the effect is not a one-quarter blip. And the wave-2 placebo is not flat at
+k = −4 (−5.3%, t −2.1), which the cohort's other placebo cells do not share;
+that is a warning about the 131-municipio October wave specifically, not about
+the 140-municipio March one.
+
 ## Pre-registered verdict (fixed before the national run)
 
 `verdict()` in `explorations/zmrt_national.py` reads the diagnostics and

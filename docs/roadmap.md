@@ -113,7 +113,11 @@ Catalonia-only data: SERPAVI within-CCAA ATT −1.16% with a flat pre-period
 placebo (−0.33%, t −1.37) and 6/6 negative cells across the specification
 curve, but only one treated CCAA cluster, so the pre-registered verdict is
 `DIRECTIONAL_ONLY` — underpowered as expected until the national register
-lands. Design note: `docs/explorations/zmrt_national.md`.
+lands. The named grain threat is now tested rather than acknowledged: the
+same estimator run on the quarterly Incasòl register gives −7,08% where annual
+SERPAVI gives −1,16%, so the national SERPAVI estimate is a lower bound and the
+Catalan designs (−3,79% to −6,20%, TWFE) bracket the new harness's TWFE
+(−5,79%) on the same sample. Design note: `docs/explorations/zmrt_national.md`.
 
 **Outcome-data correction (2026-11):** the "SERPAVI 2025" and "SERPAVI 2026"
 publications are PDF summaries; the machine-readable database is still

@@ -347,6 +347,23 @@ def test_verdict_rule_branches_are_mechanical():
     assert v["verdict"] == "ESTIMATE_DETECTED"
 
 
+def test_register_variant_stays_outside_the_preregistered_verdict():
+    # The quarterly register is a grain check, not a third national outcome:
+    # feeding it through verdict() must not change the label.
+    outcomes = {"serpavi": _verdict_block(pre_t=1.0, treated_ccaas=1)}
+    before = did.verdict(outcomes)["verdict"]
+    included = {**outcomes, "register_quarterly": {"att_overall": {"att": -0.09}}}
+    assert did.verdict(included)["verdict"] == before == "DIRECTIONAL_ONLY"
+
+
+def test_register_variant_reports_both_estimators_on_one_sample():
+    # Shape contract only: without the register built, the variant must say so
+    # rather than raise, so `make analysis` survives a fetch-less tree.
+    out = did.run_register_outcome()
+    assert out["label"] == "Incasòl register (quarterly)"
+    assert "error" in out or {"att_overall", "twfe", "n_active"} <= set(out)
+
+
 def test_verdict_reports_exclusion_bounds_so_nulls_are_bounded():
     # A null must carry its precision: 95% half-width and 80% power MDE.
     block = _verdict_block(pre_t=1.0, treated_ccaas=3, block_t=0.5, block_se=0.01)
