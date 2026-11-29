@@ -313,6 +313,24 @@ def build() -> dict:
     )
     assert negatives == ["2025 4T", "2026 1T", "2026 2T"], negatives
 
+    # Windows the external-claim audit quotes beside published stock claims
+    # (scripts/audit_external_claims.py). Both are flows: no pinned workbook
+    # publishes a level of active tenancies, so these are contrasts, never
+    # verdicts on a stock sentence.
+    claim_windows = {
+        "barcelona_habitual_2024Q1_2025Q3": triple(
+            add(
+                city_balances,
+                "barcelona_city",
+                [(2024, q) for q in QUARTERS] + [(2025, q) for q in ("1T", "2T", "3T")],
+            )
+        ),
+        "catalonia_habitual_2026Q2": triple(add(city_balances, "catalonia", [(2026, "2T")])),
+    }
+    assert add(city_balances, "catalonia", [(2026, "2T")]) == add(
+        region_balances, "habitual", [(2026, "2T")]
+    ), "municipal and regional workbooks disagree on Catalonia 2026Q2"
+
     before = annual["2024"]["barcelona_habitual"]
     after = annual["2025"]["barcelona_habitual"]
 
@@ -403,6 +421,7 @@ def build() -> dict:
                 for year, quarter in last_three
             },
             "history": history,
+            "claim_windows": claim_windows,
             "city_habitual_change": {
                 "balance_change": after["balance"] - before["balance"],
                 "entries_change": after["entries"] - before["entries"],

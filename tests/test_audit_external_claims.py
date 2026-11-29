@@ -229,6 +229,30 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert sum(1 for c in seasonal if c["label"].startswith("temporada")) == 3
     assert all(c["ok"] for c in seasonal if c["label"].startswith("temporada"))
 
+    # The whole-article pass: four records from one November 2026 piece. The
+    # rent claim's window is pinned by the level in its own next sentence, the
+    # tensioned split is half right, the stock levels are undecidable, and the
+    # counter-argument's flows reproduce exactly.
+    renta = results["xataka-bcn-renta-44"]
+    assert renta["verdict"] == "SUPPORTED"
+    assert renta["checks_passed"] == "2/2"
+    assert all(c["ok"] is True for c in renta["contrast_checks"])
+
+    zones = results["xataka-zones-tensionades"]
+    assert zones["verdict"] == "PARTIAL"
+    assert [c["label"] for c in zones["checks"] if c["ok"] is False] == [
+        "municipios no tensionados %"
+    ]
+    assert [c["pinned"] for c in zones["checks"] if c["ok"] is False] == [13.8087]
+
+    assert results["xataka-bcn-parque-activo"]["verdict"] == "UNVERIFIABLE"
+    assert results["xataka-bcn-parque-activo"]["unverifiable_reason"]
+    assert all(c["ok"] is True for c in results["xataka-bcn-parque-activo"]["contrast_checks"])
+
+    saldo = results["xataka-govern-saldo"]
+    assert saldo["verdict"] == "SUPPORTED"
+    assert saldo["checks_passed"] == "3/3"
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

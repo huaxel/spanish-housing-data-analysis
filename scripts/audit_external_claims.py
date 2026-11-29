@@ -98,6 +98,15 @@ def _cat_rent(where: str, q0: str, q1: str) -> str:
     )
 
 
+def _cat_level(where: str, q: str, digits: int = 0) -> str:
+    """Contract-weighted mean rent in one quarter, rounded as the claim prints it."""
+    return (
+        f"(select round(sum(lloguer_eur * contractes) / sum(contractes), {digits}) "
+        f"from '{CAT}' where {where} and quarter_label='{q}' "
+        "and lloguer_eur is not null and contractes > 0)"
+    )
+
+
 def _cat_contracts(q: str) -> str:
     return f"(select sum(contractes) from '{CAT}' where quarter_label='{q}')"
 
@@ -206,6 +215,18 @@ SOURCES: dict[str, Series] = {
         ),
         source="catalonia_rent_control.parquet (deposit register)",
     ),
+    "incasol_saldos": Series(
+        name="incasol_saldos",
+        settles=(
+            "net registry flows of Incasòl deposits — entries and cancellations — "
+            "for Barcelona city and Catalonia, by quarter and over cumulative windows"
+        ),
+        cannot=(
+            "a stock of tenancies in force (the workbooks publish flows, never a "
+            "level), or linking a deposit filing to the contract behind it"
+        ),
+        source="artifacts/occupancy_catalonia.json (saldos workbooks)",
+    ),
     "zmrt": Series(
         name="zmrt",
         settles="which Catalan municipality was a tourist-rental zone in which quarter",
@@ -241,9 +262,12 @@ class ArtifactCheck:
     number in Python is the whole point - a contrast that could drift from its
     artifact would be a second, unaudited copy of the estimate.
 
-    Nothing about the claim's verdict depends on this: a contrast is this repo's
-    own statement printed beside someone else's, and a mismatch means an
-    artifact regressed, not that the source was wrong.
+    Nothing about a contrast depends on this: a contrast is this repo's own
+    statement printed beside someone else's, and a mismatch means an artifact
+    regressed, not that the source was wrong. A record's *checks* may also use
+    it, but only when the claim is about the workbook the artifact pins —
+    there the artifact is pinned data like a mart, and an `ok is False` is a
+    verdict finding (the claim misquotes the workbook), not a regression.
     """
 
     label: str
@@ -288,7 +312,7 @@ class Record:
     url: str
     quote: str
     proposition: str
-    checks: tuple[Check, ...] = ()
+    checks: tuple[Check | ArtifactCheck, ...] = ()
     # For claims the pinned data cannot settle: the reason names the missing
     # input, and these checks pin what the repo *can* say about the claim's
     # building blocks. They must hold, or the register/mart has regressed.
@@ -1003,6 +1027,239 @@ RECORDS: tuple[Record, ...] = (
             "Este registro es el mismo que usa el balance oficial (ver "
             "generalitat-2025-rent-balance): las dos partes de este debate citan la misma "
             "fuente y ambas citan bien. La discrepancia no es aritmética.",
+        ),
+    ),
+    Record(
+        id="xataka-bcn-renta-44",
+        source="Xataka Magnet, 2026-11 (citing Incasòl deposit data)",
+        url=(
+            "https://www.xataka.com/magnet/"
+            "barcelona-ha-conseguido-bajar-alquileres-ley-vivienda-problema-que-esta-pasando-pisos-disponibles"
+        ),
+        quote=(
+            "Según los datos de fianzas del Incasòl, la renta media de los contratos "
+            "nuevos en la ciudad ha caído un 4,4% desde marzo de 2024, cuando entraron "
+            "en vigor los topes. Ahora rondaría los 1.140 euros al mes."
+        ),
+        proposition=(
+            "Barcelona ciudad, 2024Q1→2026Q2: la renta media de los contratos nuevos "
+            "depositados cae un 4,4% y ronda los 1.140 € al mes."
+        ),
+        checks=(
+            Check(
+                "renta Barcelona ciudad 2024Q1→2026Q2 %",
+                _cat_rent("codi = '08019'", "2024Q1", "2026Q2"),
+                -4.4,
+                0.15,
+            ),
+            Check(
+                "nivel 2026Q2 redondeado a decenas (€/mes)",
+                _cat_level("codi = '08019'", "2026Q2", -1),
+                1140,
+            ),
+        ),
+        contrast_checks=(
+            # The same sentence without its end date: at 2025Q3 — the latest
+            # quarter other figures in the same piece reach — the same measure
+            # gives a visibly different fall. The level is what pins the window.
+            Check(
+                "misma medida a 2025Q3 %",
+                _cat_rent("codi = '08019'", "2024Q1", "2025Q3"),
+                -3.3848,
+                0.05,
+            ),
+            Check(
+                "Cataluña entera 2024Q1→2026Q2 %",
+                _cat_rent("1=1", "2024Q1", "2026Q2"),
+                1.1690,
+                0.05,
+            ),
+            ArtifactCheck(
+                "DiD del registro, ATT %",
+                "zmrt_national.json",
+                ("register_quarterly", "att_pct"),
+                -6.83,
+                0.005,
+            ),
+        ),
+        sources=("incasol", "did"),
+        caveats=(
+            "Reproduce: −4,41% frente a −4,4%, y 1.140,89 € redondea a «los 1.140». El "
+            "«ahora» de la segunda frase fija el trimestre final: 2026Q2 es el último "
+            "publicado cuando salió la pieza (noviembre de 2026), y es el único nivel de "
+            "la serie que redondea a 1.140.",
+            "«Desde marzo de 2024» es trimestral en este registro: 2024Q1, el trimestre "
+            "de la entrada en vigor (16 de marzo), que es casi todo pre-tope y por eso "
+            "una base legítima — la misma que usa el balance oficial ya auditado en "
+            "generalitat-2025-rent-balance.",
+            "El número depende del trimestre final y la frase sólo lo fija vía «ahora»: "
+            "a 2025Q3 la misma medida da −3,39%, y a 2025Q2, −4,86%. Sin el nivel, el "
+            "4,4% sería una ventana entre otras; con él, es la buena.",
+            "La propia pieza advierte que la caída es «de la mensualidad, no del metro "
+            "cuadrado» y que la superficie media cayó un 5,2%: el registro no tiene "
+            "columna de superficie, así que este repo no puede decidir la renta por m², "
+            "que podría haber subido.",
+            "La lectura causal («Barcelona ha conseguido bajar los alquileres con la Ley "
+            "de Vivienda») no se decide aquí: este repo la evalúa con un contrafactual "
+            "sobre el mismo registro y llega a DIRECTIONAL_ONLY con una sola CCAA "
+            "tratada (docs/explorations/zmrt_national.md).",
+        ),
+    ),
+    Record(
+        id="xataka-zones-tensionades",
+        source="Xataka Magnet, 2026-11 (citing the Generalitat's balance of the cap)",
+        url=(
+            "https://www.xataka.com/magnet/"
+            "barcelona-ha-conseguido-bajar-alquileres-ley-vivienda-problema-que-esta-pasando-pisos-disponibles"
+        ),
+        quote=(
+            "En los municipios tensionados, donde rige el límite, las rentas han subido "
+            "un 0,7%. En los que quedan fuera, un 11%."
+        ),
+        proposition=(
+            "2024Q1→2026Q2: la renta media de los contratos nuevos sube un 0,7% en los "
+            "municipios tensionados y un 11% en los que quedan fuera."
+        ),
+        checks=(
+            Check(
+                "zonas tensionadas (dos oleadas, 271 municipios) %",
+                _cat_rent("wave in (1, 2)", "2024Q1", "2026Q2"),
+                0.7,
+                0.15,
+            ),
+            Check(
+                "municipios no tensionados %",
+                _cat_rent("wave = 0", "2024Q1", "2026Q2"),
+                11.0,
+                0.15,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "sólo oleada 1 (140 municipios, en vigor 2024Q2) %",
+                _cat_rent("wave = 1", "2024Q1", "2026Q2"),
+                0.8450,
+                0.05,
+            ),
+            Check(
+                "Cataluña entera 2024Q1→2026Q2 %",
+                _cat_rent("1=1", "2024Q1", "2026Q2"),
+                1.1690,
+                0.05,
+            ),
+        ),
+        sources=("incasol", "zmrt"),
+        caveats=(
+            "El 0,7% reproduce exactamente (+0,71%) si «municipios tensionados» cuenta "
+            "las dos oleadas del ZMRT: 140 municipios en vigor desde 2024Q2 y 131 desde "
+            "2024Q4, los 271 del registro. Con la oleada 1 sola da +0,84%, que también "
+            "redondearía a 0,8; la doble oleada es la lectura que clava el 0,7.",
+            "El 11% no reproduce bajo ninguna medida probada: +13,81% ponderada por "
+            "contratos, +12,74% como media simple de municipios, +13,22% con la mediana, "
+            "+12,18% si la ventana acaba en 2026Q1 y +11,96% como mediana de los cambios "
+            "municipio a municipio. Si la cifra sale de una construcción propia de la "
+            "Generalitat, este repo no la conoce; la que este repo puede fijar es ~3 "
+            "puntos más alta, y la dirección del contraste no cambia: fuera del tope se "
+            "sube más que dentro.",
+            "Ambas cifras son de renta mensual, no por m², sobre contratos nuevos "
+            "depositados: el registro no publica superficie (ver xataka-bcn-renta-44).",
+        ),
+    ),
+    Record(
+        id="xataka-bcn-parque-activo",
+        source="Xataka Magnet, 2026-11",
+        url=(
+            "https://www.xataka.com/magnet/"
+            "barcelona-ha-conseguido-bajar-alquileres-ley-vivienda-problema-que-esta-pasando-pisos-disponibles"
+        ),
+        quote=(
+            "No estamos hablando de un parque que encoge, sino que crece más despacio: "
+            "en Barcelona, los contratos de larga duración activos pasaron de unos "
+            "206.400 a finales de 2023 a unos 212.400 en septiembre de 2025."
+        ),
+        proposition=(
+            "El parque de contratos de larga duración activos en Barcelona ciudad pasó "
+            "de ~206.400 (finales de 2023) a ~212.400 (septiembre de 2025): +6.000."
+        ),
+        unverifiable=(
+            "Los niveles del parque requieren la serie de contractes vigents de la "
+            "Generalitat, que este repo no fija: los saldos del Incasòl son flujos del "
+            "registro (altas menos bajas) y ningún workbook pinned publica un nivel de "
+            "existencias, así que ni 206.400 ni 212.400 son decidibles aquí."
+        ),
+        contrast_checks=(
+            # The closest decidable quantity over the claim's own window: the
+            # city's cumulative net registry flow. A flow is not a stock, so it
+            # sits beside the claim rather than grading it.
+            ArtifactCheck(
+                "flujo neto del registro BCN 2024Q1–2025Q3",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "barcelona_habitual_2024Q1_2025Q3", "balance"),
+                3251,
+            ),
+        ),
+        sources=("incasol_saldos",),
+        caveats=(
+            "Lo único decidible es la dirección, y corrobora la frase: el saldo del "
+            "registro de Barcelona es +3.251 contratos en 2024Q1–2025Q3, positivo, así "
+            "que «crece más despacio» encaja mejor que «encoge».",
+            "Pero es poco más de la mitad del aumento citado (+6.000), y es un flujo, no "
+            "un parque: los depósitos no cubren todos los contratos vigentes ni caducan "
+            "con ellos (docs/occupancy_catalonia_deposit_balances.md). Un flujo de +3.251 "
+            "no convierte 206.400 en 212.400, ni lo refuta.",
+        ),
+    ),
+    Record(
+        id="xataka-govern-saldo",
+        source="Xataka Magnet, 2026-11 (quoting the Generalitat's counter-argument)",
+        url=(
+            "https://www.xataka.com/magnet/"
+            "barcelona-ha-conseguido-bajar-alquileres-ley-vivienda-problema-que-esta-pasando-pisos-disponibles"
+        ),
+        quote=(
+            "Su argumento: en el último trimestre se firmaron 26.449 contratos de "
+            "alquiler habitual y se extinguieron 23.937, un saldo de 2.512 a favor, y "
+            "hay más de 850.000 contratos activos, un máximo histórico."
+        ),
+        proposition=(
+            "En 2T2026 se depositaron 26.449 contratos de alquiler habitual en Cataluña "
+            "y se dieron de baja 23.937: saldo +2.512."
+        ),
+        checks=(
+            Check("contratos habituales 2T2026", _cat_contracts("2026Q2"), 26449, 60),
+            ArtifactCheck(
+                "bajas habituales 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2026Q2", "cancellations"),
+                23937,
+            ),
+            ArtifactCheck(
+                "saldo habituales 2T2026",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2026Q2", "balance"),
+                2512,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "renta media Cataluña 2024Q1→2026Q2 %",
+                _cat_rent("1=1", "2024Q1", "2026Q2"),
+                1.1690,
+                0.05,
+            ),
+        ),
+        sources=("incasol", "incasol_saldos"),
+        caveats=(
+            "Los tres números de flujo reproducen exactamente: 26.449 contratos en "
+            "2T2026 (registro de fianzas) y 23.937 bajas con saldo +2.512 (workbook de "
+            "saldos, clavado byte a byte en artifacts/occupancy_catalonia.json).",
+            "Los 850.000 contratos activos y el «máximo histórico» son una afirmación "
+            "sobre el parque, no sobre el registro: la misma serie que falta en "
+            "xataka-bcn-parque-activo. Es la única parte de la frase que este repo no "
+            "puede decidir, y es justo la que sostiene el argumento del Govern.",
+            "Un saldo positivo del registro no es un parque creciente: los depósitos no "
+            "cubren todos los contratos vigentes, así que el 2.512 dice que el registro "
+            "entró más de lo que salió, no que existan 2.512 alquileres más.",
         ),
     ),
 )

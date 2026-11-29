@@ -118,6 +118,10 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
         10: "ten",
         11: "eleven",
         12: "twelve",
+        13: "thirteen",
+        14: "fourteen",
+        15: "fifteen",
+        16: "sixteen",
     }
     roadmap = " ".join(ROADMAP.read_text(encoding="utf-8").split())
     assert f"audits {words[len(records)]} published claims" in roadmap

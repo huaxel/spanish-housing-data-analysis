@@ -76,6 +76,10 @@ Two rules keep it a service rather than an opinion column:
 | "108.057 contratos en 2025, −35,6% vs 2021, la cifra más baja desde 2009" | El Liberal, citing ON Economía | `SUPPORTED` (5/5) |
 | "1T2026: 28.079 contratos, +331, +1,2%" | El Liberal | `PARTIAL` (3/4) |
 | "precio −4,67% en Cataluña y −8,9% en Barcelona; temporada +52%" | EFE | `SUPPORTED` (2/2) |
+| "la renta media de los contratos nuevos en la ciudad ha caído un 4,4% desde marzo de 2024. Ahora rondaría los 1.140 €" | Xataka Magnet | `SUPPORTED` (2/2) |
+| "las rentas han subido un 0,7% [en los municipios tensionados]; en los que quedan fuera, un 11%" | Xataka Magnet | `PARTIAL` (1/2) |
+| "los contratos de larga duración activos pasaron de unos 206.400 a unos 212.400" | Xataka Magnet | `UNVERIFIABLE` |
+| "26.449 contratos [habituales] firmados, 23.937 extinguidos, saldo 2.512 a favor" | Xataka Magnet, quoting the Generalitat | `SUPPORTED` (3/3) |
 
 What that pass actually established:
 
@@ -196,6 +200,7 @@ by no claim — a series with no claim is a promise, not a capability.
 | `serpavi` (contract rents) | provincial mean rent per m², nominal and IPC-deflated | asking prices, stock in force, a single municipality |
 | `ipc` (national CPI) | deflating a nominal series | any regional or municipal deflator |
 | `incasol` (deposit register) | new-deposit counts and contract-weighted rent by Catalan municipality and quarter | the stock of tenancies in force; causal attribution |
+| `incasol_saldos` (deposit balances) | net registry flows — entries minus cancellations — for Barcelona city and Catalonia, by quarter and cumulative windows | a stock of tenancies in force (the workbooks publish flows, never a level); linking a filing to a contract |
 | `zmrt` (ZMRT register) | which Catalan municipality was a tourist-rental zone in which quarter | national totals until the seven BOE resolutions are fetched |
 | `did` (this repo's own estimate) | the Catalan cap's ATT under three specifications | a causal *verdict* while one CCAA is treated — `DIRECTIONAL_ONLY`, so it is a contrast and never a claim's verdict |
 
@@ -231,6 +236,46 @@ The contrast beside it is the one the headline does not make: between 2021 and
 The decline the piece attributes to the cap began two years earlier, which makes
 the cap a candidate explanation for the last stretch rather than for the
 collapse.
+
+### The fifth pass: one article, every sentence, and the series both sides are missing
+
+The Xataka piece of November 2026 is the first claim audited here as a whole
+article rather than a headline: four records from one URL, covering the piece's
+own figures and the Generalitat counter-argument it quotes. It is also the
+first claim that reads the register *forward* to 2026Q2, the newest pinned
+quarter.
+
+The rent sentence shows why a window is part of a claim. "Ha caído un 4,4%
+desde marzo de 2024" carries no end date, and the end date decides the number:
+at 2025Q3 the same measure gives −3,39%, at 2025Q2 −4,86%, at 2026Q2 −4,41%. The
+sentence next to it — "ahora rondaría los 1.140 euros al mes" — is what makes it
+auditable: only 2026Q2's level (1.140,89 €) rounds to 1.140, so the piece's own
+prose pins its window, and the 4,4% reproduces exactly. A sentence that had
+omitted the level would have stayed a window among windows.
+
+The tensioned/not-tensioned split is half right. "+0,7% en los municipios
+tensionados" reproduces to the decimal (+0,71%) — but only if "tensionados"
+counts both ZMRT waves, the 140 municipios capped from 2024Q2 and the 131 from
+2024Q4, the 271 the register pins. "+11% en los que quedan fuera" does not
+reproduce under any measure tried: the pinned answer is +13,81% weighted by
+contracts, and no weighting or end-quarter tried gets below +11,96%. The
+direction of the contrast survives — outside the cap rents rise more than
+inside it — but the gap is bigger than the piece prints.
+
+And the sentence the whole debate turns on — whether the stock of active
+tenancies is shrinking — is the one this repo cannot grade. The piece says
+Barcelona's active long-duration contracts grew from ~206.400 to ~212.400; the
+Generalitat's counter-argument it quotes says Catalonia holds more than 850.000,
+a historic maximum. Neither level is decidable here: the pinned Incasòl
+workbooks publish flows, never a stock. What the flows do say, pinned beside the
+first claim, is a Barcelona net balance of +3.251 contracts over the claim's own
+window — positive, so "grows more slowly" fits better than "shrinks", and about
+half the claimed increase, which is the distance between a registry flow and a
+tenancy stock. Meanwhile the counter-argument's flows reproduce exactly:
+26.449 habitual contracts signed in 2026Q2, 23.937 extinguished, +2.512.
+
+So both sides of the Catalan rent debate cite the same register correctly where
+the register speaks, and both rest their case where it is silent.
 
 ## Limits
 
