@@ -54,6 +54,8 @@ def panel(
     regions: int = len(REGIONS),
     treated_per: int = 3,
     control_per: int = 5,
+    cohort_years: tuple[int, ...] = COHORTS,
+    control_noise: bool = True,
     unit_sd: float = 0.05,
     time_sd: float = 0.02,
     idio_sd: float = 0.03,
@@ -68,7 +70,7 @@ def panel(
     obs: list[tuple[str, int, float]] = []
     treated: dict[str, int] = {}
     for i, region in enumerate(REGIONS[:regions]):
-        g = COHORTS[i % len(COHORTS)]
+        g = cohort_years[i % len(cohort_years)]
         for j in range(treated_per):
             code = f"{region}{j:03d}"
             treated[code] = g
@@ -80,7 +82,8 @@ def panel(
             code = f"{region}{j:03d}"
             unit = rng.gauss(0, unit_sd)
             for y in YEARS:
-                obs.append((code, y, unit + time_sd * (y - 2019) + rng.gauss(0, idio_sd)))
+                noise = rng.gauss(0, idio_sd) if control_noise else 0.0
+                obs.append((code, y, unit + time_sd * (y - 2019) + noise))
     return obs, treated
 
 
@@ -97,7 +100,13 @@ def _verdict_block(res: dict, treated_ccaas: int) -> dict:
 
 
 def run_design(
-    tau: float, sims: int = SIMS, boot_reps: int = BOOT_REPS, regions: int = len(REGIONS)
+    tau: float,
+    sims: int = SIMS,
+    boot_reps: int = BOOT_REPS,
+    regions: int = len(REGIONS),
+    control_per: int = 5,
+    cohort_years: tuple[int, ...] = COHORTS,
+    control_noise: bool = True,
 ) -> dict:
     """One true effect, `sims` independent panels.
 
@@ -120,7 +129,14 @@ def run_design(
     labels: dict[str, int] = {}
     detected = 0
     for _ in range(sims):
-        obs, treated = panel(rng, tau, regions=regions)
+        obs, treated = panel(
+            rng,
+            tau,
+            regions=regions,
+            control_per=control_per,
+            cohort_years=cohort_years,
+            control_noise=control_noise,
+        )
         res = did.att_gt(obs, treated, min_treated=2, min_controls=5, boot_reps=boot_reps)
         overall = res.get("overall") or {}
         att = overall.get("att")
@@ -168,16 +184,19 @@ def run_design(
     n = len(atts)
     mean_se = statistics.fmean(cell_se) if cell_se else None
     mean_bse = statistics.fmean(block_se) if block_se else None
+    true_sd = statistics.stdev(atts) if len(atts) > 1 else None
     return {
         "tau": tau,
         "sims": n,
         "mean_att": round(statistics.fmean(atts), 6) if atts else None,
         "bias": round(statistics.fmean(atts) - tau, 6) if atts else None,
-        "true_sd": round(statistics.stdev(atts), 6) if len(atts) > 1 else None,
+        "true_sd": round(true_sd, 6) if true_sd else None,
         "mean_cell_se": round(mean_se, 6) if mean_se else None,
         "mean_block_se": round(mean_bse, 6) if mean_bse else None,
         # Divided by the intervals that exist, not by the simulations: a design
         # where the bootstrap refuses has no block interval to cover anything.
+        "se_bias_cell": round(mean_se / true_sd - 1, 3) if mean_se and true_sd else None,
+        "se_bias_block": round(mean_bse / true_sd - 1, 3) if mean_bse and true_sd else None,
         "coverage_cell": round(cover_cell / len(cell_se), 3) if cell_se else None,
         "coverage_block": round(cover_block / len(block_se), 3) if block_se else None,
         "pretrend_reject": round(pretrend_reject / n, 3) if n else None,
@@ -214,6 +233,20 @@ def main() -> None:
         "null": run_design(0.0),
         "small": run_design(-0.03),
         "headline": run_design(-0.07),
+        # Same null with a four-times-larger control pool. This row is the
+        # experiment that refuted "thin pools cause the gate's excess": the defect
+        # goes the other way, because the reported SE tightens with the pool while
+        # the shared component of the estimate's variance does not.
+        "pool20": run_design(0.0, control_per=20),
+        # Mechanism experiments. If the shared control arm were the cause, a
+        # noiseless control arm would repair the rate; it does not. If the shared
+        # treated arm and base period across a cohort's cells is the cause, more
+        # independent cohorts should let the cluster bootstrap recover the truth
+        # even as the cell formula drifts further — which is what happens.
+        "pool20_noiseless_controls": run_design(0.0, sims=200, control_per=20, control_noise=False),
+        "pool20_four_cohorts": run_design(
+            0.0, sims=200, control_per=20, cohort_years=(2021, 2022, 2023, 2024)
+        ),
         # Four regions is below the bootstrap's floor: the rule should refuse to
         # reach a verdict at all rather than detect something. This row prices
         # what the floor costs.
@@ -226,6 +259,7 @@ def main() -> None:
             "years": [min(YEARS), max(YEARS)],
             "treated_per_region": 3,
             "control_per_region": 5,
+            "control_per_region_pool20": 20,
             "sims": SIMS,
             "boot_reps": BOOT_REPS,
             "seed": SEED,

@@ -145,16 +145,24 @@ ATT, so the intervals stop being arithmetic and become measurements. Best case
 95% interval covers 91% of the time, and the 2,18 pp MDE the verdict quotes is
 honest — an effect 1,38× that size is detected 95% of the time. The one number
 that is not nominal is the pre-trend gate: it fires on 10% of genuinely flat
-panels, twice its 5% rate. Three measurements locate it — pricing the gate with
-the cluster bootstrap instead of the cell SE leaves the rate at 10%, and gating
-on one window per cohort (the pooled statistic treats a cohort's two nested
-windows as independent draws) brings it to 7%. So the pooled placebo cannot
-carry the identification argument alone, which is why per-cell placebos are
-reported and read. The error runs in the safe direction: an over-rejecting gate
-withholds a verdict rather than inventing an effect, while the effect test's own
-size is 6,3% in the null row. Threshold left at 1,96 — moving it after seeing
-this would be exactly the post-hoc standard the pre-registration exists to
-prevent. Below the cluster floor the rule
+panels, twice its 5% rate. The cause turned out to be the variance bookkeeping, and
+three experiments replaced two wrong guesses. Repricing the gate with the cluster
+bootstrap leaves the rate at 10%; a noiseless control arm halves the SE bias and
+still leaves it at 13%; four independent cohorts push the two instruments apart,
+the cell formula to −29,3% of the true SD while the bootstrap closes to −6,6%.
+So the defect is structural and scales: the cell SE is a within-cell variance,
+the aggregate treats a cohort's cells as independent draws when they share the
+same markets and base period, and enlarging the pool or adding cells widens the
+gap. The consequence lands on the national run, whose pools are hundreds of
+markets: its cell SE will be badly optimistic, the bootstrap is 2,5%–13%
+optimistic depending on how many independent groups exist, and precision here
+should be read as an upper bound — with as many treated CCAA as possible, since
+the bootstrap converges on the truth only as their number grows. At 20 controls
+the *effect* test's own size reaches 10% at a true zero effect, which is the
+failure mode the project exists to avoid. (The pooled placebo statistic adds one
+piece: gating on one window per cohort instead of two nested ones drops 10% to
+7%.) Threshold left at 1,96 — moving it after seeing this would be exactly the
+post-hoc standard the pre-registration exists to prevent. Below the cluster floor the rule
 cannot reach a verdict at all (four regions: 265/300 `DIRECTIONAL_ONLY`), which
 is the honest answer to thin information and worth knowing before the fetch.
 

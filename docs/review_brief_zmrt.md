@@ -30,9 +30,18 @@ the measured calibration
 input rather than re-deriving it: the estimator is unbiased and slightly narrow,
 the quoted MDE is honest, and the pre-trend gate fires at 10% instead of 5%
 whether priced by the cell SE or the cluster bootstrap, falling to 7% with one
-window per cohort — so the residual cause is the pooled statistic or the control
-pools, not the SE. If any of those numbers is itself wrong, that is the finding;
-the residual 7% is the open question this brief would most like answered.
+window per cohort — and the pool-size experiment answers the obvious follow-up in the other
+direction: four times the control pool drives the cell SE to −19,4% of the true
+SD and the effect test's size to 10% at a true zero effect, so the defect scales
+with the pool and the national register (hundreds of controls per cell) is the
+worst case, not the best. If any of those numbers is itself wrong, that is the
+finding. The open question this brief would most like answered is the residual
+7% — one window per cohort still over-rejects — and whether an aggregate variance
+estimated *between* cells (a cluster-robust variance over the cells themselves,
+or a two-way cluster on market and base period) would remove the scaling that
+makes the cell SE −29,3% of the truth at four cohorts. A noiseless control arm
+does not, so the sharing is in the treated arm and the base period, not the
+controls.
 
 ## Verdict requested
 

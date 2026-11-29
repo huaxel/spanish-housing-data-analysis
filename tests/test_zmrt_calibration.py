@@ -105,11 +105,23 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     """
     data = json.loads(ARTIFACT.read_text())
     results = data["results"]
-    assert set(results) == {"null", "small", "headline", "four_regions"}
+    assert set(results) == {
+        "null",
+        "small",
+        "headline",
+        "pool20",
+        "pool20_noiseless_controls",
+        "pool20_four_cohorts",
+        "four_regions",
+    }
     headline = results["headline"]
     assert headline["bias"] == pytest.approx(-0.000342, abs=1e-5)
     assert headline["coverage_cell"] == 0.91
     assert headline["coverage_block"] == 0.91
+    # How far the reported SE sits below the true sampling SD drives both the
+    # coverage and the gate, and it is the quantity that scales with the pool.
+    assert headline["se_bias_cell"] == -0.087
+    assert headline["se_bias_block"] == -0.025
     assert headline["detection_rate"] == 1.0
     # The finding, in numbers: a flat pre-period fails a 5% gate 10% of the time,
     # and repricing the gate with the cluster bootstrap does not change it — so
@@ -122,6 +134,31 @@ def test_artifact_records_a_calibrated_estimator_and_an_oversensitive_gate():
     # Size at a true zero effect, and the pool of clean panels the gate removes.
     assert results["null"]["verdicts"]["ESTIMATE_DETECTED"] == 22
     assert results["null"]["verdicts"]["NOT_IDENTIFIABLE_PRETREND"] == 30
+    # The experiment that refuted "thin control pools cause the gate's excess":
+    # quadrupling the pool makes the reported SE *more* optimistic, not less, and
+    # every symptom gets worse — coverage down, gate up, and now the effect test
+    # itself over-rejects at a true zero effect.
+    pool20 = results["pool20"]
+    assert pool20["se_bias_cell"] == -0.194
+    assert pool20["se_bias_block"] == -0.106
+    assert pool20["coverage_cell"] == 0.877
+    assert pool20["pretrend_reject"] == 0.137
+    assert pool20["verdicts"]["ESTIMATE_DETECTED"] == 30, "size 10% at a zero effect"
+
+    # The mechanism, and the explanation it refuted. A noiseless control arm
+    # halves the SE bias and leaves the gate at 13%, so the control arm's own
+    # noise is not the cause; independent cohorts push the two instruments apart,
+    # with the cluster bootstrap closing on the truth while the cell formula
+    # drifts further. Both come from cells sharing markets and a base period.
+    quiet = results["pool20_noiseless_controls"]
+    assert quiet["se_bias_cell"] == -0.108
+    assert quiet["se_bias_block"] == -0.027
+    assert quiet["pretrend_reject"] == 0.13
+    cohorts = results["pool20_four_cohorts"]
+    assert cohorts["se_bias_cell"] == -0.293
+    assert cohorts["se_bias_block"] == -0.066
+    assert cohorts["pretrend_reject"] == 0.11
+
     # A design below the cluster floor can never produce an estimate label.
     assert results["four_regions"]["mean_block_se"] is None
     assert set(results["four_regions"]["verdicts"]) == {

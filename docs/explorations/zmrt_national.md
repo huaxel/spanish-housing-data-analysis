@@ -465,7 +465,7 @@ design, and a pass here does not license the hard cases below.
 | −3.0% | −0.0003 | 0.00797 | 0.00728 | 0.00777 | 91% / 91% | **10%** |
 | −7.0% | −0.0003 | 0.00797 | 0.00728 | 0.00777 | 91% / 91% | **10%** |
 
-Four readings.
+Five readings.
 
 **The estimator is unbiased and its intervals are slightly narrow.** Bias is
 0.03 pp. A nominal 95% interval contains the true effect 91% of the time; the
@@ -490,14 +490,62 @@ locate it:
 | pooled placebo, cluster bootstrap SE | **10%** |
 | one window per cohort (nearest the base), cell SE | **7%** |
 
-So the cause is not the SE being understated: pricing the gate the way this note
-prices the estimate leaves the rate untouched. About half the excess is the
-pooled statistic itself. A cohort contributes two placebo windows that share the
-same base period and nest inside each other, and the aggregate treats them as
-independent draws — gating on one window per cohort drops 10% to 7%. The
-remainder is not identified here; the most likely contributor is the regional
-control pools (five controls per region in this generator), which is where a
-second review should look.
+Two explanations came to mind and both were tested; the second was wrong in an
+instructive direction. The first — that the gate was mispriced — is ruled out by
+the table above. The second was that the regional control pools were too thin
+(five markets per region in this generator), and quadrupling them makes
+everything *worse*, not better:
+
+| Controls per region | Cell SE vs true SD | Block SE vs true SD | Coverage (cell/block) | Gate (cell) | Effect test size at τ = 0 |
+| --- | --- | --- | --- | --- | --- |
+| 5 | −8.7% | −2.5% | 91% / 91% | 10.0% | 7.3% |
+| 20 | −19.4% | −10.6% | 88% / 87% | 13.7% | **10.0%** |
+
+Two further experiments locate the mechanism, and the first one refuted the
+explanation that wrote itself: if the shared *control* arm were the culprit, a
+noiseless control arm should repair the rate. It does not.
+
+| Design | Cell SE vs true SD | Block SE vs true SD | Coverage (cell/block) | Gate |
+| --- | --- | --- | --- | --- |
+| 5 controls, 2 cohorts | −8.7% | −2.5% | 91% / 91% | 10.0% |
+| 20 controls, 2 cohorts | −19.4% | −10.6% | 88% / 87% | 13.7% |
+| 20 controls, noiseless control arm | −10.8% | −2.7% | 91% / 91% | 13.0% |
+| 20 controls, 4 independent cohorts | −29.3% | −6.6% | 86% / 91% | 11.0% |
+
+Removing the control arm's noise halves the SE bias and leaves the gate at
+13.0%, so the control arm is not the cause. Adding independent cohorts moves the
+two instruments apart in opposite directions: the cell formula drifts further
+(−29.3%) while the cluster bootstrap closes on the truth (−6.6%) and the gate
+falls to 11.0%.
+
+That is the whole story, and it is one sentence: **the cell SE is a within-cell
+variance, and the aggregate treats a cohort's cells as independent draws when
+they share the same markets and the same base period.** The gap therefore widens
+with the number of pooled cells and with the precision of each cell — which is
+why a bigger pool hurts. The cluster bootstrap captures the sharing, so it
+converges as the number of independent groups grows, and the national run should
+want many treated CCAAs for exactly that reason: at the rule's floor of two, the
+bootstrap itself is 13% optimistic here.
+
+The cost of getting this wrong is not confined to the pre-trend gate. At 20
+controls the *effect* test's size reaches 10% at a true zero effect, against a
+nominal 5% — an over-rejecting effect test is the failure mode this project
+exists to avoid.
+
+What this means outside the note. The national register's control pools are
+hundreds of markets, an order of magnitude past the 20 that already break the
+formula, so its cell SE will be badly optimistic — which is why the register
+section above quotes the market bootstrap (1.07 pp against the cell SE's 0.55 pp)
+rather than the cell figure, and why every t here comes from the bootstrap
+wherever one exists. The bootstrap is better and it is not a cure: it is 2.5%
+optimistic with five controls and 13% with two cohorts at twenty. Precision in
+this design should be read as an upper bound on precision, and the MDE as a
+lower bound on what the design can detect.
+
+One piece of the excess is the pooled statistic rather than the variance. A
+cohort contributes two placebo windows that share the same base period and nest
+inside each other, and the aggregate treats them as independent draws: gating on
+one window per cohort drops 10% to 7% at five controls.
 
 Two things follow, and the second is the reassuring one.
 
