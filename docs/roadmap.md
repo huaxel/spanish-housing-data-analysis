@@ -195,6 +195,15 @@ the roadmap's forecast failure mode, now a known limit rather than a
 surprise: comparability is partial by source availability, and the write-up
 must say so.
 
+**Progress (2026-11):** the price and population legs are answered
+provisionally from the live API through a read-only connector — Spain +80,6%
+against Portugal +163,9% and Ireland +97,2% since 2015, with population +5,8% /
++9,6% / +16,3% and Greece absent from the price axis and shrinking in
+population. The results are **not** manifest-pinned and must be replaced by
+`make fetch`; method, cross-checks and the two obstacles that blocked more
+(JSON-stat responses truncate in this reader; Eurostat's CSV projection is
+refused outright) are recorded in `docs/explorations/eurostat_comparison.md`.
+
 **First proof:** `scripts/fetch_eurostat_nuts2.py` (written, registered in
 `make fetch`) pulls the three datasets above for ES/PT/IE/GR into
 `eurostat_nuts2.parquet`; `explorations/eurostat_comparison.py` (written)
