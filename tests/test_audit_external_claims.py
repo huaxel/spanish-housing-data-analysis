@@ -458,6 +458,42 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert interanual["verdict"] == "UNVERIFIABLE"
     assert sorted(c["pinned"] for c in interanual["contrast_checks"]) == [2.6042, 5.3491]
 
+    # The Europa Press graphs piece: the cause splits and the first
+    # geography claims the audit has graded, all from the province mart via
+    # dim_territorio; the INE's separate foreclosure statistic is the one
+    # refusal, with the CGPJ's falling series pinned beside it.
+    causas = results["europapress-causas-1t2026"]
+    assert causas["verdict"] == "SUPPORTED"
+    assert causas["checks_passed"] == "5/5"
+    assert sorted(c["pinned"] for c in causas["checks"]) == [
+        -53.9334,
+        -18.3347,
+        24.2447,
+        64.9189,
+        2600.0,
+    ]
+
+    totales = results["europapress-ccaa-totales"]
+    assert totales["verdict"] == "SUPPORTED"
+    assert totales["checks_passed"] == "6/6"
+    assert sorted(c["pinned"] for c in totales["checks"]) == [
+        0,
+        22.9963,
+        582,
+        616,
+        741,
+        921,
+    ]
+
+    lau = results["europapress-ccaa-lau"]
+    assert lau["verdict"] == "SUPPORTED"
+    assert lau["checks_passed"] == "5/5"
+    assert sorted(c["pinned"] for c in lau["checks"]) == [0, 355, 454, 489, 513]
+
+    ine = results["europapress-ine-ejecuciones"]
+    assert ine["verdict"] == "UNVERIFIABLE"
+    assert all(c["ok"] is True for c in ine["contrast_checks"])
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

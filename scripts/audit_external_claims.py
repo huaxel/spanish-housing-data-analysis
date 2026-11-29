@@ -155,6 +155,21 @@ def _cat_contracts_change(q0: str, q1: str) -> str:
     return f"select 100.0 * {_cat_contracts(q1)} / {_cat_contracts(q0)} - 100.0"
 
 
+# Lanzamientos summed to a CCAA: the mart is provincial, dim_territorio holds
+# the provincia -> ccaa map (e.g. 'Cataluña', 'Comunitat Valenciana',
+# 'Andalucía', 'Madrid, Comunidad de').
+def _lanz_ccaa(column: str, ccaa: str, anyo: int, trimestre: int) -> str:
+    return (
+        f"(select sum(l.{column}) from {LANZ} l "
+        f"join dim_territorio d on d.provincia = l.provincia "
+        f"where d.ccaa = '{ccaa}' and l.anyo = {anyo} and l.trimestre = {trimestre})"
+    )
+
+
+def _lanz_national(column: str, anyo: int, trimestre: int) -> str:
+    return f"(select sum({column}) from {LANZ} where anyo = {anyo} and trimestre = {trimestre})"
+
+
 @dataclass(frozen=True)
 class Check:
     """One numeric assertion inside a claim, recomputed from pinned data."""
@@ -204,12 +219,14 @@ SOURCES: dict[str, Series] = {
     "desahucios": Series(
         name="desahucios",
         settles=(
-            "levels and shares of CGPJ lanzamientos by province and period, and "
-            "changes between like periods"
+            "levels, shares and like-period changes of CGPJ lanzamientos by province "
+            "and period, and aggregations to CCAA via dim_territorio (totals, cause "
+            "splits and rankings)"
         ),
         cannot=(
             "housing-tenure composition (a lanzamiento counts every kind of "
-            "property), court activity days as a denominator, or why they rose"
+            "property), court activity days as a denominator, why they rose, or the "
+            "INE's separate statistic of foreclosure proceedings started"
         ),
         source="marts.duckdb:desahucios_provincia",
     ),
@@ -3398,6 +3415,258 @@ RECORDS: tuple[Record, ...] = (
             "y eldiario-sin-tope-11). Tres marcos, tres cifras del mismo agregado: "
             "+4,14% interanual, +11% desde marzo de 2024, y el registro publicado "
             "que da +5,35% y +13,81%.",
+        ),
+    ),
+    Record(
+        id="europapress-causas-1t2026",
+        source="Europa Press, 2026-09-24 (citing CGPJ 1T2026 lanzamientos)",
+        url=(
+            "https://www.europapress.es/economia/construccion-y-vivienda-00342/"
+            "noticia-desahucios-espana-2026-graficos-cuantos-hay-dia-comunidades-"
+            "registran-mas-20260924142327.html"
+        ),
+        quote=(
+            "Los lanzamientos más numerosos fueron nuevamente los derivados del "
+            "impago del alquiler, que representaron el 64,9% del total y se "
+            "redujeron en un 53,9% con respecto a 2025, hasta los 2.600. Por su "
+            "parte, los derivados de ejecuciones hipotecarias supusieron el 24,24% "
+            "y mostraron una disminución interanual del 18,3%."
+        ),
+        proposition=(
+            "1T2026: 2.600 lanzamientos por impago del alquiler (64,9% del total, "
+            "−53,9% interanual) y el 24,24% por ejecución hipotecaria (−18,3% "
+            "interanual)."
+        ),
+        checks=(
+            Check(
+                "lanzamientos por impago del alquiler 1T2026",
+                f"select sum(lanz_lau) from {LANZ} where anyo=2026 and trimestre=1",
+                2600,
+            ),
+            Check(
+                "cuota del impago del alquiler sobre el total %",
+                (
+                    f"select 100.0 * sum(lanz_lau) / sum(lanz_total) from {LANZ} "
+                    "where anyo=2026 and trimestre=1"
+                ),
+                64.9,
+                0.05,
+            ),
+            Check(
+                "impago del alquiler, 1T2025→1T2026 %",
+                (
+                    f"select 100.0 * {_lanz_national('lanz_lau', 2026, 1)}"
+                    f" / {_lanz_national('lanz_lau', 2025, 1)} - 100.0"
+                ),
+                -53.9,
+                0.05,
+            ),
+            Check(
+                "cuota hipotecaria sobre el total %",
+                (
+                    f"select 100.0 * sum(lanz_hipoteca) / sum(lanz_total) from {LANZ} "
+                    "where anyo=2026 and trimestre=1"
+                ),
+                24.24,
+                0.005,
+            ),
+            Check(
+                "hipotecarios, 1T2025→1T2026 %",
+                (
+                    f"select 100.0 * {_lanz_national('lanz_hipoteca', 2026, 1)}"
+                    f" / {_lanz_national('lanz_hipoteca', 2025, 1)} - 100.0"
+                ),
+                -18.3,
+                0.05,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "Los cinco números reproducen: 2.600 LAU (64,92%, −53,93% contra los "
+            "5.644 de 1T2025) y 971 hipotecarios (24,24%, −18,34% contra 1.189). "
+            "El total del que cuelan (4.005, −45,4%, 44,5 al día) es el que "
+            "cgpj-2026q1-per-day ya calificó del mismo comunicado — otra salida, "
+            "mismas cifras.",
+            "«Lanzamientos» cuenta todo tipo de inmueble, no sólo vivienda "
+            "habitual: la reserva de siempre de la serie del CGPJ.",
+        ),
+    ),
+    Record(
+        id="europapress-ccaa-totales",
+        source="Europa Press, 2026-09-24 (citing CGPJ 1T2026 lanzamientos)",
+        url=(
+            "https://www.europapress.es/economia/construccion-y-vivienda-00342/"
+            "noticia-desahucios-espana-2026-graficos-cuantos-hay-dia-comunidades-"
+            "registran-mas-20260924142327.html"
+        ),
+        quote=(
+            "Por comunidades autónomas, el 23% del total de lanzamientos practicados "
+            "en España se efectuaron en Cataluña que, con 921, fue la comunidad "
+            "autónoma con un mayor número de ellos. Le siguieron la Comunidad "
+            "Valenciana, con 741; Andalucía, con 616 y Madrid, con 582."
+        ),
+        proposition=(
+            "1T2026: Cataluña lidera los lanzamientos con 921 (el 23% del total); "
+            "siguen C. Valenciana (741), Andalucía (616) y Madrid (582)."
+        ),
+        checks=(
+            Check(
+                "lanzamientos en Cataluña 1T2026",
+                _lanz_ccaa("lanz_total", "Cataluña", 2026, 1),
+                921,
+            ),
+            Check(
+                "lanzamientos en la Comunitat Valenciana 1T2026",
+                _lanz_ccaa("lanz_total", "Comunitat Valenciana", 2026, 1),
+                741,
+            ),
+            Check(
+                "lanzamientos en Andalucía 1T2026",
+                _lanz_ccaa("lanz_total", "Andalucía", 2026, 1),
+                616,
+            ),
+            Check(
+                "lanzamientos en Madrid 1T2026",
+                _lanz_ccaa("lanz_total", "Madrid, Comunidad de", 2026, 1),
+                582,
+            ),
+            Check(
+                "cuota de Cataluña sobre el total %",
+                (
+                    f"select 100.0 * {_lanz_ccaa('lanz_total', 'Cataluña', 2026, 1)}"
+                    f" / {_lanz_national('lanz_total', 2026, 1)}"
+                ),
+                23.0,
+                0.5,
+            ),
+            Check(
+                "comunidades con más lanzamientos que Cataluña (la afirmación: ninguna)",
+                (
+                    "select count(*) from ("
+                    f"select d.ccaa, sum(l.lanz_total) as t from {LANZ} l "
+                    "join dim_territorio d on d.provincia = l.provincia "
+                    "where l.anyo=2026 and l.trimestre=1 group by 1) g "
+                    f"where g.t > {_lanz_ccaa('lanz_total', 'Cataluña', 2026, 1)}"
+                ),
+                0,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "Los seis números reproducen — es la primera afirmación geográfica que "
+            "la auditoría califica: el mart es provincial y la suma a CCAA la hace "
+            "dim_territorio. Cataluña (921, el 23,00% del total) encabeza las "
+            "diecinueve, y las tres que la siguen son las que la frase nombra, en "
+            "el orden que les da.",
+        ),
+    ),
+    Record(
+        id="europapress-ccaa-lau",
+        source="Europa Press, 2026-09-24 (citing CGPJ 1T2026 lanzamientos)",
+        url=(
+            "https://www.europapress.es/economia/construccion-y-vivienda-00342/"
+            "noticia-desahucios-espana-2026-graficos-cuantos-hay-dia-comunidades-"
+            "registran-mas-20260924142327.html"
+        ),
+        quote=(
+            "Si se atiende únicamente a los lanzamientos por impago del alquiler, "
+            "la Comunidad Valenciana encabezó la lista, con 513 desahucios, seguida "
+            "de Cataluña, con 489; Madrid, con 454; y Andalucía, con 355."
+        ),
+        proposition=(
+            "1T2026, lanzamientos por impago del alquiler: C. Valenciana lidera con "
+            "513; siguen Cataluña (489), Madrid (454) y Andalucía (355)."
+        ),
+        checks=(
+            Check(
+                "LAU en la Comunitat Valenciana 1T2026",
+                _lanz_ccaa("lanz_lau", "Comunitat Valenciana", 2026, 1),
+                513,
+            ),
+            Check(
+                "LAU en Cataluña 1T2026",
+                _lanz_ccaa("lanz_lau", "Cataluña", 2026, 1),
+                489,
+            ),
+            Check(
+                "LAU en Madrid 1T2026",
+                _lanz_ccaa("lanz_lau", "Madrid, Comunidad de", 2026, 1),
+                454,
+            ),
+            Check(
+                "LAU en Andalucía 1T2026",
+                _lanz_ccaa("lanz_lau", "Andalucía", 2026, 1),
+                355,
+            ),
+            Check(
+                "comunidades con más LAU que C. Valenciana (la afirmación: ninguna)",
+                (
+                    "select count(*) from ("
+                    f"select d.ccaa, sum(l.lanz_lau) as t from {LANZ} l "
+                    "join dim_territorio d on d.provincia = l.provincia "
+                    "where l.anyo=2026 and l.trimestre=1 group by 1) g "
+                    "where g.t > "
+                    f"{_lanz_ccaa('lanz_lau', 'Comunitat Valenciana', 2026, 1)}"
+                ),
+                0,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "Los cinco números reproducen, y el detalle es el hallazgo: el ranking "
+            "cambia con la causa. Cataluña encabeza el total (921) pero C. "
+            "Valenciana encabeza el impago del alquiler (513 contra 489) — las dos "
+            "afirmaciones geográficas de la pieza son ciertas a la vez porque miden "
+            "cosas distintas.",
+        ),
+    ),
+    Record(
+        id="europapress-ine-ejecuciones",
+        source="Europa Press, 2026-09-24 (citing INE 2T2026 ejecuciones hipotecarias)",
+        url=(
+            "https://www.europapress.es/economia/construccion-y-vivienda-00342/"
+            "noticia-desahucios-espana-2026-graficos-cuantos-hay-dia-comunidades-"
+            "registran-mas-20260924142327.html"
+        ),
+        quote=(
+            "El número de ejecuciones hipotecarias sobre viviendas habituales se "
+            "situó en 3.703 en el segundo trimestre del año, cifra un 10,3% "
+            "superior a la del trimestre anterior y un 27,5% por encima de la del "
+            "mismo trimestre de 2025. […] En el segundo trimestre se iniciaron "
+            "7.141 ejecuciones hipotecarias, un 8,3% más en tasa trimestral y un "
+            "12,2% más en la comparativa anual."
+        ),
+        proposition=(
+            "2T2026: 3.703 ejecuciones hipotecarias sobre viviendas habituales "
+            "(+10,3% trimestral, +27,5% interanual) y 7.141 ejecuciones iniciadas "
+            "(+8,3% trimestral, +12,2% interanual)."
+        ),
+        unverifiable=(
+            "Es la estadística de ejecuciones hipotecarias del INE, que este repo "
+            "no clava: la columna ej_hipotecarias del mart es del CGPJ y cuenta "
+            "lanzamientos con causa hipotecaria dentro de la serie de desahucios "
+            "—otro estimando, no los procedimientos iniciados del INE. Ni el 3.703 "
+            "ni el 7.141 son decidibles aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que sí está clavado: lanzamientos con causa hipotecaria, 1T2025→1T2026 %",
+                (
+                    f"select 100.0 * {_lanz_national('lanz_hipoteca', 2026, 1)}"
+                    f" / {_lanz_national('lanz_hipoteca', 2025, 1)} - 100.0"
+                ),
+                -18.335,
+                0.05,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "Las dos series van en direcciones opuestas y las dos pueden ser "
+            "ciertas: los lanzamientos hipotecarios del CGPJ caen (−18,3% en "
+            "1T2026) mientras las ejecuciones iniciadas del INE suben — la propia "
+            "pieza explica por qué («no todas las ejecuciones de hipoteca terminan "
+            "con el lanzamiento»). La serie que lo decidiría es la del INE "
+            "(estadística de ejecuciones hipotecarias), que no está clavada.",
         ),
     ),
 )

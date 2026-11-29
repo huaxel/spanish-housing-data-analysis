@@ -125,6 +125,10 @@ Two rules keep it a service rather than an opinion column:
 | "en Barcelona: 7.845 altas, 7.757 bajas, saldo +88, la cifra más baja en un 2T desde 2019" | ABC | `PARTIAL` (3/4) |
 | "los terceros trimestres ya dan saldos negativos: −244 en 2025 y −58 en 2024" | ABC | `SUPPORTED` (3/3) |
 | "el incremento interanual es del 2,62% en zonas tensionadas y del 4,14% en las no tensionadas" | ABC, quoting the Govern | `UNVERIFIABLE` |
+| "2.600 lanzamientos por impago del alquiler (64,9%, −53,9%); hipotecarios, el 24,24% (−18,3%)" | Europa Press | `SUPPORTED` (5/5) |
+| "Cataluña lidera con 921 (el 23%); siguen C. Valenciana (741), Andalucía (616) y Madrid (582)" | Europa Press | `SUPPORTED` (6/6) |
+| "por impago del alquiler: C. Valenciana lidera con 513; Cataluña (489), Madrid (454), Andalucía (355)" | Europa Press | `SUPPORTED` (5/5) |
+| "3.703 ejecuciones hipotecarias sobre viviendas habituales; 7.141 ejecuciones iniciadas en 2T2026" | Europa Press, citing INE | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -241,7 +245,7 @@ by no claim — a series with no claim is a promise, not a capability.
 
 | Series | Settles | Cannot settle |
 | --- | --- | --- |
-| `desahucios` (CGPJ lanzamientos) | levels, shares and like-period changes by province | tenure composition, court-days denominators, causes |
+| `desahucios` (CGPJ lanzamientos) | levels, shares and like-period changes by province, and aggregations to CCAA via `dim_territorio` (totals, cause splits, rankings) | tenure composition, court-days denominators, causes, and the INE's separate statistic of foreclosure proceedings started |
 | `serpavi` (contract rents) | provincial mean rent per m², nominal and IPC-deflated | asking prices, stock in force, a single municipality |
 | `ipc` (CPI, national and per CCAA, annual) | deflating a nominal series; inflation between calendar years | a quarterly or monthly index, so point-to-point rates inside a year; any sub-CCAA deflator |
 | `incasol` (deposit register) | new-deposit counts and contract-weighted rent by Catalan municipality and quarter | the stock of tenancies in force; causal attribution |
@@ -561,7 +565,7 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Sixty-one claims from seventeen pieces, read across outlets, sort into a
+Sixty-five claims from eighteen pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
 balance by EFE and El País, the 2T2026 analysis by four — and those are the
@@ -644,6 +648,7 @@ here:
 | eldiario.es, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×4, `UNVERIFIABLE` ×5 |
 | Público, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×2, `UNVERIFIABLE` ×7 |
 | ABC, 2026-11-02 (2T2026) | 3 | `SUPPORTED`, `PARTIAL`, `UNVERIFIABLE` |
+| Europa Press, 2026-09-24 (CGPJ 1T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -657,12 +662,13 @@ ledger's refusal surface, with a count behind each: a stock of tenancies in
 force (four claims), the unsuppressed aggregate (five), the Govern's
 counterfactual model (two), the surface of rented floors in m² (two), the
 quarterly Catalan CPI (two), portal listings (two), and the enforcement
-statistics (one). Three more are one-offs the coverage table already
+statistics (one). Four more are one-offs the coverage table already
 declares: the national ZMRT totals (awaiting the seven BOE resolutions in
 `make fetch`), the AEAT microdata behind the Banco de España's tax series,
-and the mortgage-effort and transaction-price pair behind the purchase
-paragraph. Each is publishable by whoever owns it, and until then each
-converts a debate into an audit finding.
+the mortgage-effort and transaction-price pair behind the purchase
+paragraph, and the INE's statistic of foreclosure proceedings started. Each
+is publishable by whoever owns it, and until then each converts a debate
+into an audit finding.
 
 ### The twelfth pass: the fifth outlet of the same release, and the superlative that under-reaches
 
@@ -690,6 +696,35 @@ three figures of the same aggregate, and now every one of them printed by
 somebody: +4,14% interanual (Govern, via ABC), +11% since March 2024
 (Govern, via Xataka and Público), +5,35% and +13,81% over the same windows
 on the published-only register.
+
+### The thirteenth pass: geography — the audit's first claims a province mart
+settles above the province
+
+The Europa Press graphs piece of 24 September 2026 covers the same CGPJ
+release as the Antena 3 piece, but its value is what the wire copy did not
+carry: the cause splits and the map. All of it is pinned — 1T2026 is the
+newest quarter in the mart — and every number reproduces.
+
+The causes first: 2.600 LAU evictions (64,92% of the total, −53,93% against
+1T2025's 5.644) and 971 with a mortgage cause (24,24%, −18,34% against
+1.189) — five checks, five matches, including the odd two-decimal share
+printed at exactly the register's precision. Then the geography, the first
+the audit has graded: the mart is provincial, and `dim_territorio` does the
+aggregation. Cataluña tops the totals (921, the 23,00% the piece prints as
+23%), followed by C. Valenciana (741), Andalucía (616) and Madrid (582) —
+and no other community exceeds Cataluña, so the superlative holds. But the
+ranking flips with the cause: C. Valenciana tops LAU evictions (513 against
+Cataluña's 489) — both orderings are true at once because they measure
+different things, and both reproduce.
+
+The one refusal is a definitional one worth having on record: the INE's
+statistic of foreclosure *proceedings started* (3.703 on habitual
+residences, 7.141 total in 2T2026) is a different series from the CGPJ's
+mortgage-cause *lanzamientos* (which fell −18,3% in 1T2026 while the INE's
+rose) — the piece itself explains why both can be true, and the coverage
+table now names the INE statistic as something the `desahucios` series
+cannot settle. The series' declared surface also grew: it now settles CCAA
+aggregations, because a claim has actually used them.
 
 ## Limits
 
