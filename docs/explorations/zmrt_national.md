@@ -192,8 +192,9 @@ means pinning or allowlisting them one at a time — and an allowlist spanning a
 whole document checks nothing. What exists instead is a deliberately narrower
 contract, `tests/test_zmrt_national_doc.py`: **49 hand-listed figures** — the ones
 an argument depends on, out of the 376 distinct values this file contains — plus
-four tables compared row by row (the spillover battery, the base-quarter battery,
-the matching comparison and the aggregate-SE family), all resolved from the
+five tables compared row by row (the spillover battery, the base-quarter battery,
+the two matching comparisons, the aggregate-SE family and the ρ family's ranges),
+all resolved from the
 artifacts and required to appear in the prose. So an artifact that moves, or a
 sentence edited to a different number, fails a gate rather than waiting for a
 reviewer to notice. The table checks cover the rest of those four tables without
@@ -908,11 +909,26 @@ half. Summing the aggregate with ρ = ½ on the cross terms is therefore *derive
 not fitted, and the ρ = 1 endpoint is the same formula in the limit where a
 cohort's cells are a single draw.
 
+The ranges span the fourteen designs run at a true zero effect — the twelve-region
+batteries, the four-region shape and the artifact's own one-CCAA shape — so each
+column's worst case comes from a different design and the endpoints name it in the
+text below. Designs with a pre-slope are excluded from the gate column because
+their rate is power, not size.
+
 | Within-group correlation | vs true SD | Coverage | Gate at τ = 0 |
 | --- | --- | --- | --- |
-| ρ = 0 (independence, what `se` does) | −8.7% to −29.3% | 84–91% | 10–15.7% |
-| **ρ = ½ (derived)** | **−8.4% to +4.3%** | **90–96%** | 3.0–10.0% |
-| ρ = 1 (bound) | +1.4% to +22.1% | 94–98% | 1.7–4.3% |
+| ρ = 0 (independence, what `se` does) | −8.7% to −30.1% | 82–91% | 10.0–18.0% |
+| **ρ = ½ (derived)** | **−8.4% to +4.3%** | **90–96%** | 3.0–9.0% |
+| ρ = 1 (bound) | +1.4% to +22.1% | 94–98% | 1.7–6.0% |
+
+The endpoints belong to different designs and that is the honest reading: the
+worst bias and the worst gate both come from `pool20_ar08` (a persistent panel
+with twenty controls), the worst coverage from `unequal_cohorts`, and the best
+gate from the flat null. An earlier version of this table quoted 84–91% and
+10–15.7% for ρ = 0 and 3.0–10.0% / 1.7–4.3% for the others, which was the same
+family of designs before `unequal_cohorts`, `pool20_ar08`, `four_regions` and
+`artifact_shape_null` joined the battery — a range is only as current as the
+designs it was computed over, which is why the scope is now stated and pinned.
 
 The derivation survives its own test. The curve is also reported for every design
 in the artifact (`rho_curve`), and the bias rises monotonically in ρ in all
@@ -1120,6 +1136,7 @@ on.
 | The 80%-power MDE label had never been tested *at* the MDE | Measured: honest for the test (78.7%), 9 pp optimistic for the rule (70.7%) |
 | "report both and quote the wider" read as an implemented rule | Marked as a reporting convention: `verdict()` prices with the block SE or refuses, and the wider-interval rule has no calibration behind it |
 | Three coverage cells off by one point against the artifact — noiseless control arm 91% instead of 92%, four independent cohorts 91% instead of 90%, heterogeneous effects 99% instead of 98% | Corrected from `artifacts/zmrt_calibration.json`. Found by checking the calibration tables row by row rather than figure by figure; the note had quoted the older run |
+| The ρ table's coverage and gate ranges — 84–91% / 10–15.7% for ρ = 0, 3.0–10.0% / 1.7–4.3% for the others | Recomputed over the fourteen τ = 0 designs the battery now holds: 82–91% / 10.0–18.0%, 3.0–9.0%, 1.7–6.0%. A range is only as current as the designs it was computed over, so the scope is now written down and pinned, and the endpoints are attributed to the designs that produce them |
 | This note's "effect test size at τ = 0" column mixed two statistics | Split: the column now carries the bare \|t\| test (9.0% and 12.7%) from `detection_rate`, and the text records that the *rule's* size was 7.3% / 10.0% before amendment A1 and is now zero, because the rule refuses the SE it would act on |
 
 Still open, and named rather than fixed:

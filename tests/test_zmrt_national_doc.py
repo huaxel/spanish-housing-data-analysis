@@ -569,6 +569,87 @@ def test_the_calibration_tables_match_the_artifact_row_by_row():
         _assert_cell(block_cov, 100 * source["coverage_block"], 0, f"{row[0]} block coverage")
 
 
+TAU_ZERO_DESIGNS = (
+    # The fourteen designs run at a true zero effect: the twelve-region battery,
+    # the four-region shape, and the artifact's own one-CCAA shape. Designs with
+    # a pre-slope are deliberately absent — their gate rate is power, not size.
+    "null",
+    "small",
+    "headline",
+    "at_mde",
+    "pool20",
+    "pool20_noiseless_controls",
+    "pool20_four_cohorts",
+    "pool20_three_cohorts",
+    "hetero_three_cohorts",
+    "unequal_cohorts",
+    "pool20_ar08",
+    "lone_cohort",
+    "four_regions",
+    "artifact_shape_null",
+)
+
+RHO_GATE_KEYS = {
+    "0": "pretrend_reject",
+    "½": "pretrend_reject_shared",
+    "1": "pretrend_reject_shared_upper",
+}
+
+
+def _assert_endpoints(printed: list[str], low: float, high: float, dp: int, label: str) -> None:
+    """A printed range must be the range, whichever way round it is written."""
+    assert len(printed) == 2, f"{label}: {printed}"
+    values = [_first_number(cell) for cell in printed]
+    tolerance = 0.5 * 10.0**-dp + 1e-9
+    forward = (
+        abs(values[0] - round(low, dp)) <= tolerance
+        and abs(values[1] - round(high, dp)) <= tolerance
+    )
+    backward = (
+        abs(values[1] - round(low, dp)) <= tolerance
+        and abs(values[0] - round(high, dp)) <= tolerance
+    )
+    assert forward or backward, (
+        f"{label}: printed {values} but the artifact spans {low:.3f} to {high:.3f}"
+    )
+
+
+def test_the_rho_table_ranges_span_the_designs_they_claim_to():
+    """A range is only as current as the designs it was computed over.
+
+    The note's ρ table quotes a worst case per pricing; this recomputes each
+    endpoint from the fourteen tau = 0 designs, so a design joining the battery
+    without the range moving fails here instead of quietly narrowing the claim.
+    """
+    results = json.loads(CALIB.read_text())["results"]
+    for design in TAU_ZERO_DESIGNS:
+        assert design in results, f"the ρ scope names a design the artifact lost: {design}"
+
+    rows = {
+        row[0].split(" (")[0]: row for row in _table("| Within-group correlation | vs true SD |")
+    }
+    expected_rows = {"ρ = 0": "0", "ρ = ½": "½", "ρ = 1": "1"}
+    assert set(rows) == set(expected_rows), sorted(rows)
+
+    for label, key in expected_rows.items():
+        rows_label = next(k for k in rows if k.strip("*") == label)
+        row = [cell.replace("*", "") for cell in rows[rows_label]]
+        gate_key = RHO_GATE_KEYS[key]
+        rho_key = {"0": "0.0", "½": "0.5", "1": "1.0"}[key]
+        biases = [100 * results[d]["rho_curve"][rho_key]["bias"] for d in TAU_ZERO_DESIGNS]
+        coverages = [100 * results[d]["rho_curve"][rho_key]["coverage"] for d in TAU_ZERO_DESIGNS]
+        gates = [
+            100 * results[d][gate_key]
+            for d in TAU_ZERO_DESIGNS
+            if results[d].get(gate_key) is not None
+        ]
+        # The printed order differs by row (a negative range is written from the
+        # smaller magnitude), so the pair is compared as a set of endpoints.
+        _assert_endpoints(row[1].split(" to "), min(biases), max(biases), 1, f"{label} bias")
+        _assert_endpoints(row[2].split("–"), min(coverages), max(coverages), 0, f"{label} coverage")
+        _assert_endpoints(row[3].split("–"), min(gates), max(gates), 1, f"{label} gate")
+
+
 def test_the_cohort_median_matching_table_matches_the_artifact_row_by_row():
     block = json.loads(ZMRT.read_text())["register_quarterly"]["sensitivity"]
     for row in _table("| Band (log points) | All active markets | t | Controls/cell |"):
