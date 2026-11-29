@@ -125,3 +125,35 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
         assert f"{words[count]} `{verdict}`" in roadmap, (
             f"roadmap does not report {count} {verdict}"
         )
+
+
+@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
+def test_the_table_reports_each_verdict_and_fraction_as_often_as_it_occurs():
+    """The doc's per-row verdicts are pinned by multiplicity, not by row order.
+
+    `docs/claim_audits.md` lists every audited claim with its verdict and the
+    fraction of components that reproduced. The counts in prose are derived from
+    the artifact; the rows were not, so a record that gains a check would leave
+    the table quoting `(2/2)` for a claim that now scores 3/3 — the same drift the
+    counting test was written for, one level down. Only table lines are read, so
+    a fraction quoted in prose cannot satisfy the check by accident.
+    """
+    records = json.loads(ARTIFACT.read_text(encoding="utf-8"))["records"]
+    expected: dict[str, int] = {}
+    for record in records:
+        # An UNVERIFIABLE claim has no fraction to report: the table names the
+        # missing input instead, which is the point of that verdict.
+        if record["verdict"] == "UNVERIFIABLE":
+            continue
+        expected[record["checks_passed"]] = expected.get(record["checks_passed"], 0) + 1
+
+    rows = [
+        line
+        for line in DOC.read_text(encoding="utf-8").splitlines()
+        if line.startswith("| ") and "`" in line
+    ]
+    for fraction, count in expected.items():
+        in_table = [row for row in rows if f"({fraction})" in row]
+        assert len(in_table) == count, (
+            f"the table quotes ({fraction}) {len(in_table)} times, the artifact has {count}"
+        )

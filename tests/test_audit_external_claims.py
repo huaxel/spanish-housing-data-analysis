@@ -208,6 +208,27 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert all(c["ok"] for c in register.values()), register
     assert results["generalitat-2025-rent-balance"]["verdict"] == "SUPPORTED"
 
+    # The claims read off the register forward to 2026, and the wire piece that
+    # the seasonal-let argument descends from. Each verdict is pinned with the
+    # component that decides it, so a data vintage that flips one fails here and
+    # names the record rather than quietly changing the mix.
+    assert results["elliberal-contratos-36-2026"]["verdict"] == "SUPPORTED"
+    assert results["elliberal-contratos-36-2026"]["checks_passed"] == "5/5"
+    assert results["efe-precios-contratos-1t2025"]["verdict"] == "SUPPORTED"
+    assert results["efe-precios-contratos-1t2025"]["checks_passed"] == "2/2"
+
+    repunte = results["elliberal-repunte-1t2026"]
+    assert repunte["verdict"] == "PARTIAL"
+    # Exactly one component fails, and it is the superlative: the quarter the
+    # piece calls the second-worst since 2011 is the best since 2024Q2.
+    failed = [c["label"] for c in repunte["checks"] if c["ok"] is False]
+    assert failed == ["trimestres desde 2011 por debajo de 1T2026 (la noticia afirma 1)"], failed
+    assert [c["pinned"] for c in repunte["checks"] if c["ok"] is False] == [7.0]
+    # And the seasonal column, which only this record touches.
+    seasonal = [c for c in results["efe-precios-contratos-1t2025"]["contrast_checks"]]
+    assert sum(1 for c in seasonal if c["label"].startswith("temporada")) == 3
+    assert all(c["ok"] for c in seasonal if c["label"].startswith("temporada"))
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

@@ -65,7 +65,7 @@ Two rules keep it a service rather than an opinion column:
 | Claim | Source | Verdict |
 | --- | --- | --- |
 | 2025: 24.540 lanzamientos, 18.317 LAU (74,6%), 4.346 hipotecarios, 1.877 otros | Antena 3 | `SUPPORTED` (5/5) |
-| "67 al día en 2025" | Electomanía | `SUPPORTED` (67,23 on 365 days) |
+| "67 al día en 2025" | Electomanía | `SUPPORTED` (1/1) — 67,23 on 365 days |
 | 1T2026: 4.005 lanzamientos, 44,5/día, −45,4% vs 1T2025 | Antena 3 | `SUPPORTED` (3/3) |
 | "Los desahucios caen un 11% en 2025, hasta los 25.540" | Forbes España | `PARTIAL` (1/2) |
 | "310 ámbitos en 4 CCAA … 271 en Cataluña, el 89% del total nacional" | Filtrent, citing BOE-A-2026-9175 | `UNVERIFIABLE` |
