@@ -1275,6 +1275,326 @@ ALLOW = {
 }
 
 
+ANY = "*"
+
+# Above this many claim groups a doc is quoting half the ledger, so an origin
+# list stops discriminating; those docs are declared ANY and counted in the
+# audit's summary instead of pretending to a check they do not get.
+ORIGIN_LIMIT = 12
+
+
+def claim_groups() -> list[tuple[float, float, str]]:
+    """(expected, tol, group) for every claim the audit checks.
+
+    The group is the module-level list a claim lives in (`CLAIMS` keeps its
+    topic, so "CLAIMS:vacancia"), and inline loop tuples take the prefix their
+    own print line emits. That is the coarsest label that still says which
+    estimator produced a number, so docs can declare what they may quote
+    without pinning per-claim descriptions.
+    """
+    import ast
+    import re
+
+    def number(e: ast.expr) -> float | None:
+        if isinstance(e, ast.Constant) and isinstance(e.value, (int, float)):
+            return float(e.value)
+        if (
+            isinstance(e, ast.UnaryOp)
+            and isinstance(e.op, (ast.USub, ast.UAdd))
+            and isinstance(e.operand, ast.Constant)
+            and isinstance(e.operand.value, (int, float))
+        ):
+            return -float(e.operand.value) if isinstance(e.op, ast.USub) else float(e.operand.value)
+        return None
+
+    def pairs(node: ast.AST):
+        for inner in ast.walk(node):
+            if not isinstance(inner, ast.Tuple) or len(inner.elts) < 4:
+                continue
+            vals = [number(x) for x in inner.elts[-2:]]
+            if all(v is not None for v in vals):
+                yield inner, vals[0], vals[1]
+
+    tree = ast.parse((ROOT / "scripts" / "audit_claims.py").read_text())
+    out: list[tuple[float, float, str]] = []
+    for node in tree.body:
+        if not isinstance(node, (ast.Assign, ast.AnnAssign)) or not isinstance(
+            node.value, (ast.List, ast.Tuple)
+        ):
+            continue
+        name = ""
+        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+            name = node.targets[0].id
+        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+            name = node.target.id
+        if not name:
+            name = f"unnamed@{node.lineno}"
+        for inner, val, tol in pairs(node.value):
+            label = name
+            if (
+                name == "CLAIMS"
+                and isinstance(inner.elts[0], ast.Constant)
+                and isinstance(inner.elts[0].value, str)
+            ):
+                label = f"CLAIMS:{inner.elts[0].value}"
+            out.append((val, tol, label))
+    for func in [n for n in tree.body if isinstance(n, ast.FunctionDef)]:
+        for loop in [n for n in ast.walk(func) if isinstance(n, ast.For)]:
+            if not isinstance(loop.iter, (ast.Tuple, ast.List)):
+                continue
+            prefix = None
+            for inner in ast.walk(loop):
+                if isinstance(inner, ast.JoinedStr):
+                    flat = "".join(v.value for v in inner.values if isinstance(v, ast.Constant))
+                    m = re.search(r"\] ([A-Za-z0-9_]+): ", flat)
+                    if m:
+                        prefix = m.group(1)
+                        break
+            for _inner, val, tol in pairs(loop.iter):
+                out.append((val, tol, prefix or f"line{loop.lineno}"))
+    return out
+
+
+# Doc -> the claim groups it may quote, generated 2026-11-29 from the corpus.
+# Narrow docs list them; wide ones are ANY, which is a visible exemption
+# rather than a check that cannot fail.
+ORIGINS: dict[str, tuple[str, ...]] = {
+    "docs/synthesis.md": (ANY,),
+    "docs/housing_access.md": (
+        "CLAIMS:synthesis",
+        "ECP_HOUSEHOLD_CLAIMS",
+        "cadastre_capitals",
+        "malaga_barrios",
+    ),
+    "docs/housing_overburden.md": (),
+    "docs/ecv_joint_scope.md": (),
+    "docs/purchase_scenarios.md": (),
+    "docs/uncertainty.md": (
+        "CLAIMS:anchor",
+        "CLAIMS:boom_bust",
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "CONTRAST_CLAIMS",
+        "IPVA_CLAIMS",
+        "LEDGER_CLAIMS",
+        "OCCUPANCY_CLAIMS",
+        "VUT_RENT_CLAIMS",
+        "barrios_bcn_yield",
+        "tourist_inversion",
+    ),
+    "evidence/pages/alquiler.md": (ANY,),
+    "evidence/pages/incertidumbre.md": (ANY,),
+    "docs/cadastre_stock.md": (),
+    "README.md": (ANY,),
+    "evidence/pages/reportaje.md": (ANY,),
+    "evidence/pages/deficit.md": (ANY,),
+    "evidence/pages/index.md": (ANY,),
+    "evidence/pages/ccaa.md": (ANY,),
+    "evidence/pages/comparar.md": (
+        "CLAIMS:synthesis",
+        "ECP_HOUSEHOLD_CLAIMS",
+        "MICROSIM_CLAIMS",
+        "POLICY_EVAL_CLAIMS",
+        "VUT_CLAIMS",
+        "cadastre_era_rehab",
+        "cadastre_era_surface",
+        "cadastre_vacancy",
+        "panel_quarterly",
+        "saiz_muni_probe",
+        "tourist_inversion",
+        "wild_ar_bust",
+    ),
+    "evidence/pages/comparar-municipios.md": (),
+    "evidence/pages/perfil.md": (
+        "CLAIMS:synthesis",
+        "VUT_CLAIMS",
+        "cadastre_era_rehab",
+        "cadastre_vacancy",
+    ),
+    "evidence/pages/acceso.md": (ANY,),
+    "evidence/pages/stock-2021.md": (
+        "ECP_HOUSEHOLD_CLAIMS",
+        "availability_split",
+        "desahucios_renta",
+        "panel_provincial",
+    ),
+    "evidence/pages/compra.md": (),
+    "evidence/pages/municipios.md": (ANY,),
+    "evidence/pages/vacancia.md": (ANY,),
+    "evidence/pages/stock.md": (
+        "CLAIMS:barcelona",
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "IPVA_CLAIMS",
+        "PROH_CLAIMS",
+        "cadastre_capitals",
+        "cadastre_eras",
+        "cadastre_province",
+        "municipios_nacional",
+        "province_inventory",
+    ),
+    "docs/deficit_2025_methods.md": (ANY,),
+    "docs/occupancy_province_pilot.md": ("CLAIMS:occupancy_province_pilot",),
+    "docs/occupancy_barcelona_mediation.md": (ANY,),
+    "docs/occupancy_catalonia_deposit_balances.md": (ANY,),
+    "docs/occupancy_city_programs.md": (),
+    "docs/occupancy_euskadi_euv.md": (),
+    "docs/occupancy_euskadi_bizigune.md": (),
+    "evidence/pages/politica.md": (ANY,),
+    "evidence/pages/afirmaciones.md": (ANY,),
+    "evidence/pages/renta.md": (
+        "CLAIMS:anchor",
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "IPVA_CLAIMS",
+        "VUT_RENT_CLAIMS",
+        "barrios_bcn_yield",
+        "cadastre_eras",
+        "madrid_vacancy",
+        "serpavi",
+    ),
+    "evidence/pages/microsimulacion.md": (ANY,),
+    "docs/explorations/catalonia_rent_control.md": (ANY,),
+    "docs/explorations/ipva_rent_index.md": (ANY,),
+    "docs/explorations/proh_households.md": (
+        "CLAIMS:deficit",
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "CLAIMS:synthesis",
+        "OCCUPANCY_CLAIMS",
+        "PROH_CLAIMS",
+        "barrios_bcn_yield",
+        "cadastre_era_surface",
+        "cadastre_province",
+        "censo_vintage",
+        "ratio_ccaa",
+    ),
+    "docs/explorations/vut_stock.md": (ANY,),
+    "docs/explorations/vut_rent_overlap.md": (ANY,),
+    "docs/explorations/availability_split.md": (ANY,),
+    "docs/explorations/panel_adjusted.md": (ANY,),
+    "docs/explorations/panel_tourist.md": (ANY,),
+    "docs/explorations/panel_saiz.md": (ANY,),
+    "docs/explorations/panel_saiz_municipal.md": (ANY,),
+    "docs/explorations/saiz_gis_probe.md": (ANY,),
+    "docs/explorations/ratio_ccaa.md": (ANY,),
+    "docs/explorations/serpavi.md": (ANY,),
+    "docs/explorations/tourist_rents.md": (ANY,),
+    "docs/explorations/panel_provincial.md": (ANY,),
+    "docs/explorations/panel_quarterly.md": (ANY,),
+    "docs/explorations/absorption_hypothesis.md": (ANY,),
+    "docs/explorations/iv_migration.md": (ANY,),
+    "docs/explorations/boom_bust_vs_tightening.md": (ANY,),
+    "docs/explorations/credit_cycle.md": (ANY,),
+    "docs/explorations/affordability.md": (ANY,),
+    "docs/explorations/young_squeeze.md": (ANY,),
+    "docs/explorations/madrid_municipios.md": (ANY,),
+    "docs/explorations/barcelona_municipios.md": (ANY,),
+    "docs/explorations/valencia_municipios.md": (
+        "CLAIMS:affordability",
+        "CLAIMS:barcelona",
+        "CLAIMS:municipios",
+        "granada_distritos",
+        "malaga_barrios",
+        "municipios_nacional",
+        "panel_adjusted",
+        "serpavi",
+    ),
+    "docs/explorations/sevilla_municipios.md": (
+        "CLAIMS:municipios",
+        "CLAIMS:ratio_ccaa",
+        "cadastre_eras",
+        "cadastre_vacancy",
+        "ratio_ccaa",
+    ),
+    "docs/explorations/municipios_nacional.md": (ANY,),
+    "docs/explorations/barrios_madrid.md": (ANY,),
+    "docs/explorations/barrios_sevilla.md": (
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "OCCUPANCY_CLAIMS",
+        "PROH_CLAIMS",
+        "censo_vintage",
+        "ratio_ccaa",
+    ),
+    "docs/explorations/madrid_vs_valencia.md": (ANY,),
+    "docs/explorations/censo_anual_probe.md": (ANY,),
+    "docs/explorations/serpavi_probe.md": (ANY,),
+    "docs/explorations/identification.md": (ANY,),
+    "docs/explorations/cadastre_eras.md": (ANY,),
+    "docs/explorations/cadastre_age_rent.md": (ANY,),
+    "docs/explorations/cadastre_era_rehab.md": (
+        "ECP_HOUSEHOLD_CLAIMS",
+        "SENSITIVITY_CLAIMS",
+        "cadastre_age_rent",
+        "cadastre_era_quality",
+        "cadastre_era_rehab",
+        "cadastre_eras",
+        "cadastre_households",
+        "hypothesis_01",
+        "panel_adjusted",
+        "ratio_ccaa",
+        "serpavi",
+    ),
+    "docs/explorations/cadastre_era_quality.md": (ANY,),
+    "docs/explorations/cadastre_era_surface.md": (
+        "CLAIMS:municipios",
+        "MICROSIM_CLAIMS",
+        "OCCUPANCY_CLAIMS",
+        "PROH_CLAIMS",
+        "barrios_bcn_yield",
+        "cadastre_capitals",
+        "cadastre_era_rehab",
+        "cadastre_era_surface",
+        "cadastre_eras",
+        "madrid_vacancy",
+    ),
+    "docs/explorations/cadastre_vacancy_alignment.md": (ANY,),
+    "docs/explorations/cadastre_household_alignment.md": (ANY,),
+    "docs/explorations/cadastre_capitals.md": (ANY,),
+    "docs/explorations/provincial_coverage.md": (
+        "IPVA_CLAIMS",
+        "OCCUPANCY_CLAIMS",
+        "cadastre_eras",
+        "cadastre_province",
+        "province_inventory",
+    ),
+    "docs/explorations/cadastre_province.md": (ANY,),
+    "docs/explorations/cadastre_malaga_barrios.md": (ANY,),
+    "docs/explorations/cadastre_granada_distritos.md": (
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "CLAIMS:synthesis",
+        "ECP_HOUSEHOLD_CLAIMS",
+        "MICROSIM_CLAIMS",
+        "PANEL_SAIZ_MUNI_CLAIMS",
+        "cadastre_capitals",
+        "cadastre_eras",
+        "granada_distritos",
+        "ratio_ccaa",
+        "tourist_rents",
+    ),
+    "docs/explorations/capital_geometries.md": (),
+    "docs/explorations/censo_vintage.md": (ANY,),
+    "docs/explorations/credit_probe.md": (ANY,),
+    "docs/explorations/construction_probe.md": (),
+    "docs/explorations/valor_referencia_probe.md": (),
+    "docs/occupancy_availability.md": (ANY,),
+    "docs/explorations/deficit_vivienda.md": (
+        "CLAIMS:anchor",
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "IPVA_CLAIMS",
+        "LEDGER_CLAIMS",
+        "PROH_CLAIMS",
+        "cadastre_households",
+        "deficit_vivienda",
+        "panel_tourist",
+        "tourist_inversion",
+    ),
+}
+
+
 def claim_expectations() -> list[tuple[float, float]]:
     """All (expected, tol) pairs the audit checks. Single source of truth.
 
@@ -1548,9 +1868,14 @@ def main() -> int:
         return 1
     print(f"claim expectations extracted: {len(claims)} (matches audit value claims)")
     failures = 0
+    groups = claim_groups()
+    any_docs = 0
     for rel in COVERED_DOCS:
         text = (ROOT / rel).read_text()
         allowed = [(v, why) for v, why in ALLOW.get(rel, [])]
+        declared = ORIGINS.get(rel, (ANY,))
+        if ANY in declared:
+            any_docs += 1
         unmatched = []
         if rel in SPANISH_THOUSANDS:
             text = join_spanish_thousands(text)
@@ -1561,18 +1886,35 @@ def main() -> int:
                 # not need allowlist entries; no claim pins a whole number in
                 # that range, which is asserted in tests/test_doc_numbers_years.py.
                 continue
-            if any(abs(val - e) <= t + slack for e, t in claims):
-                continue
+            # An allowlisted figure is permitted whatever else it collides
+            # with, so this runs before attribution: a threshold that happens
+            # to equal some claim elsewhere must not start failing here.
             if any(abs(val - v) <= 1e-9 for v, _ in allowed):
                 continue
-            unmatched.append((val, ctx))
+            if not any(abs(val - e) <= t + slack for e, t in claims):
+                unmatched.append((val, ctx, "no claim at all"))
+                continue
+            if ANY in declared or any(
+                abs(val - e) <= t + slack for e, t, g in groups if g in declared
+            ):
+                continue
+            # A real claim, but from a group this doc never quoted: the value
+            # check alone would have accepted it (54.5% of the 3-decimal range
+            # in [-1, 1] does), so name where it came from.
+            owners = sorted({g for e, t, g in groups if abs(val - e) <= t + slack})
+            unmatched.append((val, ctx, ", ".join(owners)))
         if unmatched:
-            print(f"[FAIL] {rel}: {len(unmatched)} numbers match no claim/allowlist entry")
-            for val, ctx in unmatched:
-                print(f"    {val:g} :: {ctx}")
+            print(f"[FAIL] {rel}: {len(unmatched)} numbers match no permitted claim")
+            for val, ctx, why in unmatched:
+                print(f"    {val:g} :: {ctx}  [{why}]")
+            print(f"    permitted groups: {', '.join(declared)}")
             failures += len(unmatched)
         else:
             print(f"[OK] {rel}: all numbers match claims or allowlist")
+    print(
+        f"origin gate: {len(COVERED_DOCS) - any_docs} docs pinned to their claim groups, "
+        f"{any_docs} declared ANY"
+    )
     return 1 if failures else 0
 
 
