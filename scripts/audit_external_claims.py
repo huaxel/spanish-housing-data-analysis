@@ -7123,6 +7123,33 @@ def _print_coverage(report: dict[str, dict]) -> None:
         print(f"    claims:  {', '.join(entry['claims']) or 'NONE'}")
 
 
+def ledger(results: list[dict]) -> dict[str, dict]:
+    """Group the refusals by the missing input they name.
+
+    Every key in `MISSING` is present even when no claim names it, so a gap
+    nobody has mined yet is visible as an empty row rather than absent from
+    the report.
+    """
+    report: dict[str, dict] = {
+        key: {"label": label, "claims": []} for key, label in MISSING.items()
+    }
+    for result in results:
+        if result["missing"]:
+            report[result["missing"]]["claims"].append(result["id"])
+    return report
+
+
+def _print_ledger(missing_report: dict[str, dict]) -> None:
+    """The refusal agenda: what the audit cannot decide, and who needs it."""
+    ordered = sorted(missing_report.items(), key=lambda item: (-len(item[1]["claims"]), item[0]))
+    total = sum(len(entry["claims"]) for entry in missing_report.values())
+    print(f"refusal ledger ({total} claims over {len(missing_report)} missing inputs):")
+    for key, entry in ordered:
+        print(f"  {len(entry['claims']):>2}  {key}: {entry['label']}")
+        if entry["claims"]:
+            print(f"      {', '.join(entry['claims'])}")
+
+
 def main() -> int:
     marts = PROCESSED / "marts.duckdb"
     if not marts.exists():
@@ -7131,18 +7158,15 @@ def main() -> int:
     con = duckdb.connect(str(marts), read_only=True)
 
     results = [evaluate(r, con) for r in RECORDS]
-    missing_report: dict[str, dict] = {
-        key: {"label": label, "claims": []} for key, label in MISSING.items()
-    }
-    for result in results:
-        if result["missing"]:
-            missing_report[result["missing"]]["claims"].append(result["id"])
+    missing_report = ledger(results)
     for result in results:
         _print(result)
 
     report = coverage(results)
     if "--coverage" in sys.argv[1:]:
         _print_coverage(report)
+    if "--ledger" in sys.argv[1:]:
+        _print_ledger(missing_report)
 
     counts: dict[str, int] = {}
     for result in results:

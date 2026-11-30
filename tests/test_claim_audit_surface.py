@@ -527,3 +527,91 @@ def test_the_table_reports_each_verdict_and_fraction_as_often_as_it_occurs():
         assert len(in_table) == count, (
             f"the table quotes ({fraction}) {len(in_table)} times, the artifact has {count}"
         )
+
+
+def _flat(text: str) -> str:
+    """A sentence reduced to what it says, not how the outlet set it.
+
+    Reprints differ in whitespace, quotation marks and closing punctuation;
+    those are typography, not a second claim.
+    """
+    text = text.lower().replace("\u00a0", " ")
+    text = re.sub(r"[«»\"'`´‘’“”]", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text.rstrip(" .,;:…!?")
+
+
+def test_no_two_records_print_the_same_quote():
+    """«One claim keeps one record however many outlets print it.»
+
+    The rule is in the document, so it is checked here: a second outlet's
+    identical print earns a note in the first record's caveats, not a row of
+    its own. Two rows for one sentence double its weight in every tally.
+    """
+    seen: dict[str, str] = {}
+    dupes = []
+    for record in audit.RECORDS:
+        flat = _flat(record.quote)
+        if flat in seen:
+            dupes.append((seen[flat], record.id))
+        seen[flat] = record.id
+    assert not dupes, f"records quoting the same sentence: {dupes}"
+
+
+def test_no_two_records_assert_the_same_proposition():
+    """Same sentence is not the only way to duplicate a claim.
+
+    A record whose `proposition` restates another's is the same claim in
+    different words, and would be counted twice by every table in the docs.
+    """
+    seen: dict[str, str] = {}
+    dupes = []
+    for record in audit.RECORDS:
+        flat = _flat(record.proposition)
+        if flat in seen:
+            dupes.append((seen[flat], record.id))
+        seen[flat] = record.id
+    assert not dupes, f"records asserting the same proposition: {dupes}"
+
+
+def test_record_ids_are_unique():
+    """Ids are the audit's keys: the docs, the artifact and the ledger use them."""
+    ids = [record.id for record in audit.RECORDS]
+    dupes = sorted({i for i in ids if ids.count(i) > 1})
+    assert not dupes, f"duplicate record ids: {dupes}"
+
+
+def test_the_ledger_prints_every_gap_and_its_claims(capsys):
+    """`--ledger` is the refusal agenda: what cannot be decided, and who needs it.
+
+    It is built from the records, not from prose, so a claim added to a pass
+    and left undecided shows up here without anyone editing a list.
+    """
+    results = [
+        {"id": r.id, "missing": r.missing, "verdict": "UNVERIFIABLE" if r.missing else "SUPPORTED"}
+        for r in audit.RECORDS
+    ]
+    report = audit.ledger(results)
+    audit._print_ledger(report)
+    printed = capsys.readouterr().out
+
+    assert set(report) == set(audit.MISSING), "the ledger must carry every declared gap"
+    total = sum(len(entry["claims"]) for entry in report.values())
+    assert f"refusal ledger ({total} claims over {len(report)} missing inputs):" in printed
+    assert total == sum(1 for r in audit.RECORDS if r.missing)
+    for key, entry in report.items():
+        assert key in printed, f"{key} absent from the printed ledger"
+        for claim in entry["claims"]:
+            assert claim in printed, f"{claim} absent from the printed ledger"
+
+    # Sorted by pressure: the gap blocking the most claims comes first.
+    rows = [line for line in printed.splitlines() if re.match(r"^ +\d+ +\w+:", line)]
+    assert len(rows) == len(report)
+    printed_counts = [int(row.split()[0]) for row in rows]
+    assert printed_counts == sorted(printed_counts, reverse=True)
+
+
+def test_the_doc_advertises_the_ledger_command():
+    text = DOC.read_text(encoding="utf-8")
+    assert "--ledger" in text, "the refusal agenda's command is undocumented"
+    assert "--ledger" in (ROOT / "scripts" / "audit_external_claims.py").read_text(encoding="utf-8")

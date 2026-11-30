@@ -773,6 +773,13 @@ converts a debate into an audit finding. The list is also the service's
 agenda: the day a row gets a pinned file, its claims move from refusal to
 arithmetic.
 
+The agenda is printable rather than only readable here — `uv run python
+scripts/audit_external_claims.py --ledger` groups the refusals by missing
+input, heaviest first, and names the claims each one blocks. It is built from
+the records, so a claim mined and left undecided appears in it without anyone
+editing a list, and a row of this table cannot age without the command
+disagreeing.
+
 ### The twelfth pass: the fifth outlet of the same release, and the superlative that under-reaches
 
 The ABC piece of 2 November 2026 covers the same Incasòl quarter again —
@@ -1511,7 +1518,16 @@ Declare the `sources` the record rests on, by key in `SOURCES`; if the series it
 needs is not declared there, the record is auditing data the service never said
 it could read, and the test suite refuses it. An `UNVERIFIABLE` claim must also
 name its missing input, by key in `MISSING`: the refusal ledger is built from
-those keys, so its counts cannot drift from the records.
+those keys, so its counts cannot drift from the records; naming one on a
+decidable record and omitting one on a refusal are both refused.
+
+One claim keeps one record however many outlets print it. A second outlet's
+identical sentence belongs in the first record's `caveats` — «and Público
+printed it shorter» — not in a row of its own, because two rows for one
+sentence double its weight in every tally in this document. The suite holds
+that rule: quotes and propositions are compared after normalising case,
+quotation marks, whitespace and closing punctuation, and a collision fails
+with both ids.
 The artifact lands in `artifacts/external_claims.json` (git-ignored, rebuilt by
 `make audit`).
 
