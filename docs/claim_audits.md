@@ -175,6 +175,7 @@ Two rules keep it a service rather than an opinion column:
 | "en 2026 [el IRAV] se ha mantenido siempre por debajo del IPC, y es más estable que él" | Alquigest | `SUPPORTED` (6/6) |
 | "el IPC de octubre se situó en el 4,9% … a dos decimales, 4,90%" | OCU | `PARTIAL` (1/2) |
 | "el IRAV de octubre se fijó en el 2,57%" | OCU | `SUPPORTED` (1/1) |
+| "el inquilino medio dedica el 50% de su sueldo al alquiler; en Barcelona, el 76%" | La Vanguardia (Fotocasa) | `UNVERIFIABLE` |
 | "gráfico que compara los valores mensuales del IRAV y del IPC entre febrero y octubre de 2026" | OCU | `REFUTED` (0/2) |
 | "900 € al mes: el 4,9% son 44,10 €, el IRAV 23,13 € (923,13 €/mes), el tope del 2% son 18 €" | gibobs | `SUPPORTED` (4/4) |
 | "el IPC de septiembre es del 4,9% y el IRAV, del 2,54% — los últimos datos publicados" | calculalo.net | `SUPPORTED` (2/2) |
@@ -721,6 +722,7 @@ here:
 | OCU, 2026-11-13 (el gráfico del IRAV contra el IPC) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
 | gibobs, 2026-11 (la aritmética del recibo) | 1 | `SUPPORTED` |
 | calculalo.net, consultada 2026-11-30 | 1 | `SUPPORTED` |
+| La Vanguardia, 2026-06-01 (el esfuerzo de Fotocasa) | 1 | `UNVERIFIABLE` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -746,6 +748,7 @@ test — the same discipline the verdicts get:
 | a portal asking-price index | 3 |
 | the surface, term and down payment a purchase-effort ratio assumes (its price, rate and household income are pinned) | 1 |
 | the AEAT microdata behind the Banco de España's tax series | 1 |
+| the EAES gross salary per worker that the portals' effort rates divide by (the ADRH per-person income is pinned, the wage survey is not) | 1 |
 | the appraisal counts behind each tasado quarter | 1 |
 | CBRE's built-to-rent capital series | 1 |
 | the Govern's counterfactual model | 1 |
@@ -1357,6 +1360,49 @@ the mortgage claim in the same Público release gets a narrower refusal than
 before: its price, rate and income legs are all pinned now, and what is
 missing is the surface, term and down payment the Govern assumed — a "33%
 del salario" without those three is an assumption with a number beside it.
+
+### The twenty-ninth pass: two effort rates, one city, and the denominator that
+doubles it
+
+The same week the portals published effort rates, they published two
+different ones. idealista's 46% for Barcelona divides **asking** rents by a
+household's net income; Fotocasa's 76% for the province divides its own
+asking rents by **one earner's gross pay**. The audit refused both, and the
+income series declared last pass lets it say exactly why — with the only
+denominator it can pin.
+
+Contract rents against both pinned denominators, 4T2025, contract-weighted:
+
+| | renta neta del hogar | salario bruto por persona |
+| --- | --- | --- |
+| Cataluña | 23,28% | **46,91%** |
+| Provincia de Barcelona | 24,89% | **49,75%** |
+
+Fotocasa's titular «el 50% del sueldo» lands on the second column within
+four points and a thousand kilometres from the first. Nothing about a
+contract changed between them: dividing a rent by one salary instead of by
+a household's income doubles the effort, and every headline that says
+"la mitad del sueldo" is reporting the first denominator while reading as
+if it were the second. The audit's own register measure for the same rents
+is 23% — the number a household actually faces if it has two earners, and
+the one that never appears in the press release.
+
+The «76% en la provincia de Barcelona» does not reproduce on either
+denominator (49,75% is the per-earner ceiling with signed rents), which
+places it where the idealista figure was: it needs the asking price. So the
+sentence mixes two denominators and two numerators in one clause, and the
+only reason it reads as coherent is that both mistakes push the same way.
+
+What *does* reproduce is the direction: «tres puntos más que en 2024» comes
+out at +2,06 pp on the per-earner denominator with signed rents. The
+movement is real; the level is a choice of denominator.
+
+The ledger gains one key, `wage_gross` — the EAES gross salary per worker,
+which the portals divide by and the repo does not pin. It is the fifth time
+the audit has been able to name a missing input more precisely than the
+pass before, and the first where the honest finding is that the number is
+*not wrong*: the same rent, divided by a different household, is twice the
+burden.
 
 ## Limits
 

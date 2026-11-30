@@ -303,17 +303,22 @@ OCU_CHART = (
 RENTA_HOGAR = (Path("data/raw/parquet") / "adrh_renta_municipal.parquet").as_posix()
 
 
-def _esforc_lloguer_sql(where: str, q: str, anyo_renta: int = 2024) -> str:
-    """Contract-weighted rent effort: a year of contract rent over net income.
+def _esforc_lloguer_sql(
+    where: str, q: str, anyo_renta: int = 2024, indicador: str = "neta_hogar"
+) -> str:
+    """Contract-weighted rent effort: a year of contract rent over income.
 
-    Weighted by contracts, so it answers "what does a new tenant in this set of
-    municipios pay" rather than "what does the mean municipio pay".
+    The denominator is the argument, and it is the whole dispute: the portals
+    divide by one earner's gross pay (`bruta_persona`), which roughly doubles
+    the ratio against a household's net income (`neta_hogar`). Weighted by
+    contracts, so it answers "what does a new tenant in this set of municipios
+    pay" rather than "what does the mean municipio pay".
     """
     return (
         "select 100.0 * sum(x.contractes * (x.lloguer_eur * 12.0 / r.renta_eur))"
         " / sum(x.contractes)"
         f" from '{CAT}' x join '{RENTA_HOGAR}' r on r.codigo = x.codi"
-        f" and r.indicador = 'neta_hogar' and r.anyo = {anyo_renta}"
+        f" and r.indicador = '{indicador}' and r.anyo = {anyo_renta}"
         f" where x.quarter_label = '{q}' and ({where})"
         " and x.lloguer_eur is not null and x.contractes > 0"
     )
@@ -435,8 +440,9 @@ SOURCES: dict[str, Series] = {
     "renta_hogar": Series(
         name="renta_hogar",
         settles=(
-            "net household income by municipality, 2015 -> 2024 (INE ADRH): the "
-            "denominator of a rent-effort ratio, and municipal income gaps"
+            "net household income and gross personal income by municipality, "
+            "2015 -> 2024 (INE ADRH): either denominator of a rent-effort ratio, "
+            "and municipal income gaps"
         ),
         cannot=(
             "income for 2025 or 2026 (the atlas lags the register by two years), "
@@ -558,6 +564,10 @@ MISSING: dict[str, str] = {
     "cbre_btr": "CBRE's built-to-rent capital series",
     "vdp006_split": "the VDP006 age split of the free regime",
     "vdp006_municipal": "VDP006 municipal (capital-level) values",
+    "wage_gross": (
+        "the EAES gross salary per worker that the portals' effort rates divide by "
+        "(the ADRH per-person income is pinned, the wage survey is not)"
+    ),
     "appraisals": "the appraisal counts behind each tasado quarter",
     "zmrt_national": (
         "the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`)"
@@ -6482,6 +6492,84 @@ RECORDS: tuple[Record, ...] = (
             "publicado fue 4,92%, y un propietario que aplique el IRAV de la barra de "
             "septiembre (2,49) usará el de julio. El audit no califica la intención; "
             "fija que las etiquetas no corresponden.",
+        ),
+    ),
+    Record(
+        id="fotocasa-esforc-50",
+        source="La Vanguardia, 2026-06-01 (citing Fotocasa's salary report for 2025)",
+        url=(
+            "https://www.lavanguardia.com/economia/20260601/11552649/"
+            "inquilino-alquiler-vivienda-salario-sueldo-f.html"
+        ),
+        quote=(
+            "El inquilino medio ya dedica la mitad de su sueldo al pago del alquiler, "
+            "con Barcelona como la provincia donde mayor proporción se destina, un "
+            "76%, según un informe de Fotocasa que compara el salario con el pago del "
+            "arrendamiento."
+        ),
+        proposition=(
+            "En 2025 el inquilino medio dedicó el 50% de su sueldo bruto al alquiler, y "
+            "en la provincia de Barcelona el 76%."
+        ),
+        missing="wage_gross",
+        unverifiable=(
+            "El denominador del estudio es el salario bruto por trabajador (la EAES del "
+            "INE) y ese dato no está clavado —ni el salario de 2025 ni el de la ventana "
+            "que usa el portal—, y el 76% de Barcelona exige además el precio de oferta "
+            "que el propio portal publica. Ni el 50% ni el 76% se reproducen aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "el registro con el denominador del portal (salario bruto por persona), "
+                "Cataluña 4T2025 %",
+                _esforc_lloguer_sql("1 = 1", "2025Q4", indicador="bruta_persona"),
+                46.9072,
+                0.005,
+            ),
+            Check(
+                "el mismo registro con la renta neta del hogar, Cataluña 4T2025 %",
+                _esforc_lloguer_sql("1 = 1", "2025Q4"),
+                23.2791,
+                0.005,
+            ),
+            Check(
+                "provincia de Barcelona con salario bruto por persona, 4T2025 %",
+                _esforc_lloguer_sql("provincia = 'Barcelona'", "2025Q4", indicador="bruta_persona"),
+                49.7498,
+                0.005,
+            ),
+            Check(
+                "provincia de Barcelona con renta neta del hogar, 4T2025 %",
+                _esforc_lloguer_sql("provincia = 'Barcelona'", "2025Q4"),
+                24.8908,
+                0.005,
+            ),
+            Check(
+                "la subida de «tres puntos» entre 4T2024 y 4T2025, Cataluña, salario por "
+                "persona (pp)",
+                (
+                    f"select ({_esforc_lloguer_sql('1 = 1', '2025Q4', indicador='bruta_persona')})"
+                    f" - ({_esforc_lloguer_sql('1 = 1', '2024Q4', indicador='bruta_persona')})"
+                ),
+                2.0571,
+                0.005,
+            ),
+        ),
+        sources=("incasol", "renta_hogar"),
+        caveats=(
+            "El 50% no es falso: es la misma renta dividida por un sueldo y no por una "
+            "casa. Con el denominador del portal (salario bruto por persona), el registro "
+            "da 46,91% en Cataluña —el 50% del titular queda a cuatro puntos—, y 49,75% "
+            "en la provincia de Barcelona. Con la renta neta del hogar, la misma renta es "
+            "23,28% y 24,89%. El titular dobla el esfuerzo sin cambiar un solo contrato.",
+            "De las dos cifras de la pieza, la primera (50%) se sostiene sobre el registro "
+            "con ese denominador; la segunda (76% en Barcelona) no se alcanza con rentas "
+            "de contrato ni con salario por persona (49,75%), así que exige el precio de "
+            "oferta: es la brecha oferta-contrato otra vez, y aquí se ve que el titular "
+            "mezcla dos denominadores y dos numeradores en la misma frase.",
+            "El «tres puntos más que en 2024» reproduce casi exacto con el denominador del "
+            "portal (+2,06 pp entre 4T2024 y 4T2025 en Cataluña con rentas de contrato): "
+            "la dirección y el tamaño son correctos, lo que cambiaría es el nivel.",
         ),
     ),
     Record(

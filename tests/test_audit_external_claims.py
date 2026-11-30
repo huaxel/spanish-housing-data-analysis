@@ -843,6 +843,18 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert hipoteca["missing"] == "mortgage_effort"
     assert [c["pinned"] for c in hipoteca["contrast_checks"]] == [49915]
 
+    # Two effort rates, one city: the denominator is the whole difference.
+    fotocasa = results["fotocasa-esforc-50"]
+    assert fotocasa["verdict"] == "UNVERIFIABLE"
+    assert fotocasa["missing"] == "wage_gross"
+    assert [c["pinned"] for c in fotocasa["contrast_checks"]] == [
+        46.9072,
+        23.2791,
+        49.7498,
+        24.8908,
+        2.0571,
+    ]
+
     calculalo = results["calculalo-datos-septiembre"]
     assert calculalo["verdict"] == "SUPPORTED"
     assert [c["pinned"] for c in calculalo["checks"]] == [4.9161, 2.54]
