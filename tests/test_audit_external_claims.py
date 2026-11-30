@@ -494,6 +494,45 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert ine["verdict"] == "UNVERIFIABLE"
     assert all(c["ok"] is True for c in ine["contrast_checks"])
 
+    # The idealista two-year piece: the 261 fails against the register's 271
+    # municipios, the Tarragona arithmetic fails against its own levels, and
+    # the asking-price claims get contract-rent contrasts per city — four of
+    # the nine cities fell in the register while the index said all rose.
+    municipis = results["idealista261-municipis"]
+    assert municipis["verdict"] == "PARTIAL"
+    assert municipis["checks_passed"] == "1/2"
+    assert [c["pinned"] for c in municipis["checks"]] == [140, 271]
+    assert [c["ok"] for c in municipis["checks"]] == [True, False]
+
+    assert results["idealista-oferta-temporal"]["verdict"] == "UNVERIFIABLE"
+    assert sorted(c["pinned"] for c in results["idealista-oferta-temporal"]["contrast_checks"]) == [
+        12.8526,
+        22.2186,
+    ]
+
+    preu = results["idealista-preu-bcn-febrer"]
+    assert preu["verdict"] == "UNVERIFIABLE"
+    assert sorted(c["pinned"] for c in preu["contrast_checks"]) == [-4.7051, 4.6107]
+
+    tarragona = results["idealista-tarragona-159"]
+    assert tarragona["verdict"] == "REFUTED"
+    assert tarragona["checks_passed"] == "0/1"
+    assert tarragona["checks"][0]["pinned"] == 15.8416
+    assert all(c["ok"] is True for c in tarragona["contrast_checks"])
+
+    ciutats = results["idealista-dos-anys-ciutats"]
+    assert ciutats["verdict"] == "UNVERIFIABLE"
+    assert sorted(c["pinned"] for c in ciutats["contrast_checks"]) == [
+        -6.2908,
+        -4.7051,
+        2.2169,
+        11.4478,
+    ]
+    assert all(c["ok"] is True for c in ciutats["contrast_checks"])
+
+    assert results["idealista-esforc"]["verdict"] == "UNVERIFIABLE"
+    assert results["idealista-demanda"]["verdict"] == "UNVERIFIABLE"
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

@@ -129,6 +129,13 @@ Two rules keep it a service rather than an opinion column:
 | "Cataluña lidera con 921 (el 23%); siguen C. Valenciana (741), Andalucía (616) y Madrid (582)" | Europa Press | `SUPPORTED` (6/6) |
 | "por impago del alquiler: C. Valenciana lidera con 513; Cataluña (489), Madrid (454), Andalucía (355)" | Europa Press | `SUPPORTED` (5/5) |
 | "3.703 ejecuciones hipotecarias sobre viviendas habituales; 7.141 ejecuciones iniciadas en 2T2026" | Europa Press, citing INE | `UNVERIFIABLE` |
+| "140 municipios en marzo… hasta un total de 261 territorios catalanes" | idealista/news | `PARTIAL` (1/2) |
+| "el 64% de la oferta de alquiler en Barcelona era temporal a cierre de 2025 (el 34% en marzo de 2024)" | idealista/data | `UNVERIFIABLE` |
+| "Barcelona: 23,4 €/m² en febrero de 2026, −2,4% mensual y −1,2% anual" | idealista | `UNVERIFIABLE` |
+| "Tarragona: repunte del 15,9% (de 10,1 a 11,7 €/m²)" | idealista | `REFUTED` (0/1) |
+| "todas las ciudades presentan rentas más altas que frente a marzo de 2024 (Tarragona +15,9%, Barcelona +12,9%…)" | idealista | `UNVERIFIABLE` |
+| "tasa de esfuerzo del 38% en España; 46% en Barcelona y Badalona, 41% en Hospitalet" | idealista | `UNVERIFIABLE` |
+| "la demanda se disparó un 57% en Barcelona; 65 familias por cada anuncio" | idealista/data | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -565,7 +572,7 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Sixty-five claims from eighteen pieces, read across outlets, sort into a
+Seventy-two claims from nineteen pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
 balance by EFE and El País, the 2T2026 analysis by four — and those are the
@@ -649,6 +656,7 @@ here:
 | Público, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×2, `UNVERIFIABLE` ×7 |
 | ABC, 2026-11-02 (2T2026) | 3 | `SUPPORTED`, `PARTIAL`, `UNVERIFIABLE` |
 | Europa Press, 2026-09-24 (CGPJ 1T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
+| idealista/news, 2026-03-16 (dos años del tope) | 7 | `PARTIAL`, `REFUTED`, `UNVERIFIABLE` ×5 |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -658,17 +666,18 @@ decimal. The audit's most repeatable lesson is that care, not access,
 decides most verdicts.
 
 **The missing inputs, as named by the records that needed them** — the
-ledger's refusal surface, with a count behind each: a stock of tenancies in
-force (four claims), the unsuppressed aggregate (five), the Govern's
-counterfactual model (two), the surface of rented floors in m² (two), the
-quarterly Catalan CPI (two), portal listings (two), and the enforcement
-statistics (one). Four more are one-offs the coverage table already
-declares: the national ZMRT totals (awaiting the seven BOE resolutions in
-`make fetch`), the AEAT microdata behind the Banco de España's tax series,
-the mortgage-effort and transaction-price pair behind the purchase
-paragraph, and the INE's statistic of foreclosure proceedings started. Each
-is publishable by whoever owns it, and until then each converts a debate
-into an audit finding.
+ledger's refusal surface, one record counted once, with a count behind
+each: the unsuppressed aggregate (five claims), a stock of tenancies in
+force (four), portal listings (four), the portal asking-price index (two),
+the surface of rented floors in m² (two), the quarterly Catalan CPI (two),
+the mortgage-effort rate (two), the Govern's counterfactual model (one),
+and the enforcement statistics (one). Four more are one-offs the coverage
+table already declares: the national ZMRT totals (awaiting the seven BOE
+resolutions in `make fetch`), the AEAT microdata behind the Banco de
+España's tax series, the Govern's transaction-price series behind the
+purchase paragraph, and the INE's statistic of foreclosure proceedings
+started. Each is publishable by whoever owns it, and until then each
+converts a debate into an audit finding.
 
 ### The twelfth pass: the fifth outlet of the same release, and the superlative that under-reaches
 
@@ -725,6 +734,42 @@ rose) — the piece itself explains why both can be true, and the coverage
 table now names the INE statistic as something the `desahucios` series
 cannot settle. The series' declared surface also grew: it now settles CCAA
 aggregations, because a claim has actually used them.
+
+### The fourteenth pass: the asking-price index, answered city by city from the
+register
+
+The idealista two-year piece of 16 March 2026 — the same anniversary as El
+País's retrospective, from the other side of the debate — is the audit's
+richest asking-versus-contract comparison, because its nine cities all sit in
+the register. Its one decidable geography claim fails by ten: the March
+application's 140 municipios reproduce, the October total does not — the
+register pins 271, the piece prints 261, and its own sentence fixes the unit.
+
+The asking-price records are unprintable by construction (the portal's
+index has no pinned series), but two things are gradeable. First, internal
+arithmetic: Tarragona's «repunte del 15,9% (de 10,1 a 11,7 €/m²)» — the
+levels the sentence itself gives produce 15,84%, which rounds to 15,8, not
+15,9. The audit's second REFUTED-by-internal-arithmetic, 0,06 points wide,
+with the unrounded-index explanation recorded. Second, the contrasts: over
+the same two years, the contract rents *fell* in Barcelona (−4,71%),
+Hospitalet (−6,29%), Girona (−1,64%) and Lleida (−1,69%) while the index
+said «todas las ciudades presentan rentas más altas que frente a marzo de
+2024». Every city's asking rise exceeds its contract rise; Badalona is the
+one place the two nearly touch (+10,3% asking, +11,45% contract). Neither
+series refutes the other — what is asked and what is signed are different
+things — but a reader given only one of them cannot see the divergence the
+cap produced.
+
+The oferta-temporal claim makes the same point in one number: the piece's
+64% seasonal share is of listings *active* at the close of 2025; the
+register's seasonal share of contracts *signed* in 2025 is 22,22% (and was
+12,85% in 1T2024, against the piece's 34% of listings). Direction shared,
+levels from different worlds — most seasonal listings never become
+registered seasonal contracts. And the February price record shows the two
+series moving in opposite signs in the same months: asking −1,2% annual in
+February 2026, contract rents +4,61% in the nearest quarter. The demand and
+effort paragraphs name their own missing inputs — portal leads and
+city-level household incomes — and join the refusal ledger.
 
 ## Limits
 

@@ -172,6 +172,16 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
         63: "sixty-three",
         64: "sixty-four",
         65: "sixty-five",
+        66: "sixty-six",
+        67: "sixty-seven",
+        68: "sixty-eight",
+        69: "sixty-nine",
+        70: "seventy",
+        71: "seventy-one",
+        72: "seventy-two",
+        73: "seventy-three",
+        74: "seventy-four",
+        75: "seventy-five",
     }
     roadmap = " ".join(ROADMAP.read_text(encoding="utf-8").split())
     assert f"audits {words[len(records)]} published claims" in roadmap

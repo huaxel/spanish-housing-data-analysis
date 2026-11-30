@@ -3669,6 +3669,332 @@ RECORDS: tuple[Record, ...] = (
             "(estadística de ejecuciones hipotecarias), que no está clavada.",
         ),
     ),
+    Record(
+        id="idealista261-municipis",
+        source="idealista/news, 2026-03-16 (on the ZMRT's second anniversary)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/03/16/"
+            "888113-dos-anos-de-alquiler-en-zonas-tensionadas-en-cataluna-"
+            "espantada-de-la-oferta-y-una"
+        ),
+        quote=(
+            "En marzo la aplicó en 140 municipios, con las cuatro capitales "
+            "catalanas, para ampliarlo en octubre hasta un total de 261 territorios "
+            "catalanes."
+        ),
+        proposition=(
+            "El tope se aplicó en marzo de 2024 en 140 municipios y en octubre se "
+            "amplió hasta un total de 261 territorios catalanes."
+        ),
+        checks=(
+            Check(
+                "municipios de la oleada 1 (marzo de 2024)",
+                f"(select count(distinct codi) from '{CAT}' where wave = 1)",
+                140,
+            ),
+            Check(
+                "total de municipios con tope (las dos oleadas)",
+                f"(select count(distinct codi) from '{CAT}' where wave in (1, 2))",
+                261,
+            ),
+        ),
+        sources=("zmrt",),
+        caveats=(
+            "El 140 reproduce exactamente (oleada 1); el total no: el registro clava "
+            "140 + 131 = 271 municipios, diez más que el «261 territorios» de la "
+            "frase. La propia frase fija la unidad («140 municipios… hasta un total "
+            "de 261»), y la cifra no sale de ninguna construcción del registro. Es "
+            "el mismo registro cuyo 271 catalán ya reprodujo la escala nacional de "
+            "Filtrent (zmrt-national-scale).",
+        ),
+    ),
+    Record(
+        id="idealista-oferta-temporal",
+        source="idealista/news, 2026-03-16 (citing idealista/data portal listings)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/03/16/"
+            "888113-dos-anos-de-alquiler-en-zonas-tensionadas-en-cataluna-"
+            "espantada-de-la-oferta-y-una"
+        ),
+        quote=(
+            "El alquiler de temporada ya suponía a cierre de 2025 casi el 64% de toda "
+            "la oferta de arrendamientos en la capital catalana. […] En marzo de "
+            "2024, el alquiler temporal significaba el 34% de la oferta en "
+            "arrendamiento en Barcelona."
+        ),
+        proposition=(
+            "A cierre de 2025, el 64% de la oferta de alquiler en Barcelona era "
+            "temporal; en marzo de 2024 era el 34%."
+        ),
+        unverifiable=(
+            "Es la composición del stock anunciado en el portal: oferta publicada, "
+            "no depósitos. Ninguna serie clavada cuenta anuncios activos por "
+            "modalidad — la misma carencia que los anuncios de Fedea "
+            "(xataka-fedea-anuncios)."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que sí está clavado: cuota de temporada sobre los contratos "
+                "firmados en Barcelona, 1T2024 %",
+                _cat_temporada_share_scope(BCN, "quarter_label='2024Q1'"),
+                12.8526,
+                0.05,
+            ),
+            Check(
+                "cuota de temporada sobre los contratos firmados en Barcelona, 2025 %",
+                _cat_temporada_share_scope(BCN, "anyo=2025"),
+                22.2186,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "La dirección coincide —la temporada crece en ambos mundos— pero los "
+            "niveles son de otro planeta: el 64% es sobre los anuncios activos al "
+            "cierre; el 22,22% clavado es sobre los contratos firmados en 2025 (el "
+            "12,85% en 1T2024). Ambas cosas pueden ser ciertas a la vez: la oferta "
+            "que se anuncia y los contratos que se firman y depositan son series "
+            "distintas, y la brecha entre las dos dice que la mayoría de los "
+            "anuncios de temporada no termina en contrato de temporada depositado.",
+        ),
+    ),
+    Record(
+        id="idealista-preu-bcn-febrer",
+        source="idealista/news, 2026-03-16 (citing idealista's asking-price index)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/03/16/"
+            "888113-dos-anos-de-alquiler-en-zonas-tensionadas-en-cataluna-"
+            "espantada-de-la-oferta-y-una"
+        ),
+        quote=(
+            "la ciudad de Barcelona se mantiene como el mercado más caro de "
+            "Cataluña, con un precio medio de 23,4 €/m2 en febrero de 2026, pese a "
+            "registrar descensos tanto en su tasa mensual (-2,4%) como en la anual "
+            "(-1,2%)."
+        ),
+        proposition=(
+            "Febrero 2026: el precio de oferta del alquiler en Barcelona es 23,4 "
+            "€/m², −2,4% mensual y −1,2% anual."
+        ),
+        unverifiable=(
+            "Es el índice de precios de oferta del portal: niveles y tasas "
+            "mensuales, sin serie clavada. El registro de fianzas es trimestral y "
+            "cuenta rentas de contrato, no lo que se pide (la reserva del 94% de "
+            "Fotocasa, fotocasa-94pct)."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que sí está clavado: renta de contrato en Barcelona, interanual "
+                "1T2025→1T2026 %",
+                _cat_rent(BCN, "2025Q1", "2026Q1"),
+                4.6107,
+                0.05,
+            ),
+            Check(
+                "renta de contrato en Barcelona, 1T2024→1T2026 (los dos años del tope) %",
+                _cat_rent(BCN, "2024Q1", "2026Q1"),
+                -4.7051,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los signos se cruzan: la oferta del portal cae un 1,2% anual en "
+            "febrero y la renta de los contratos firmados sube un +4,61% en el "
+            "trimestre más cercano (1T2026), recuperándose del mínimo de 1.087,22 € "
+            "de 1T2025. Oferta y contrato son series distintas con direcciones "
+            "distintas en los mismos meses — ni una refuta a la otra, y el lector "
+            "necesita las dos para leer el mercado.",
+        ),
+    ),
+    Record(
+        id="idealista-tarragona-159",
+        source="idealista/news, 2026-03-16 (citing idealista's asking-price index)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/03/16/"
+            "888113-dos-anos-de-alquiler-en-zonas-tensionadas-en-cataluna-"
+            "espantada-de-la-oferta-y-una"
+        ),
+        quote=(
+            "El mayor incremento de las rentas en estos dos años se observa en "
+            "Tarragona, con un repunte del 15,9% respecto a entonces (de 10,1 a 11,7 "
+            "€/m2)."
+        ),
+        proposition=(
+            "Los precios de oferta en Tarragona subieron un 15,9% en dos años, de 10,1 a 11,7 €/m²."
+        ),
+        checks=(
+            Check(
+                "aritmética interna de la propia frase: 10,1 → 11,7 €/m² %",
+                "select 100.0 * 11.7 / 10.1 - 100.0",
+                15.9,
+                0.05,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "lo que sí está clavado: renta de contrato en Tarragona, 1T2024→1T2026 %",
+                _cat_rent("codi = '43148'", "2024Q1", "2026Q1"),
+                2.2169,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los dos niveles que la propia frase da no producen el porcentaje que "
+            "imprime: 11,7/10,1 = +15,84%, que redondea a 15,8, no a 15,9. La "
+            "diferencia (0,06 puntos) puede venir de redondear el índice sin "
+            "redondear antes — pero la frase se califica como se imprime, con los "
+            "niveles que ella misma aporta (la misma regla que el 94% de Fotocasa: "
+            "fotocasa-94pct).",
+            "El contraste clavado: la renta de los contratos firmados en Tarragona "
+            "subió +2,22% en esos dos años, no +15,9% — la oferta del portal y el "
+            "contrato depositado vuelven en direcciones muy distintas.",
+        ),
+    ),
+    Record(
+        id="idealista-dos-anys-ciutats",
+        source="idealista/news, 2026-03-16 (citing idealista's asking-price index)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/03/16/"
+            "888113-dos-anos-de-alquiler-en-zonas-tensionadas-en-cataluna-"
+            "espantada-de-la-oferta-y-una"
+        ),
+        quote=(
+            "Todas las ciudades analizadas presentan rentas del alquiler más altas "
+            "que frente a marzo de 2024, cuando acababan de empezar a aplicarse las "
+            "medidas dispuestas por las zonas tensionadas en vivienda. El mayor "
+            "incremento de las rentas en estos dos años se observa en Tarragona, "
+            "con un repunte del 15,9% respecto a entonces (de 10,1 a 11,7 €/m2). Le "
+            "siguen Barcelona, con un alza del 12,9%, y Terrassa, con un 12%. "
+            "También muestran crecimientos de doble dígito ciudades como Mataró "
+            "(10,8%) y Badalona (10,3%). En contraste, las subidas más moderadas se "
+            "registran en Hospitalet (5,7%) y Sabadell (6,7%), junto a Sant Cugat "
+            "del Vallès (7,2%), Lleida (8,5%) y Girona (9,6%)."
+        ),
+        proposition=(
+            "Frente a marzo de 2024, las rentas (de oferta) suben en las nueve "
+            "ciudades: Tarragona +15,9%, Barcelona +12,9%, Terrassa +12%, Mataró "
+            "+10,8%, Badalona +10,3%, Sant Cugat +7,2%, Lleida +8,5%, Girona +9,6%, "
+            "Hospitalet +5,7% y Sabadell +6,7%."
+        ),
+        unverifiable=(
+            "Son los dos años del índice de oferta del portal, ciudad a ciudad: "
+            "ninguna serie clavada mide lo que se pide en anuncios. Sólo la "
+            "aritmética interna de Tarragona es decidible (idealista-tarragona-159)."
+        ),
+        contrast_checks=(
+            Check(
+                "renta de contrato Barcelona, 1T2024→1T2026 %",
+                _cat_rent(BCN, "2024Q1", "2026Q1"),
+                -4.7051,
+                0.05,
+            ),
+            Check(
+                "renta de contrato Hospitalet, 1T2024→1T2026 %",
+                _cat_rent("codi = '08101'", "2024Q1", "2026Q1"),
+                -6.2908,
+                0.05,
+            ),
+            Check(
+                "renta de contrato Tarragona, 1T2024→1T2026 %",
+                _cat_rent("codi = '43148'", "2024Q1", "2026Q1"),
+                2.2169,
+                0.05,
+            ),
+            Check(
+                "renta de contrato Badalona, 1T2024→1T2026 %",
+                _cat_rent("codi = '08015'", "2024Q1", "2026Q1"),
+                11.4478,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El contraste es el hallazgo: en los mismos dos años, la renta de los "
+            "contratos firmados cayó en Barcelona (−4,71%) y en Hospitalet "
+            "(−6,29%), y también en Girona (−1,64%) y Lleida (−1,69%), mientras el "
+            "índice de oferta dice que «todas las ciudades presentan rentas más "
+            "altas». Ambas lecturas miden series distintas — lo que se pide contra "
+            "lo que se firma — y en las ciudades del tope la primera sube mientras "
+            "la segunda baja: es la divergencia oferta-contrato en su forma más "
+            "pura.",
+            "Badalona es el caso en que las dos series casi coinciden (+10,3% "
+            "oferta, +11,45% contrato): la divergencia no es uniforme, y eso también "
+            "es información.",
+        ),
+    ),
+    Record(
+        id="idealista-esforc",
+        source="idealista/news, 2026-03-16 (citing idealista's effort-rate study)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/03/16/"
+            "888113-dos-anos-de-alquiler-en-zonas-tensionadas-en-cataluna-"
+            "espantada-de-la-oferta-y-una"
+        ),
+        quote=(
+            "El porcentaje de los ingresos del hogar necesario para acceder a una "
+            "vivienda en alquiler se encuentra en el 38% de todos los ingresos "
+            "netos de una familia media en España, según un estudio publicado por "
+            "idealista basado en los datos del cuarto trimestre de 2025. […] "
+            "sobrepasando los límites recomendados por los expertos en el caso del "
+            "alquiler en Barcelona y Badalona (ambos con un 46%) o en Hospitalet de "
+            "Llobregat (41%), donde más ha subido el esfuerzo con más de seis "
+            "puntos básicos frente a 2024."
+        ),
+        proposition=(
+            "La tasa de esfuerzo de alquiler es el 38% en España (4T2025), el 46% "
+            "en Barcelona y Badalona y el 41% en Hospitalet (+6 puntos desde 2024)."
+        ),
+        unverifiable=(
+            "La tasa de esfuerzo necesita la renta líquida de los hogares por "
+            "ciudad sobre la misma ventana: ninguna serie clavada la publica (la "
+            "tasación es un €/m² sin rentas, y el registro cuenta depósitos, no "
+            "ingresos). Ni el 38%, ni el 46%, ni el 41% son decidibles aquí."
+        ),
+        sources=("tasaciones",),
+        caveats=(
+            "No hay contraste posible: el esfuerzo es un ratio sobre rentas de "
+            "hogares que este repo no clava a nivel de ciudad. La serie que lo "
+            "decidiría —renta disponible por hogar por municipio— existe (INE, "
+            "AEAT) pero no está clavada.",
+        ),
+    ),
+    Record(
+        id="idealista-demanda",
+        source="idealista/news, 2026-03-16 (citing idealista/data demand metrics)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/03/16/"
+            "888113-dos-anos-de-alquiler-en-zonas-tensionadas-en-cataluna-"
+            "espantada-de-la-oferta-y-una"
+        ),
+        quote=(
+            "En Barcelona, la demanda también se ha disparado un 57%, pero por debajo "
+            "de las otras capitales, como Girona (97%) y Tarragona (68%). […] "
+            "Barcelona es el gran mercado donde la competencia por encontrar una "
+            "vivienda de alquiler es mayor, con 65 familias por cada anuncio, frente "
+            "a los 34 contactos de media nacional."
+        ),
+        proposition=(
+            "La demanda de alquiler (del portal) subió un 57% en Barcelona en dos "
+            "años (Girona +97%, Tarragona +68%), con 65 familias por anuncio frente "
+            "a los 34 contactos de media nacional."
+        ),
+        unverifiable=(
+            "Los «leads» y contactos por anuncio son demanda de portal: ninguna "
+            "serie clavada los cuenta (la misma carencia que los 462 contactos de "
+            "Fedea, xataka-fedea-anuncios). Ni los porcentajes ni las familias por "
+            "anuncio son decidibles aquí."
+        ),
+        sources=("incasol",),
+        caveats=(
+            "No hay contraste posible desde las series clavadas: el registro cuenta "
+            "depósitos firmados, no interés de demanda. La dirección de la demanda "
+            "no es falsable aquí — sólo lo serían los contratos que de ella nacen, "
+            "y esos cayeron en Barcelona un 22,5% en el primer año del tope "
+            "(elpais-bcn-detall).",
+        ),
+    ),
 )
 
 
