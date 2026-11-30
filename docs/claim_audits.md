@@ -1566,7 +1566,14 @@ them: joining a verdict to its row meant opening `artifacts/external_claims.json
 which is git-ignored, so the join was available only on a machine that had
 built the pipeline. The index below is the same mapping, generated from the
 committed summary and checked against it by test, so the argument and the row
-can be joined on any checkout.
+can be joined on any checkout. Having the name is what lets the next command
+work: `uv run python scripts/audit_external_claims.py --explain <id>` prints
+one claim's whole case — the outlet, the URL, the day the quote was taken, the
+proposition the checks were written against, every check with its claimed and
+pinned value and tolerance, the contrasts that decide nothing, the input a
+refusal waits on and the notes the verdict does not cover. It is a query, not
+a gate: it answers for one record, prints nothing else, and exits 2 on an id
+it cannot find, with the nearest ids when it has them.
 
 118 records, one row each, ordered by id. `Refused for` names the key
 in the script's `MISSING` vocabulary that an `UNVERIFIABLE` claim is waiting

@@ -14,6 +14,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -40,6 +41,7 @@ def _load():
 audit = _load()
 
 SUMMARY = ROOT / "data" / "external_claims_summary.json"
+MARTS = ROOT / "data" / "processed" / "marts.duckdb"
 
 
 def _facts() -> dict:
@@ -662,3 +664,151 @@ def test_the_record_index_covers_every_verdict_in_the_summary():
     # And a refusal in the index names a key the ledger reports.
     labelled = {label for label, _ in summary["missing_inputs"]}
     assert len(labelled) == len(summary["missing_inputs"])
+
+
+def _result(**overrides) -> dict:
+    """A record as `evaluate` returns it, without needing the marts."""
+    result = {
+        "id": "synthetic",
+        "accessed": "2026-11-29",
+        "source": "Synthetic Weekly, 2026-11-01",
+        "url": "https://example.invalid/piece",
+        "quote": "el precio subió un 12,5%",
+        "proposition": "El precio subió un 12,5% interanual.",
+        "verdict": "SUPPORTED",
+        "checks_passed": "1/1",
+        "checks": [
+            {
+                "label": "subida interanual",
+                "expected": 12.5,
+                "tol": 0.1,
+                "pinned": 12.51,
+                "ok": True,
+                "error": None,
+            }
+        ],
+        "context_checks": [],
+        "contrast_checks": [],
+        "unverifiable_reason": None,
+        "missing": None,
+        "sources": ["ipc"],
+        "caveats": [],
+    }
+    result.update(overrides)
+    return result
+
+
+def test_explain_shows_the_case_behind_one_verdict():
+    """`--explain` answers for one record: what was claimed, against what, why.
+
+    The run prints every claim in passing, which is unreadable for the one a
+    reader came for; the fields a verdict depends on but the run leaves
+    implicit — URL, access date, proposition, declared series — are the point.
+    """
+    text = audit.explain(_result(), audit.ledger([]))
+    assert text.splitlines()[0] == "synthetic — SUPPORTED"
+    assert "https://example.invalid/piece" in text
+    assert "2026-11-29" in text
+    assert "El precio subió un 12,5% interanual." in text
+    assert "rests on: ipc" in text
+    assert "checks (1/1 held)" in text
+    assert "subida interanual: claimed 12.5 / pinned 12.51 (±0.1)" in text
+
+
+def test_explain_names_the_input_a_refusal_waits_on():
+    """A refusal's reason is prose; the key is what the ledger counts."""
+    result = _result(
+        verdict="UNVERIFIABLE",
+        checks=[],
+        checks_passed="0/0",
+        missing="cgpj_dump",
+        unverifiable_reason="the 2T2026 dump is not pinned",
+        caveats=["the monthly print is consistent with it"],
+    )
+    report = audit.ledger([{"id": "synthetic", "missing": "cgpj_dump"}])
+    text = audit.explain(result, report)
+    assert "refused:  " + audit.MISSING["cgpj_dump"] + " (key `cgpj_dump`)" in text
+    assert "checks: none" in text
+    assert "why refused: the 2T2026 dump is not pinned" in text
+    assert "note: the monthly print is consistent with it" in text
+
+
+def test_explain_keeps_the_contrasts_out_of_the_verdict():
+    """Contrasts are printed beside the claim, and must say they decide nothing."""
+    contrast = {
+        "label": "nivel nominal",
+        "expected": 894.46,
+        "tol": 0.01,
+        "pinned": 894.46,
+        "ok": True,
+        "error": None,
+    }
+    text = audit.explain(_result(contrast_checks=[contrast]), audit.ledger([]))
+    assert "contrast (never part of the verdict):" in text
+    assert "nivel nominal: pinned 894.46 (expected 894.46)" in text
+
+
+def test_the_doc_advertises_the_explain_command():
+    text = DOC.read_text(encoding="utf-8")
+    assert "--explain" in text, "the single-claim query is undocumented"
+    assert "--explain" in (ROOT / "scripts" / "audit_external_claims.py").read_text(
+        encoding="utf-8"
+    )
+
+
+@pytest.mark.skipif(not MARTS.exists(), reason="no marts to audit against")
+def test_explain_refuses_an_unknown_id_and_suggests_the_nearest():
+    """A query that silently prints nothing reads as a claim with no case."""
+    run = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "audit_external_claims.py"),
+            "--explain",
+            "no-such-claim",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 2
+    assert "no record named 'no-such-claim'" in run.stderr
+    assert "--ledger" in run.stderr, "a dead end needs a way to the list"
+    typo = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "audit_external_claims.py"),
+            "--explain",
+            "publico-nivel-cat-877",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert typo.returncode == 2
+    assert "nearest: publico-nivel-cat-877-81" in typo.stderr
+    bare = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "audit_external_claims.py"), "--explain"],
+        capture_output=True,
+        text=True,
+    )
+    assert bare.returncode == 2
+    assert "needs a record id" in bare.stderr
+
+    # The whole point of the query: one claim, then stop.
+    one = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "audit_external_claims.py"),
+            "--explain",
+            "cgpj-2025-per-day",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert one.returncode == 0
+    headers = [
+        line
+        for line in one.stdout.splitlines()
+        if re.match(r"^\S+ — (SUPPORTED|PARTIAL|REFUTED|UNVERIFIABLE)$", line)
+    ]
+    assert headers == ["cgpj-2025-per-day — SUPPORTED"]
+    assert "claims audited:" not in one.stdout, "the query fell through to the full run"
+    assert "rests on: desahucios" in one.stdout

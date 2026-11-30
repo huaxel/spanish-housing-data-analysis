@@ -40,6 +40,7 @@ Run: make audit (also `uv run python scripts/audit_external_claims.py`).
 
 from __future__ import annotations
 
+import difflib
 import json
 import sys
 from dataclasses import dataclass, field
@@ -7094,6 +7095,62 @@ def _print(result: dict) -> None:
         print(f"    note: {note}")
 
 
+def explain(result: dict, missing_report: dict[str, dict]) -> str:
+    """One claim's whole case, in the order a reader asks the questions.
+
+    The run prints every record in passing; this prints the one a reader came
+    for, with the things the run leaves implicit: the URL and the day the
+    quote was taken, the proposition the checks were written against, which
+    series the record rests on, and — for a refusal — the input it waits on
+    rather than only the reason it gave. `--explain` is the counterpart of
+    publishing the ids: an index nobody can query is decoration.
+    """
+
+    def mark(check: dict) -> str:
+        return "ok " if check["ok"] is True else ("n/a" if check["ok"] is None else "MISMATCH")
+
+    lines = [f"{result['id']} — {result['verdict']}", f"  outlet:   {result['source']}"]
+    lines.append(f"  url:      {result['url']}")
+    lines.append(f"  accessed: {result['accessed']}")
+    lines.append(f"  claims:   {result['proposition']}")
+    lines.append(f"  quote:    «{result['quote']}»")
+    lines.append(f"  rests on: {', '.join(result['sources']) or 'NOTHING DECLARED'}")
+    if result["missing"]:
+        label = missing_report[result["missing"]]["label"]
+        lines.append(f"  refused:  {label} (key `{result['missing']}`)")
+
+    held = sum(1 for c in result["checks"] if c["ok"] is True)
+    if result["checks"]:
+        lines.append(f"  checks ({held}/{len(result['checks'])} held):")
+    else:
+        lines.append("  checks: none — nothing the pinned data can hold this claim to")
+    for c in result["checks"]:
+        lines.append(
+            f"    {mark(c)} {c['label']}: claimed {c['expected']} / pinned {c['pinned']}"
+            f" (±{c['tol']})"
+        )
+        if c["error"]:
+            lines.append(f"        unavailable: {c['error']}")
+    for kind, checks in (
+        ("context", result["context_checks"]),
+        ("contrast", result["contrast_checks"]),
+    ):
+        if not checks:
+            continue
+        lines.append(f"  {kind} (never part of the verdict):")
+        for c in checks:
+            lines.append(
+                f"    {mark(c)} {c['label']}: pinned {c['pinned']} (expected {c['expected']})"
+            )
+            if c["error"]:
+                lines.append(f"        unavailable: {c['error']}")
+    if result["unverifiable_reason"]:
+        lines.append(f"  why refused: {result['unverifiable_reason']}")
+    for note in result["caveats"]:
+        lines.append(f"  note: {note}")
+    return "\n".join(lines)
+
+
 def coverage(results: list[dict]) -> dict[str, dict]:
     """Which series the service covers, and which claims rest on each.
 
@@ -7159,6 +7216,22 @@ def main() -> int:
 
     results = [evaluate(r, con) for r in RECORDS]
     missing_report = ledger(results)
+
+    # A query, not a gate: it answers for one record and prints nothing else.
+    if "--explain" in sys.argv[1:]:
+        flag = sys.argv.index("--explain")
+        if flag + 1 >= len(sys.argv):
+            print("--explain needs a record id; `--ledger` lists them", file=sys.stderr)
+            return 2
+        target = sys.argv[flag + 1]
+        chosen = [r for r in results if r["id"] == target]
+        if not chosen:
+            close = difflib.get_close_matches(target, [r["id"] for r in results], n=5, cutoff=0.5)
+            hint = f"; nearest: {', '.join(close)}" if close else "; `--ledger` lists every id"
+            print(f"no record named {target!r}{hint}", file=sys.stderr)
+            return 2
+        print(explain(chosen[0], missing_report))
+        return 0
     for result in results:
         _print(result)
 
