@@ -271,10 +271,8 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert [c["pinned"] for c in preus["checks"] if c["ok"] is False] == [12.4496]
 
     assert results["economista-nivel-884"]["verdict"] == "UNVERIFIABLE"
-    assert results["economista-inflacio-41"]["verdict"] == "UNVERIFIABLE"
-    for undecidable in ("economista-nivel-884", "economista-inflacio-41"):
-        assert results[undecidable]["unverifiable_reason"]
-        assert all(c["ok"] is True for c in results[undecidable]["contrast_checks"])
+    assert results["economista-nivel-884"]["unverifiable_reason"]
+    assert all(c["ok"] is True for c in results["economista-nivel-884"]["contrast_checks"])
 
     # The June 2025 one-year piece: the same Generalitat release EFE covered.
     # Barcelona reproduces whole, the tensioned level truncates instead of
@@ -377,7 +375,6 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert nivel["checks_passed"] == "0/1"
     assert nivel["checks"][0]["pinned"] == 1140.89
 
-    assert results["eldiario-inflacio-32"]["verdict"] == "UNVERIFIABLE"
     assert results["eldiario-nivel-cat-877"]["verdict"] == "UNVERIFIABLE"
     assert results["eldiario-contrafactual-89-106"]["verdict"] == "UNVERIFIABLE"
     assert all(c["ok"] is True for c in results["eldiario-contrafactual-89-106"]["contrast_checks"])
@@ -757,7 +754,7 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert [c["pinned"] for c in failed_1t] == [1924.9]
 
     # The IRAV is the index that *is* the rent-update cap: the surface decides
-    # the index itself, and refuses the monthly CPI beside it.
+    # the index itself and, one pass later, the monthly CPI beside it.
     irav_oct = results["idealista-irav-octubre-2026"]
     assert irav_oct["verdict"] == "SUPPORTED"
     assert irav_oct["checks_passed"] == "4/4"
@@ -768,10 +765,31 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert [c["pinned"] for c in irav_ratxa["checks"]] == [17]
     assert [c["pinned"] for c in irav_ratxa["context_checks"]] == [1.99, 1.98]
 
+    # The monthly CPI: the parquet held the month all along and the mart threw
+    # it away, so three refusals become arithmetic.
     ipc_oct = results["idealista-ipc-octubre-4-9"]
-    assert ipc_oct["verdict"] == "UNVERIFIABLE"
-    assert ipc_oct["missing"] == "cpi_quarter"
-    assert [c["pinned"] for c in ipc_oct["contrast_checks"]] == [3.314]
+    assert ipc_oct["verdict"] == "SUPPORTED"
+    assert ipc_oct["checks_passed"] == "2/2"
+    assert [c["pinned"] for c in ipc_oct["checks"]] == [4.8666, 4.9161]
+    assert [c["pinned"] for c in ipc_oct["contrast_checks"]] == [-0.0495, 3.314]
+
+    inflacio_41 = results["economista-inflacio-41"]
+    assert inflacio_41["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in inflacio_41["checks"]] == [4.1068]
+    # The basis, not the figure, is what the caveat prints: 4,1 or 5,4.
+    assert [c["pinned"] for c in inflacio_41["contrast_checks"]] == [4.5566, 5.4379, 2.4443]
+
+    inflacio_32 = results["eldiario-inflacio-32"]
+    assert inflacio_32["verdict"] == "PARTIAL"
+    assert inflacio_32["checks_passed"] == "1/2"
+    assert [c["pinned"] for c in inflacio_32["checks"]] == [3.1603, 3.0713]
+    assert [c["pinned"] for c in inflacio_32["contrast_checks"]] == [4.549, 2.6042]
+
+    # A claim that cannot fail: the IRAV is the minimum of three CPI measures.
+    alquigest = results["alquigest-irav-bajo-ipc-2026"]
+    assert alquigest["verdict"] == "SUPPORTED"
+    assert alquigest["checks_passed"] == "6/6"
+    assert [c["pinned"] for c in alquigest["checks"]] == [10, 0, 0.1495, 2.3761, 0.148, 0.9158]
 
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")

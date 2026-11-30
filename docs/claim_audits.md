@@ -84,7 +84,7 @@ Two rules keep it a service rather than an opinion column:
 | "saldo positivo de 1.882 contratos habituales en 4T2025, 1.495 en municipios tensionados" | El Economista | `SUPPORTED` (2/2) |
 | "precios: −2,7% en Barcelona, +1,6% en zonas tensionadas, +9,4% sin tope" | El Economista | `PARTIAL` (2/3) |
 | "el precio medio mensual en 4T2025 se situó en 884,19 € en Cataluña" | El Economista | `UNVERIFIABLE` |
-| "inflación acumulada del 4,1% en Cataluña desde 1T2024 hasta el cierre de 2025" | El Economista | `UNVERIFIABLE` |
+| "inflación acumulada del 4,1% en Cataluña desde 1T2024 hasta el cierre de 2025" | El Economista | `SUPPORTED` (1/1) |
 | "Barcelona: precios −8,9% (1.087 €/mes), contratos −22,5%" | El País | `SUPPORTED` (3/3) |
 | "140 municipios tensionados: −4,9% (866 €/mes), contratos −21%" | El País | `PARTIAL` (2/3) |
 | "los contratos de temporada han crecido un 56% en un año" | El País, quoting Paneque | `PARTIAL` (1/2) |
@@ -100,7 +100,7 @@ Two rules keep it a service rather than an opinion column:
 | "los alquileres de temporada caen un 40% en Catalunya" | eldiario.es (titular) | `SUPPORTED` (1/1) |
 | "se han registrado 963 contratos de temporada menos en el conjunto de Catalunya" | eldiario.es | `SUPPORTED` (1/1) |
 | "la crecida de precios ha sido de un 2,6% interanual en las zonas tensionadas" | eldiario.es, quoting the Govern | `SUPPORTED` (1/1) |
-| "la inflación, que se sitúa en el 3,2%" | eldiario.es, quoting the Govern | `UNVERIFIABLE` |
+| "la inflación, que se sitúa en el 3,2%" | eldiario.es, quoting the Govern | `PARTIAL` (1/2) |
 | "en Barcelona, la subida es del 0,5%" | eldiario.es, quoting the Govern | `SUPPORTED` (1/1) |
 | "en el conjunto de las zonas no tensionadas, ha sido del 11%" | eldiario.es, quoting the Govern | `REFUTED` (0/1) |
 | "el precio medio es de 877 euros en Catalunya" | eldiario.es, quoting the Govern | `UNVERIFIABLE` |
@@ -171,7 +171,8 @@ Two rules keep it a service rather than an opinion column:
 | "Cataluña 2.748,7, Andalucía 2.315,7, Canarias 2.233,7, Ceuta y Melilla 2.161,6; subidas 17,4/17,2/16,4/15,6/15,4%; Extremadura única bajo 1.000 (970,5)" | Aquí Mi Casa | `PARTIAL` (10/11) |
 | "IRAV de octubre de 2026: 2,57% interanual, más que el 2,54% de septiembre y máximo de la serie" | idealista/news | `SUPPORTED` (4/4) |
 | "el IRAV acumula 17 meses consecutivos por encima del 2%" | idealista/news | `SUPPORTED` (1/1) |
-| "la inflación se mantiene alta, con un 4,9% en octubre" | idealista/news | `UNVERIFIABLE` |
+| "en 2026 [el IRAV] se ha mantenido siempre por debajo del IPC, y es más estable que él" | Alquigest | `SUPPORTED` (6/6) |
+| "la inflación se mantiene alta, con un 4,9% en octubre" | idealista/news | `SUPPORTED` (2/2) |
 
 What that pass actually established:
 
@@ -297,6 +298,7 @@ by no claim — a series with no claim is a promise, not a capability.
 | `did` (this repo's own estimate) | the Catalan cap's ATT under three specifications | a causal *verdict* while one CCAA is treated — `DIRECTIONAL_ONLY`, so it is a contrast and never a claim's verdict |
 | `tasaciones` (bank valuations) | mean valuation €/m² by province, CCAA and year, as levels and rates of change — the purchase-side series the marts pin | transaction prices (a valuation is an appraisal), asking prices or listings, mortgage effort (no incomes, no rates), or the province of Madrid (no P28 rows in the pinned series) |
 | `tasado` (bank valuations, quarterly) | quarterly mean valuation €/m² of free and protected housing by province, CCAA and nationally — levels, year-on-year and quarter-on-quarter rates, series maxima | transaction prices, the age split of the free regime or municipal values (separate VDP006 tables), Madrid as a province (no P28 rows), or a quarter the Ministry left unpublished |
+| `ipc_mensual` (monthly CPI) | monthly index levels for the nation and every CCAA, 2002→2026-10: a month's annual rate, the accumulated change between two months, a quarter's mean | core inflation or the IRAV's adjusted mean, anything below CCAA level, or an unpublished month |
 | `irav` (rent-update reference index) | the monthly national IRAV (INE 72975): a month's rate, series maxima and minima, consecutive-run counts — the ceiling the rent-update law applies | sub-national values, projections, the Serpavi reference price, or the legal cap itself |
 
 The `cannot` column is the part that makes this a service rather than a
@@ -687,10 +689,10 @@ here:
 | idealista/news, 2025-06 (1T2025) | 1 | `PARTIAL` |
 | EFE, 2025-06-17 (balance a un año) | 1 | `SUPPORTED` |
 | El País, 2025-06-17 (el mismo balance) | 5 | `SUPPORTED` ×2, `PARTIAL` ×2, `UNVERIFIABLE` |
-| El Economista, 2026-04 (4T2025) | 5 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×2 |
+| El Economista, 2026-04 (4T2025) | 5 | `SUPPORTED` ×3, `PARTIAL`, `UNVERIFIABLE` |
 | El País, 2026-03-16 (retrospectiva a dos años) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
 | Xataka Magnet, 2026-11 (2T2026) | 7 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3, `REFUTED` |
-| eldiario.es, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×4, `UNVERIFIABLE` ×5 |
+| eldiario.es, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `PARTIAL`, `REFUTED` ×4, `UNVERIFIABLE` ×4 |
 | Público, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×2, `UNVERIFIABLE` ×7 |
 | ABC, 2026-11-02 (2T2026) | 3 | `SUPPORTED`, `PARTIAL`, `UNVERIFIABLE` |
 | Europa Press, 2026-09-24 (CGPJ 1T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
@@ -707,7 +709,8 @@ here:
 | Deia, 2026-05-28 (MIVAU valor tasado 1T2026) | 3 | `SUPPORTED` ×2, `UNVERIFIABLE` |
 | ISTAC, 2026-05 (MIVAU valor tasado 1T2026) | 1 | `SUPPORTED` |
 | Aquí Mi Casa, 2026-06 (el mismo release) | 1 | `PARTIAL` |
-| idealista/news, 2026-11-13 (el IRAV de octubre) | 3 | `SUPPORTED` ×2, `UNVERIFIABLE` |
+| idealista/news, 2026-11-13 (el IRAV de octubre) | 3 | `SUPPORTED` ×3 |
+| Alquigest, 2026-11 (el IRAV contra el IPC) | 1 | `SUPPORTED` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -731,7 +734,6 @@ test — the same discipline the verdicts get:
 | the surface of rented floors in square metres | 4 |
 | the VDP006 age split of the free regime | 3 |
 | a portal asking-price index | 2 |
-| a quarterly Catalan CPI (the repo pins the annual one) | 3 |
 | a mortgage-effort rate (prices, mortgage rates and household income over one window) | 2 |
 | the AEAT microdata behind the Banco de España's tax series | 1 |
 | the appraisal counts behind each tasado quarter | 1 |
@@ -1141,16 +1143,61 @@ the run's boundary is a single month: May 2025's 1,99 ends it, with March
 2025's 1,98 the other dip below the line. Seventeen is the count; the
 caveat prints what seventeen means.
 
-Beside it the piece's inflation figure is refused, for the audit's oldest
-CPI reason: 4,9% is October's annual rate and the repo pins annual means —
-which grew 3,314% in 2026, not 4,9%. The gap between the two is exactly why
-the month matters to the story and why the annual series cannot stand in
-for it. And the sentence's second half —the 2% cap through December 2027—
-is a decree: the audit records it as context and grades it not at all.
+Beside it the piece's inflation figure was refused, for what looked like
+the audit's oldest CPI reason: 4,9% is October's annual rate and the marts
+pin annual means — which grew 3,314% in 2026, not 4,9%. The next pass found
+that refusal wrong. And the sentence's second half —the 2% cap through
+December 2027— is a decree: the audit records it as context and grades it
+not at all.
 
 The pass closes a loop the service has been circling since its first
 rental piece: it began by pricing what tenants pay and refusing what the
 law would have done; it now decides, exactly, the number the law applies.
+
+### The twenty-fourth pass: the audit was refusing what it already held
+
+The twenty-third pass refused October's 4,9% because "the repo pins the
+annual one". That was true of the mart and false of the repo. The series
+was there all along, one table deeper: `data/raw/parquet/ipc_ccaa.parquet`
+carries the monthly CPI index — twenty CCAA territories plus the nation,
+January 2002 to October 2026 — and `build_marts.py` was collapsing it into
+`ipc_anual` and throwing the months away. Three refusals rested on that
+mistake. The pass declares the series (`ipc_mensual`) and asks them again.
+
+What the months decide. October's annual rate is 4,8666% and September's
+4,9161%: both print 4,9, so «un 4,9% en octubre, similar al de septiembre»
+is exact, and the half-point the sentence calls *similar* is −0,05 pp. El
+Economista's «4,1% acumulado en Cataluña desde 1T2024 hasta el cierre de
+2025» reproduces to the hundredth (4,1068) from the last month of that
+quarter to the close of 2025 — and the pass prints what makes it fragile
+rather than what makes it right: the same window measured from quarter
+means gives 4,56% and from January 2024, 5,44%. A sentence that does not
+name its month carries a point and a half of spread; the audit says so in
+the same line it says the number is exact. The eldiario «3,2%» splits:
+June 2026 in Cataluña is 3,1603 and the quarter's mean is 3,07, so the
+quarter does not sit at 3,2 — only its last month does, and the piece was
+published in November, when Catalan inflation was 4,55%.
+
+The claim worth having is Alquigest's, because it is the one the law
+invites: «por su forma de cálculo, el IRAV es más estable que el IPC y en
+2026 se ha mantenido siempre por debajo de él». Ten months comparable,
+zero in which the IRAV reached the CPI, a gap that widens from 0,15 pp in
+January to 2,38 pp in September, and a dispersion of 0,15 pp against the
+CPI's 0,92. Every number reproduces, so the verdict is `SUPPORTED` — and
+the caveat is the finding: this is not a property of the rental market
+that anyone discovered. The IRAV *is* the minimum of the annual CPI rate,
+core inflation and the adjusted mean, floored at zero and capped at 2%.
+Being below the CPI general is its definition, and «más estable» is the
+cap doing its job while the CPI drifts up. A statement that cannot fail is
+worth auditing once, to say that it cannot fail.
+
+The ledger loses its most-cited entry. `cpi_quarter` — "a quarterly Catalan
+CPI", named by three claims — is deleted from the vocabulary, because the
+input was never missing: it was a mart away. The refusal ledger drops from
+nineteen inputs to eighteen, and this is the first time a key has been
+retired rather than added. The rule the service now has to follow is the
+one this pass cost it: before a claim is called undecidable, check whether
+the pinned file itself holds the grain the mart discarded.
 
 ## Limits
 

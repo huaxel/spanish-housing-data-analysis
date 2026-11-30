@@ -201,6 +201,74 @@ def _irav(anyo: int, mes: int) -> str:
     return f"(select irav_pct from '{IRAV}' where anyo={anyo} and mes={mes})"
 
 
+# Monthly CPI index levels (INE IPC), national and by CCAA, 2002 -> 2026-10.
+# build_marts.py collapses this parquet into annual means for `ipc_anual`; the
+# month survives only here, which is what a point-to-point rate needs.
+IPC_MONTHLY = (Path("data/raw/parquet") / "ipc_ccaa.parquet").as_posix()
+
+
+def _ipc_idx(territorio: str, anyo: int, mes: int) -> str:
+    return (
+        f"(select ipc from '{IPC_MONTHLY}' where territorio='{territorio}'"
+        f" and anyo={anyo} and mes={mes})"
+    )
+
+
+def _ipc_rate(territorio: str, anyo: int, mes: int) -> str:
+    """One month's annual variation, as a bare expression."""
+    now, before = _ipc_idx(territorio, anyo, mes), _ipc_idx(territorio, anyo - 1, mes)
+    return f"100.0 * {now} / {before} - 100.0"
+
+
+def _ipc_change(territorio: str, a0: int, m0: int, a1: int, m1: int) -> str:
+    """Accumulated change between two months, as a bare expression."""
+    return f"100.0 * {_ipc_idx(territorio, a1, m1)} / {_ipc_idx(territorio, a0, m0)} - 100.0"
+
+
+def _ipc_month_sql(territorio: str, anyo: int, mes: int) -> str:
+    return f"select {_ipc_rate(territorio, anyo, mes)}"
+
+
+def _ipc_change_sql(territorio: str, a0: int, m0: int, a1: int, m1: int) -> str:
+    return f"select {_ipc_change(territorio, a0, m0, a1, m1)}"
+
+
+def _ipc_quarter_mean(territorio: str, anyo: int, trimestre: int) -> str:
+    """A quarter's mean index level, as a bare expression."""
+    first = 3 * trimestre - 2
+    months = [f"({_ipc_idx(territorio, anyo, m)})" for m in range(first, first + 3)]
+    return f"(({months[0]} + {months[1]} + {months[2]}) / 3.0)"
+
+
+def _ipc_quarter_mean_sql(territorio: str, anyo: int, trimestre: int) -> str:
+    """Mean annual variation over a quarter's three months."""
+    first = 3 * trimestre - 2
+    total = " + ".join(f"({_ipc_rate(territorio, anyo, m)})" for m in range(first, first + 3))
+    return f"select ({total}) / 3.0"
+
+
+def _ipc_quarter_change_sql(territorio: str, a0: int, t0: int, a1: int, t1: int) -> str:
+    """Accumulated change between two quarter means."""
+    return (
+        f"select 100.0 * {_ipc_quarter_mean(territorio, a1, t1)}"
+        f" / {_ipc_quarter_mean(territorio, a0, t0)} - 100.0"
+    )
+
+
+def _irav_vs_ipc(anyo: int = 2026) -> str:
+    """The IRAV against that month's annual CPI, national, month by month."""
+    return (
+        "select i.mes as mes, i.irav_pct as irav_pct,"
+        " 100.0 * a.ipc / b.ipc - 100.0 as ipc_pct"
+        f" from '{IRAV}' i"
+        f" join '{IPC_MONTHLY}' a on a.territorio='Nacional'"
+        " and a.anyo=i.anyo and a.mes=i.mes"
+        f" join '{IPC_MONTHLY}' b on b.territorio='Nacional'"
+        " and b.anyo=i.anyo-1 and b.mes=i.mes"
+        f" where i.anyo={anyo}"
+    )
+
+
 @dataclass(frozen=True)
 class Check:
     """One numeric assertion inside a claim, recomputed from pinned data."""
@@ -280,10 +348,24 @@ SOURCES: dict[str, Series] = {
             "inflation between calendar years"
         ),
         cannot=(
-            "a quarterly or monthly index, so a point-to-point rate inside a year "
-            "is out of reach, and any sub-CCAA deflator"
+            "a rate inside a year (the mart keeps only annual means — `ipc_mensual` "
+            "keeps the month), and any sub-CCAA deflator"
         ),
         source="marts.duckdb:ipc_anual (all territories)",
+    ),
+    "ipc_mensual": Series(
+        name="ipc_mensual",
+        settles=(
+            "monthly CPI index levels for the nation and every CCAA, 2002 -> 2026-10: "
+            "one month's annual rate, the accumulated change between two months, and "
+            "a quarter's mean rate"
+        ),
+        cannot=(
+            "core inflation or the adjusted mean the IRAV is built from (the index "
+            "pins the general one), anything below CCAA level, or a month the INE "
+            "has not published"
+        ),
+        source="data/raw/parquet/ipc_ccaa.parquet (INE IPC, monthly index levels)",
     ),
     "incasol": Series(
         name="incasol",
@@ -387,7 +469,6 @@ MISSING: dict[str, str] = {
     "asking_index": "a portal asking-price index",
     "cgpj_dump": "the 2T2026 CGPJ dump (published, awaiting `make fetch`)",
     "surface_m2": "the surface of rented floors in square metres",
-    "cpi_quarter": "a quarterly Catalan CPI (the repo pins the annual one)",
     "mortgage_effort": (
         "a mortgage-effort rate (prices, mortgage rates and household income over one window)"
     ),
@@ -1649,13 +1730,27 @@ RECORDS: tuple[Record, ...] = (
         proposition=(
             "La inflación acumulada en Cataluña entre 1T2024 y el cierre de 2025 fue del 4,1%."
         ),
-        missing="cpi_quarter",
-        unverifiable=(
-            "Es una tasa puntual (nivel del IPC en 1T2024 contra nivel en 4T2025) y el "
-            "repo sólo fija el IPC anual de Cataluña; la deriva entre medias anuales "
-            "no es el mismo estimando que la tasa punto a punto que la frase cita."
+        checks=(
+            Check(
+                "IPC Cataluña, cierre 1T2024 (marzo) -> cierre 2025 (diciembre) %",
+                _ipc_change_sql("Cataluña", 2024, 3, 2025, 12),
+                4.1,
+                0.05,
+            ),
         ),
         contrast_checks=(
+            Check(
+                "el mismo tramo medido de media de trimestres (1T2024 -> 4T2025) %",
+                _ipc_quarter_change_sql("Cataluña", 2024, 1, 2025, 4),
+                4.5566,
+                0.05,
+            ),
+            Check(
+                "el tramo más largo que la frase admite (enero 2024 -> diciembre 2025) %",
+                _ipc_change_sql("Cataluña", 2024, 1, 2025, 12),
+                5.4379,
+                0.05,
+            ),
             Check(
                 "IPC Cataluña, deriva entre medias anuales 2024→2025 %",
                 (
@@ -1666,23 +1761,14 @@ RECORDS: tuple[Record, ...] = (
                 2.4443,
                 0.05,
             ),
-            Check(
-                "IPC Cataluña 2023→2025 %",
-                (
-                    "select 100.0 * (select ipc from ipc_anual where territorio='Cataluña' "
-                    "and anyo=2025) / (select ipc from ipc_anual where territorio='Cataluña' "
-                    "and anyo=2023) - 100.0"
-                ),
-                5.3508,
-                0.05,
-            ),
         ),
-        sources=("ipc",),
+        sources=("ipc_mensual", "ipc"),
         caveats=(
-            "El 4,1% cae entre los dos contrastes que el IPC anual puede fijar: +2,44% "
-            "entre las medias de 2024 y 2025 y +5,35% entre 2023 y 2025. Ninguno es el "
-            "estimando de la frase, así que ninguno lo confirma ni lo refuta; para eso "
-            "haría falta el índice trimestral catalán, que este repo no fija.",
+            "El 4,1% se reproduce al céntimo (4,1068) si el tramo va del último mes del "
+            "1T2024 al cierre de 2025, que es la lectura literal de «desde el primer "
+            "trimestre… hasta el cierre». La base, no la cifra, es lo frágil: medido de "
+            "media de trimestres da +4,56% y desde enero de 2024, +5,44%. Un punto "
+            "porcentual y medio de horquilla en una frase que no dice qué mes usa.",
             "La comparación que la frase construye —alquiler «más contenido» que la "
             "inflación— se sostiene en la parte decidable de su propia pieza: en "
             "1T2024→4T2025 Barcelona cae (−2,73%) y las zonas tensionadas suben menos "
@@ -2467,21 +2553,25 @@ RECORDS: tuple[Record, ...] = (
         ),
         quote="todavía por debajo de la inflación, que se sitúa en el 3,2%",
         proposition="La inflación se sitúa en el 3,2% (interanual catalán, 2T2026).",
-        missing="cpi_quarter",
-        unverifiable=(
-            "Es una tasa puntual del IPC catalán en 2026 y este repo sólo fija el IPC "
-            "anual: la deriva entre medias anuales no es la tasa interanual puntual que "
-            "la frase cita (el mismo estimando que economista-inflacio-41)."
+        checks=(
+            Check(
+                "IPC Cataluña, interanual del último mes del 2T2026 (junio) %",
+                _ipc_month_sql("Cataluña", 2026, 6),
+                3.2,
+                0.05,
+            ),
+            Check(
+                "IPC Cataluña, media interanual del 2T2026 %",
+                _ipc_quarter_mean_sql("Cataluña", 2026, 2),
+                3.2,
+                0.05,
+            ),
         ),
         contrast_checks=(
             Check(
-                "IPC Cataluña, deriva entre medias anuales 2024→2025 %",
-                (
-                    "select 100.0 * (select ipc from ipc_anual where territorio='Cataluña' "
-                    "and anyo=2025) / (select ipc from ipc_anual where territorio='Cataluña' "
-                    "and anyo=2024) - 100.0"
-                ),
-                2.4443,
+                "IPC Cataluña, interanual de septiembre de 2026 (la pieza es de noviembre) %",
+                _ipc_month_sql("Cataluña", 2026, 9),
+                4.549,
                 0.05,
             ),
             Check(
@@ -2491,14 +2581,16 @@ RECORDS: tuple[Record, ...] = (
                 0.05,
             ),
         ),
-        sources=("ipc", "incasol"),
+        sources=("ipc_mensual", "incasol"),
         caveats=(
-            "El 3,2% no es ni confirmado ni refutado desde aquí; lo que sí se puede "
-            "fijar es la comparación que la frase construye con el último dato anual "
-            "clavado: la subida tensionada interanual (+2,60%) queda por encima de la "
-            "deriva anual del IPC catalán 2024→2025 (+2,44%), así que «por debajo de la "
-            "inflación» no se sostiene con los datos anuales de este repo — haría falta "
-            "el IPC interanual de 2026, que no está clavado.",
+            "El 3,2% vale para junio (3,1603: imprime 3,2) y no para el trimestre, cuya "
+            "media es 3,07%. La frase dice «se sitúa», que es un nivel de trimestre, y "
+            "el único mes que lo sostiene es el último — media punto, PARTIAL.",
+            "La comparación —«todavía por debajo de la inflación»— sí se decide: las "
+            "zonas tensionadas suben +2,60% interanual frente al +3,07% del IPC catalán "
+            "del 2T2026 y al +4,55% de septiembre. El alquiler regulado queda por debajo "
+            "de la inflación catalana, pero por debajo de una inflación que en la fecha "
+            "de la pieza ya es del 4,5%, no del 3,2%.",
         ),
     ),
     Record(
@@ -5905,16 +5997,29 @@ RECORDS: tuple[Record, ...] = (
             "incrementarse hasta un 2%, y ni siquiera en todos los casos."
         ),
         proposition=("Octubre de 2026: el IPC interanual fue del 4,9%, similar al de septiembre."),
-        unverifiable=(
-            "El repo fija el IPC anual, no el mensual: la tasa interanual de un "
-            "mes concreto no está en `ipc_anual`, así que el 4,9% no es decidible "
-            "aquí — la misma carencia que las dos tasas puntuales de Cataluña de "
-            "noviembre."
+        checks=(
+            Check(
+                "IPC nacional, interanual de octubre de 2026 %",
+                _ipc_month_sql("Nacional", 2026, 10),
+                4.9,
+                0.05,
+            ),
+            Check(
+                "IPC nacional, interanual de septiembre de 2026 %",
+                _ipc_month_sql("Nacional", 2026, 9),
+                4.9,
+                0.05,
+            ),
         ),
-        missing="cpi_quarter",
         contrast_checks=(
             Check(
-                "lo que sí clava el repo: IPC medio anual 2026 sobre 2025 %",
+                "la distancia que la frase llama «similar» (pp entre septiembre y octubre)",
+                f"select ({_ipc_rate('Nacional', 2026, 10)}) - ({_ipc_rate('Nacional', 2026, 9)})",
+                -0.0495,
+                0.005,
+            ),
+            Check(
+                "IPC medio anual 2026 sobre 2025 %",
                 "select 100.0 * (select ipc from ipc_anual where territorio"
                 "='Nacional' and anyo=2026) / (select ipc from ipc_anual where"
                 " territorio='Nacional' and anyo=2025) - 100.0",
@@ -5922,12 +6027,95 @@ RECORDS: tuple[Record, ...] = (
                 0.05,
             ),
         ),
-        sources=("irav", "ipc"),
+        sources=("ipc_mensual", "ipc", "irav"),
         caveats=(
-            "El contraste deja ver por qué la serie anual no sustituye al mes: la "
-            "media anual de 2026 crece un 3,31%, no el 4,9% de octubre. Y la "
-            "segunda mitad de la frase —el tope del 2%— es el decreto, que el "
-            "audit no califica.",
+            "Octubre cierra en 4,8666 y septiembre en 4,9161: los dos imprimen 4,9, así "
+            "que «similar» es exacto y la diferencia real es de medio punto de los que "
+            "la frase no habla (−0,05 pp).",
+            "La media anual de 2026 crece un 3,31%, no el 4,9% de octubre: las dos "
+            "cifras son compatibles y no comparables. La segunda mitad de la frase —el "
+            "tope del 2%— es el decreto, que el audit no califica.",
+        ),
+    ),
+    Record(
+        id="alquigest-irav-bajo-ipc-2026",
+        source="Alquigest, noticia fechada 2026-09-28, consultada 2026-11 (cifras de octubre)",
+        url="https://alquigest.com/noticias/actualizacion-renta-alquiler-irav-ipc/",
+        quote=(
+            "Por su forma de cálculo, el IRAV es más estable que el IPC y en 2026 se ha "
+            "mantenido siempre por debajo de él, por lo que en la práctica es el "
+            "porcentaje que se [aplica]."
+        ),
+        proposition=(
+            "En 2026 el IRAV se ha mantenido siempre por debajo del IPC, y es más estable que él."
+        ),
+        checks=(
+            Check(
+                "meses de 2026 con IRAV e IPC comparables (enero a octubre)",
+                f"select count(*) from ({_irav_vs_ipc()}) as p",
+                10,
+                0,
+            ),
+            Check(
+                "meses de 2026 en que el IRAV no quedó por debajo del IPC",
+                f"select count(*) from ({_irav_vs_ipc()}) as p where irav_pct >= ipc_pct",
+                0,
+                0,
+            ),
+            Check(
+                "distancia mínima IRAV↔IPC en 2026 (enero, pp)",
+                f"select min(ipc_pct - irav_pct) from ({_irav_vs_ipc()}) as p",
+                0.1495,
+                0.005,
+            ),
+            Check(
+                "distancia máxima IRAV↔IPC en 2026 (septiembre, pp)",
+                f"select max(ipc_pct - irav_pct) from ({_irav_vs_ipc()}) as p",
+                2.3761,
+                0.005,
+            ),
+            Check(
+                "dispersión del IRAV en 2026 (desviación típica, pp)",
+                f"select stddev_samp(irav_pct) from ({_irav_vs_ipc()}) as p",
+                0.148,
+                0.005,
+            ),
+            Check(
+                "dispersión del IPC en 2026 (desviación típica, pp)",
+                f"select stddev_samp(ipc_pct) from ({_irav_vs_ipc()}) as p",
+                0.9158,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "IRAV de octubre de 2026 %",
+                _irav(2026, 10),
+                2.57,
+                0.005,
+            ),
+            Check(
+                "IPC interanual de octubre de 2026 %",
+                _ipc_month_sql("Nacional", 2026, 10),
+                4.8666,
+                0.005,
+            ),
+        ),
+        sources=("irav", "ipc_mensual"),
+        caveats=(
+            "La primera mitad es casi una identidad: el IRAV es el mínimo entre la "
+            "variación anual del IPC, la de la inflación subyacente y la media ajustada "
+            "(DA 11ª de la Ley 12/2023), con suelo en 0 y techo en 2. Que quede por "
+            "debajo del IPC general no es un hallazgo del mercado: es su definición, y "
+            "lo que la frase llama «más estable» es el techo haciendo su trabajo. La "
+            "distancia crece de 0,15 pp en enero a 2,38 pp en septiembre según el IPC "
+            "se despega y el IRAV no puede seguirlo.",
+            "Los dos registros que la pieza cita —2,57% y 4,9%— son los de octubre y ya "
+            "están auditados en `idealista-irav-octubre-2026` e `idealista-ipc-octubre-4-9`; "
+            "aquí no se repiten. La noticia aparece fechada el 28 de septiembre en el "
+            "índice del sitio y cita cifras de octubre, que el INE publicó a mediados "
+            "de noviembre: o la fecha es la de publicación y el cuerpo se actualizó, o "
+            "la del índice está mal. El audit no lo decide.",
         ),
     ),
 )
