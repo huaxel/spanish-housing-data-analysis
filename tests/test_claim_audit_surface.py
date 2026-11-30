@@ -1055,3 +1055,32 @@ def test_explain_reports_the_percentages_no_check_decides():
     result = _result(proposition="un 12,5% y un 3,4%", checks=[_check(12.5, 0.1)])
     text = audit.explain(result, audit.ledger([]))
     assert "not decided by any check: 3.4 %" in text
+
+
+def test_every_outlet_in_the_corpus_is_argued_in_the_prose():
+    """A record nobody wrote about is a verdict with no argument behind it.
+
+    The passes are where a claim is justified; the index is where it is named.
+    Requiring the outlet label to appear keeps the two in step, so a piece can
+    no longer be mined into the artifact and left out of the narrative.
+    """
+    text = DOC.read_text(encoding="utf-8")
+    labels = {r.source.split(",")[0].strip() for r in audit.RECORDS}
+    missing = sorted(label for label in labels if label not in text)
+    assert not missing, f"outlets in the corpus that the document never mentions: {missing}"
+
+
+def test_no_quote_is_accessed_before_its_piece_was_published():
+    """An access date earlier than the piece is a typo that reads as a mistake.
+
+    Dates are per record since the `accessed` field landed, and a quote taken
+    before publication would make the traced claim impossible; where the source
+    string carries a date, it is checked against the access date.
+    """
+    late = []
+    for record in audit.RECORDS:
+        for year, month, day in re.findall(r"(20\d\d)-(\d\d)-(\d\d)", record.source):
+            published = f"{year}-{month}-{day}"
+            if published > record.accessed:
+                late.append((record.id, published, record.accessed))
+    assert not late, f"quotes dated before their piece: {late}"

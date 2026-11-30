@@ -1650,6 +1650,17 @@ when the helper it guards is mutated. A new ratio helper inherits them by
 being built from the same two functions; a genuinely new one earns a law of
 its own, or it stays an example test and says so.
 
+Laws catch a wrong shape, not a wrong formulation, and neither catches both
+sides of a comparison being computed by the same expression. `tests/test_audit_differential.py`
+recomputes four of the audit's own quantities a second way — the year-on-year
+CPI by a lagged window instead of a self-join, the effort ratio by a two-level
+aggregation instead of one, a quarter mean by `avg()` instead of three sums —
+and requires the two routes to agree; it also holds the join keys unique, since
+a duplicated income row would inflate every weighted mean built on it, and it
+checks the published index never sits above the CPI it is defined as a floor
+of. An incomplete quarter must return nothing rather than average the months it
+has.
+
 ## The record index: which row carries each verdict
 
 The pass sections argue by outlet and figure — «Público's second paragraph»,
