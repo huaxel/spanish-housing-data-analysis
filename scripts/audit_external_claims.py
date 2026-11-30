@@ -4474,6 +4474,166 @@ RECORDS: tuple[Record, ...] = (
             "zmrt_national.md); el número tampoco es decidible aquí.",
         ),
     ),
+    Record(
+        id="elmundo-temporada-interanual",
+        source="El Mundo, 2026-11-02 (citing Incasòl deposit data)",
+        url=("https://www.elmundo.es/economia/vivienda/2026/11/02/6ae88c7fe4d4d883668b4592.html"),
+        quote=(
+            "Para el alquiler temporal, cuyos precios se topan desde el pasado "
+            "diciembre, hay nuevos datos de la Generalitat: la oferta ha caído "
+            "un 40,5% respecto al mismo trimestre de 2025, marcando el tercer "
+            "trimestre consecutivo de caída interanual (disminuyó un 65,3% en "
+            "el cuarto trimestre de 2025 y un 32,7% en el primero de 2026)."
+        ),
+        proposition=(
+            "Interanual de los depósitos de temporada: −40,5% en 2T2026 —tercera "
+            "caída consecutiva—, tras −65,3% en 4T2025 y −32,7% en 1T2026."
+        ),
+        checks=(
+            Check(
+                "temporada 2T2025→2T2026 % (la afirmación: −40,5)",
+                f"select 100.0 * {_cat_seasonal('2026Q2')} / {_cat_seasonal('2025Q2')} - 100.0",
+                -40.5,
+                0.05,
+            ),
+            Check(
+                "temporada 4T2024→4T2025 % (la afirmación: −65,3)",
+                f"select 100.0 * {_cat_seasonal('2025Q4')} / {_cat_seasonal('2024Q4')} - 100.0",
+                -65.3,
+                0.05,
+            ),
+            Check(
+                "temporada 1T2025→1T2026 % (la afirmación: −32,7)",
+                f"select 100.0 * {_cat_seasonal('2026Q1')} / {_cat_seasonal('2025Q1')} - 100.0",
+                -32.7,
+                0.05,
+            ),
+            Check(
+                "caídas interanuales consecutivas hasta 2T2026 (la afirmación: 3)",
+                "select case"
+                f" when 100.0 * {_cat_seasonal('2025Q3')} / {_cat_seasonal('2024Q3')}"
+                " - 100.0 < 0 then 4"
+                f" when 100.0 * {_cat_seasonal('2025Q4')} / {_cat_seasonal('2024Q4')}"
+                " - 100.0 < 0 then 3"
+                f" when 100.0 * {_cat_seasonal('2026Q1')} / {_cat_seasonal('2025Q1')}"
+                " - 100.0 < 0 then 2"
+                f" when 100.0 * {_cat_seasonal('2026Q2')} / {_cat_seasonal('2025Q2')}"
+                " - 100.0 < 0 then 1 else 0 end",
+                3,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "el trimestre que rompe la racha hacia atrás: 3T2024→3T2025 %",
+                f"select 100.0 * {_cat_seasonal('2025Q3')} / {_cat_seasonal('2024Q3')} - 100.0",
+                14.5956,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los cuatro componentes reproducen, y con ellos se cierra el "
+            "expediente del 40,5: la misma cifra había salido dos veces el mismo "
+            "día con una cosa mal cada vez — eldiario imprimió el marco "
+            "interanual con el número torcido (−40,2; el registro da −40,48, "
+            "eldiario-temporada-caiguda) y Público imprimió el número exacto en "
+            "el marco equivocado («en este semestre», que cae −36,44%, "
+            "publico-temporada-semestre-405). El Mundo imprime las dos cosas "
+            "bien: número y ventana.",
+            "La racha empieza en 4T2025: el interanual de 3T2025 era una subida "
+            "(+14,60%). «Cuyos precios se topan desde el pasado diciembre» fecha "
+            "la norma (18-12-2025), pero la serie ya bajaba desde el pico de "
+            "3T2025 — la cronología de economista-temporada-primer-descenso, "
+            "ahora con el conteo que la frase afirma.",
+        ),
+    ),
+    Record(
+        id="elmundo-euros-m2-interanual",
+        source="El Mundo, 2026-11-02 (citing Incasòl deposit data)",
+        url=("https://www.elmundo.es/economia/vivienda/2026/11/02/6ae88c7fe4d4d883668b4592.html"),
+        quote=(
+            "El precio medio del alquiler por metro cuadrado en Barcelona marca "
+            "un nuevo récord en el segundo trimestre del 2026: se sitúa en los "
+            "17,13 euros mensuales, la cifra más alta de la serie histórica, "
+            "tras crecer interanualmente un 3,4%."
+        ),
+        proposition=(
+            "2T2026: la renta por m² de Barcelona marca récord histórico en "
+            "17,13 €/m² al mes, un +3,4% interanual."
+        ),
+        unverifiable=(
+            "El registro de fianzas no publica superficie —no hay columna de m²—: "
+            "ni el 17,13 €/m² ni su +3,4% interanual son decidibles aquí. El nivel "
+            "de récord ya está registrado (moncloa-record-euros-m2); lo nuevo de "
+            "esta pieza es la tasa, y necesita la misma serie ausente."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que el registro sí clava: mensualidad media Barcelona, interanual 2T2026 %",
+                _cat_rent(BCN, "2025Q2", "2026Q2"),
+                0.4708,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "La mensualidad media creció un +0,47% en el mismo interanual: si el "
+            "+3,4% del m² fuera correcto, la superficie media implícita habría "
+            "caído ~−2,8% — el récord del metro saldría de pisos más pequeños, "
+            "que es exactamente el «doble fenómeno» del titular. La misma "
+            "aritmética de dos cifras de una pieza que xataka-superficie-711 hizo "
+            "con el −4,4% y el −5,2%: la serie que las conciliaría no está "
+            "clavada, así que la conciliación queda dicha, no verificada.",
+        ),
+    ),
+    Record(
+        id="elmundo-idealista-preexistencia",
+        source="El Mundo, 2026-11-02 (quoting Idealista data)",
+        url=("https://www.elmundo.es/economia/vivienda/2026/11/02/6ae88c7fe4d4d883668b4592.html"),
+        quote=(
+            "Claro que la situación previa ya era, de por sí, complicada: antes "
+            "de que entrase en vigor esta última normativa -es decir, poco antes "
+            "de que se cumpliesen los dos años de zonas declaras de alquiler "
+            "tensionado- la oferta temporal en Barcelona se había disparado un "
+            "58%, pero menguaba un 56% el de larga duración, según los datos de "
+            "Idealista."
+        ),
+        proposition=(
+            "Antes de la norma de temporada (diciembre 2025), la oferta temporal "
+            "de Barcelona creció un 58% y la de larga duración cayó un 56% "
+            "(anuncios de Idealista)."
+        ),
+        unverifiable=(
+            "Son anuncios de portal, no depósitos: ninguna serie clavada cuenta "
+            "listings — la misma carencia del 64% de idealista-dos-anys y de los "
+            "462 contactos de xataka-fedea-anuncios. Ni el 58% ni el −56% son "
+            "decidibles aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que el registro dice del mismo fenómeno: cuota de temporada "
+                "en Barcelona, 1T2024 %",
+                _cat_temporada_share_scope(BCN, "quarter_label='2024Q1'"),
+                12.8526,
+                0.05,
+            ),
+            Check(
+                "… y en 2025, el año antes de la norma %",
+                _cat_temporada_share_scope(BCN, "anyo=2025"),
+                22.2186,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "El registro cuenta la misma dirección con otra serie: los contratos "
+            "de temporada firmados en Barcelona crecieron un +4,6% entre 2024 y "
+            "2025 y su cuota pasó del 12,85% al 22,22%; los habituales cayeron un "
+            "−6,4%. «Se había disparado» y «menguaba» no se refutan — miden "
+            "oferta publicada y contratos firmados, mundos distintos para la "
+            "misma dirección.",
+        ),
+    ),
 )
 
 

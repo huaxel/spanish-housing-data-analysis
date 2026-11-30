@@ -605,6 +605,28 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
 
     assert results["moncloa-record-cbre-btr"]["verdict"] == "UNVERIFIABLE"
 
+    # The El Mundo piece closes the 40,5% case file: the interanual frame with
+    # the right number, after eldiario printed the frame with a wrong number
+    # and Público the number in a wrong frame.
+    temporada = results["elmundo-temporada-interanual"]
+    assert temporada["verdict"] == "SUPPORTED"
+    assert temporada["checks_passed"] == "4/4"
+    assert [c["pinned"] for c in temporada["checks"]] == [
+        -40.4784,
+        -65.2641,
+        -32.6895,
+        3,
+    ]
+    assert [c["pinned"] for c in temporada["contrast_checks"]] == [14.5956]
+
+    euros_m2 = results["elmundo-euros-m2-interanual"]
+    assert euros_m2["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in euros_m2["contrast_checks"]] == [0.4708]
+
+    idealista = results["elmundo-idealista-preexistencia"]
+    assert idealista["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in idealista["contrast_checks"]] == [12.8526, 22.2186]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

@@ -147,6 +147,9 @@ Two rules keep it a service rather than an opinion column:
 | "récord de 17,13 €/m² en Barcelona; la superficie media de los pisos arrendados cae un 5,2%" | Moncloa.com | `UNVERIFIABLE` |
 | "dos años y medio después de que Catalunya declarara 302 municipios zona tensionada" | Moncloa.com | `UNVERIFIABLE` |
 | "en 2025 se movilizaron 45 millones de euros en built-to-rent en Catalunya (CBRE)" | Moncloa.com | `UNVERIFIABLE` |
+| "la oferta temporal cae un 40,5% interanual en 2T2026, tercera caída consecutiva (−65,3% en 4T2025, −32,7% en 1T2026)" | El Mundo | `SUPPORTED` (4/4) |
+| "el m² de Barcelona marca récord en 17,13 €/m², tras crecer interanualmente un 3,4%" | El Mundo | `UNVERIFIABLE` |
+| "antes de la norma de temporada la oferta temporal se había disparado un 58% y menguaba un 56% la de larga duración (Idealista)" | El Mundo | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -583,10 +586,10 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Eighty-three claims from twenty-one pieces, read across outlets, sort into a
+Eighty-six claims from twenty-two pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
-balance by EFE and El País, the 2T2026 analysis by five — and those are the
+balance by EFE and El País, the 2T2026 analysis by six — and those are the
 ones that show the service working: the same numbers, printed by different
 outlets, sometimes reproduce and sometimes do not, and the difference is
 never ideology — it is precision, window and scope.
@@ -670,6 +673,7 @@ here:
 | idealista/news, 2026-03-16 (dos años del tope) | 7 | `PARTIAL`, `REFUTED`, `UNVERIFIABLE` ×5 |
 | Moncloa.com, 2026-10-16 (CGPJ 2T2026) | 5 | `PARTIAL`, `UNVERIFIABLE` ×4 |
 | Moncloa.com, 2026-11-03 (Incasòl 2T2026, «zona record») | 6 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3 |
+| El Mundo, 2026-11-02 (Incasòl 2T2026, «doble fenómeno») | 3 | `SUPPORTED`, `UNVERIFIABLE` ×2 |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -680,9 +684,9 @@ decides most verdicts.
 
 **The missing inputs, as named by the records that needed them** — the
 ledger's refusal surface, one record counted once, with a count behind
-each: the unsuppressed aggregate (five claims), a stock of tenancies in
-force (four), portal listings (four), the 2T2026 CGPJ dump — published,
-awaiting `make fetch` (four), the surface of rented floors in m² (three),
+each: the unsuppressed aggregate (five claims), portal listings (five), a
+stock of tenancies in force (four), the 2T2026 CGPJ dump — published,
+awaiting `make fetch` (four), the surface of rented floors in m² (four),
 the portal asking-price index (two), the quarterly Catalan CPI (two), the
 mortgage-effort rate (two), the Govern's counterfactual model (one), the
 enforcement statistics (one), the ZMRT declaration's own listado — the 302
@@ -857,6 +861,38 @@ this repo can price on one side (1.140,89 €/month) and not on the other.
 The 302 declared municipios are not the register's 271 flagged ones, and
 only the Generalitat's listado can reconcile them; the CBRE built-to-rent
 millions are a proprietary series no pinned data touches.
+
+### The seventeenth pass: the 40,5% case file closes — same number, third outlet, both things right
+
+The El Mundo piece of 2 November 2026 is the sixth outlet of the Incasòl
+release, and its temporada paragraph is the one the case file was waiting
+for. The 40,5% had already been printed twice that same day with one thing
+wrong each time: eldiario printed the interanual window with the number
+bent (−40,2, against a pinned −40,48), and Público printed the exact
+number in the wrong window («en este semestre», a semester that falls
+−36,44%). El Mundo prints the interanual with the right number — and adds
+the two previous interanuals and the streak count, all of which reproduce:
+−65,26% in 4T2025, −32,69% in 1T2026, and the third consecutive fall,
+bounded backwards by the +14,60% interanual of 3T2025. One figure, three
+framings in one news cycle, one survivor: the audit's whole method in a
+single number.
+
+Its Barcelona récord claim adds the one number the register cannot price —
+the +3,4% interanual of the 17,13 €/m² — and the record prints what the
+rest of the release implies: the monthly rent grew +0,47% in the same
+comparison, so if the per-m² figure were right the implied surface fell
+~2,8% — the piece's own «doble fenómeno», said but not verified, because
+the surface series is still the Ayuntamiento's to publish. The pre-cap
+Idealista paragraph (58% temporal up, 56% long-duration down) joins the
+portal-listings refusal with the register's direction beside it: seasonal
+contracts +4,6% and share up from 12,85% to 22,22% between 2024 and 2025,
+habitual contracts −6,4%.
+
+And one paragraph of the piece is not recorded at all, by design: «877,8
+euros, un 2,7% más que en 2025 y un 1% más que antes de la limitación» is
+Público's 877,81-claim in a shorter print — the Govern's unsuppressed
+aggregate, already `UNVERIFIABLE` in `publico-nivel-cat-877-81`, and one
+claim keeps one record however many outlets print it.
 
 ## Limits
 
