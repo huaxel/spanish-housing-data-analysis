@@ -6300,6 +6300,120 @@ RECORDS: tuple[Record, ...] = (
             "fija que las etiquetas no corresponden.",
         ),
     ),
+    Record(
+        id="gibobs-ejemplo-900-euros",
+        source="gibobs, 2026-11 (calculadora de actualización, consultada 2026-11-30)",
+        url="https://www.gibobs.com/blog/cuanto-puede-subir-alquiler/",
+        quote=(
+            "Ejemplo práctico: pagas 900 € al mes. El 4,9 % de 900 son 44,10 €, pero "
+            "como el IRAV de octubre está en el 2,57 %, lo máximo que te pueden subir "
+            "son 23,13 €, y tu renta quedaría como mucho en 923,13 € al mes. Y si no "
+            "llegas a un nuevo acuerdo con el casero, el tope del 2 % … lo deja en 18 €."
+        ),
+        proposition=(
+            "Sobre una renta de 900 €: el 4,9% son 44,10 €, el IRAV del 2,57% son "
+            "23,13 € (renta de 923,13 €) y el tope del 2% son 18 €."
+        ),
+        checks=(
+            Check(
+                "900 € al 4,9 % tal como se imprime (€)",
+                "select 900 * 0.049",
+                44.10,
+                0.005,
+            ),
+            Check(
+                "900 € al IRAV de octubre de 2026 (€)",
+                f"select 900 * ({_irav(2026, 10)} / 100.0)",
+                23.13,
+                0.005,
+            ),
+            Check(
+                "la renta resultante: 900 € más el IRAV de octubre (€/mes)",
+                f"select 900 * (1 + {_irav(2026, 10)} / 100.0)",
+                923.13,
+                0.005,
+            ),
+            Check(
+                "900 € al tope del 2 % del RDL 29/2026 (€)",
+                "select 900 * 0.02",
+                18.00,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "lo que son 900 € al IPC publicado, sin redondear el tipo (€)",
+                f"select 900 * (({_ipc_rate('Nacional', 2026, 10)}) / 100.0)",
+                43.7994,
+                0.005,
+            ),
+        ),
+        sources=("irav", "ipc_mensual"),
+        caveats=(
+            "Es la primera afirmación del audit en euros al mes y no en porcentajes: "
+            "la aritmética del hogar. Las cuatro cifras son exactas, incluido el tope "
+            "del 2% que la pieza sí aplica —el mismo que el gráfico de la OCU pone "
+            "donde va un IPC—, y el IRAV del 2,57% es exacto, así que 23,13 y 923,13 "
+            "lo son al céntimo.",
+            "El 44,10 es correcto como operación sobre el tipo impreso y 0,30 € alto "
+            "como euro real: el 4,8666% publicado da 43,80 €. Multiplicar un tipo "
+            "redondeado a un decimal convierte una décima de porcentaje en céntimos "
+            "del recibo, y aquí el audit mide las dos cosas por separado.",
+        ),
+    ),
+    Record(
+        id="calculalo-datos-septiembre",
+        source="calculalo.net, calculadora consultada 2026-11-30",
+        url="https://calculalo.net/vivienda/calculadora-actualizacion-alquiler",
+        quote=(
+            "Con los últimos datos publicados, el IPC de septiembre de 2026 es del "
+            "4,9 % y el IRAV, del 2,54 %."
+        ),
+        proposition=(
+            "El IPC de septiembre de 2026 fue del 4,9% y el IRAV, del 2,54% — y son "
+            "los últimos datos publicados."
+        ),
+        checks=(
+            Check(
+                "IPC nacional, interanual de septiembre de 2026 %",
+                _ipc_month_sql("Nacional", 2026, 9),
+                4.9,
+                0.05,
+            ),
+            Check(
+                "IRAV de septiembre de 2026 % (la afirmación: 2,54)",
+                _irav(2026, 9),
+                2.54,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "el par que sí era el publicado al consultar la página: IPC de octubre %",
+                _ipc_month_sql("Nacional", 2026, 10),
+                4.8666,
+                0.005,
+            ),
+            Check(
+                "… y su IRAV %",
+                _irav(2026, 10),
+                2.57,
+                0.005,
+            ),
+        ),
+        sources=("ipc_mensual", "irav"),
+        caveats=(
+            "Las dos cifras son exactas, así que el veredicto es sobre ellas. Lo que "
+            "envejece es el «últimos datos publicados»: el INE publicó el par de "
+            "octubre el 13 de noviembre y la página seguía sirviendo el de septiembre "
+            "al consultarla el 30. Un propietario que aplique el 2,54 de la "
+            "calculadora se queda 0,03 puntos por debajo del índice que le toca.",
+            "Es la primera vez que el audit fecha una afirmación de actualidad en vez "
+            "de una cifra: el registro lleva la fecha de consulta porque la frase, "
+            "correcta en octubre, no lo es en noviembre — y el audit no puede saber "
+            "cuándo se escribió.",
+        ),
+    ),
 )
 
 

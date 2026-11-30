@@ -810,6 +810,19 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert [c["pinned"] for c in grafic["checks"]] == [1, 7]
     assert [c["pinned"] for c in grafic["contrast_checks"]] == [2.57, 2.4]
 
+    # The first euro-level claims: what a household actually pays.
+    gibobs = results["gibobs-ejemplo-900-euros"]
+    assert gibobs["verdict"] == "SUPPORTED"
+    assert gibobs["checks_passed"] == "4/4"
+    assert [c["pinned"] for c in gibobs["checks"]] == [44.1, 23.13, 923.13, 18.0]
+    # Rounded rate, real money: the printed 4,9 gives 44,10, the published gives 43,80.
+    assert [c["pinned"] for c in gibobs["contrast_checks"]] == [43.7994]
+
+    calculalo = results["calculalo-datos-septiembre"]
+    assert calculalo["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in calculalo["checks"]] == [4.9161, 2.54]
+    assert [c["pinned"] for c in calculalo["contrast_checks"]] == [4.8666, 2.57]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

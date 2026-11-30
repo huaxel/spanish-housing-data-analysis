@@ -175,6 +175,8 @@ Two rules keep it a service rather than an opinion column:
 | "el IPC de octubre se situó en el 4,9% … a dos decimales, 4,90%" | OCU | `PARTIAL` (1/2) |
 | "el IRAV de octubre se fijó en el 2,57%" | OCU | `SUPPORTED` (1/1) |
 | "gráfico que compara los valores mensuales del IRAV y del IPC entre febrero y octubre de 2026" | OCU | `REFUTED` (0/2) |
+| "900 € al mes: el 4,9% son 44,10 €, el IRAV 23,13 € (923,13 €/mes), el tope del 2% son 18 €" | gibobs | `SUPPORTED` (4/4) |
+| "el IPC de septiembre es del 4,9% y el IRAV, del 2,54% — los últimos datos publicados" | calculalo.net | `SUPPORTED` (2/2) |
 | "la inflación se mantiene alta, con un 4,9% en octubre" | idealista/news | `SUPPORTED` (2/2) |
 
 What that pass actually established:
@@ -715,6 +717,8 @@ here:
 | idealista/news, 2026-11-13 (el IRAV de octubre) | 3 | `SUPPORTED` ×3 |
 | Alquigest, 2026-11 (el IRAV contra el IPC) | 1 | `SUPPORTED` |
 | OCU, 2026-11-13 (el gráfico del IRAV contra el IPC) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
+| gibobs, 2026-11 (la aritmética del recibo) | 1 | `SUPPORTED` |
+| calculalo.net, consultada 2026-11-30 | 1 | `SUPPORTED` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -1239,6 +1243,36 @@ labels are only visible against a monthly series both columns share, and
 until `ipc_mensual` existed the audit had one column and not the other.
 The ledger's retired key bought this: the same declaration that lifted
 three refusals is what makes a chart's off-by-two legible.
+
+### The twenty-sixth pass: the receipt, and the calculator a month behind
+
+Two calculators that a tenant actually uses, and the audit's first claims in
+euros per month rather than in percentages. gibobs multiplies a 900 € rent
+three ways and gets all three right: 4,9% is 44,10 €, the IRAV's 2,57% is
+23,13 € — a rent of 923,13 € — and the decree's 2% cap is 18 €. The pass
+records 4/4 as `SUPPORTED`, and it is the more useful for being dull: the
+page applies the cap that the OCU chart put where a CPI belonged, in the
+same week, in the same market.
+
+The one thing the arithmetic hides is that multiplying a rate rounded to
+one decimal turns a tenth of a point into cents on a receipt. The 44,10 is
+right as an operation on the printed 4,9 and 0,30 € high as money: the
+published 4,8666 gives 43,80. The record carries both, because a household
+budgeting for its increase uses the second figure whether or not the page
+prints it.
+
+calculalo.net gets both figures right — 4,9% for September's CPI, 2,54 for
+September's IRAV — and calls them «los últimos datos publicados» while the
+October pair had been public since 13 November. `SUPPORTED` for the
+numbers; the caveat dates the sentence, because that is the only thing
+wrong with it. It is the audit's first claim about currency rather than
+magnitude, and the one kind it cannot date precisely: the page may have
+been right when written. The record carries the access date and says so.
+
+Between the three pieces of this arc — Alquigest's tautology, OCU's
+two-month chart, gibobs' exact receipt — the same week's update advice runs
+from unfalsifiable to wrong to right, and the audit can now tell which is
+which from the pinned files.
 
 ## Limits
 
