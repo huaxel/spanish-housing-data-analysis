@@ -3568,6 +3568,186 @@ RECORDS: tuple[Record, ...] = (
         ),
     ),
     Record(
+        id="publico-esforc-hipoteca-estable",
+        source="Público, 2026-11-02 (quoting the Departament de Territorio)",
+        url=(
+            "https://www.publico.es/economia/"
+            "govern-constata-regulacion-precios-funciona-alquileres-contienen-zonas-"
+            "tensionadas-suben-resto-cataluna.html"
+        ),
+        quote=(
+            "El esfuerzo de las familias para comprar un piso en Catalunya se ha "
+            "mantenido estable en los últimos dos años"
+        ),
+        proposition=(
+            "El esfuerzo de compra en Cataluña se mantuvo estable en los últimos dos "
+            "años: precio de tasación por los tipos hipotecarios sobre la renta del "
+            "hogar apenas se movió."
+        ),
+        checks=(
+            Check(
+                "valor tasado libre de Cataluña 4T2024→4T2025 %",
+                (
+                    "select 100.0 * (select eur_m2 from valor_tasado_trimestral"
+                    " where terr_key='CCATALUNA' and regimen='Libre' and anyo=2025"
+                    " and trimestre=4) / (select eur_m2 from valor_tasado_trimestral"
+                    " where terr_key='CCATALUNA' and regimen='Libre' and anyo=2024"
+                    " and trimestre=4) - 100.0"
+                ),
+                11.4646,
+                0.005,
+            ),
+            Check(
+                "lo que se abarata la cuota con el tipo medio de 2024→2025 %, a 25 años",
+                (
+                    "with t as (select (select total from tipos_hipoteca_nacional"
+                    " where anyo=2025)/100.0 r1, (select total from"
+                    " tipos_hipoteca_nacional where anyo=2024)/100.0 r0)"
+                    " select 100.0 * ((r1/12.0)/(1-pow(1+r1/12.0,-300)))"
+                    " / ((r0/12.0)/(1-pow(1+r0/12.0,-300))) - 100.0 from t"
+                ),
+                -3.6437,
+                0.005,
+            ),
+            Check(
+                "el esfuerzo implícito si la renta crece lo que creció el último año "
+                "clavado, 4T2024→4T2025 %",
+                (
+                    "with b as (select"
+                    " (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2025 and"
+                    " trimestre=4) / (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2024 and"
+                    " trimestre=4) as price,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2025)/100.0"
+                    " as r1,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2024)/100.0"
+                    " as r0,"
+                    " (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2024 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet'))"
+                    " / (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2023 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet')) as income)"
+                    " select 100.0 * ((price * ((r1/12.0)/(1-pow(1+r1/12.0,-300))))"
+                    " / ((r0/12.0)/(1-pow(1+r0/12.0,-300)))) / income - 100.0 from b"
+                ),
+                1.6973,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "la renta que haría falta para que el esfuerzo no cambiara %",
+                (
+                    "with t as (select"
+                    " (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2025 and"
+                    " trimestre=4) / (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2024 and"
+                    " trimestre=4) as price,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2025)/100.0"
+                    " as r1,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2024)/100.0"
+                    " as r0)"
+                    " select 100.0 * (price * ((r1/12.0)/(1-pow(1+r1/12.0,-300))))"
+                    " / ((r0/12.0)/(1-pow(1+r0/12.0,-300))) - 100.0 from t"
+                ),
+                7.4032,
+                0.005,
+            ),
+            Check(
+                "la misma deriva a 30 años %",
+                (
+                    "with b as (select"
+                    " (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2025 and"
+                    " trimestre=4) / (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2024 and"
+                    " trimestre=4) as price,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2025)/100.0"
+                    " as r1,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2024)/100.0"
+                    " as r0,"
+                    " (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2024 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet'))"
+                    " / (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2023 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet')) as income)"
+                    " select 100.0 * ((price * ((r1/12.0)/(1-pow(1+r1/12.0,-360))))"
+                    " / ((r0/12.0)/(1-pow(1+r0/12.0,-360)))) / income - 100.0 from b"
+                ),
+                1.0759,
+                0.005,
+            ),
+            Check(
+                "y a 20 años %",
+                (
+                    "with b as (select"
+                    " (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2025 and"
+                    " trimestre=4) / (select eur_m2 from valor_tasado_trimestral where"
+                    " terr_key='CCATALUNA' and regimen='Libre' and anyo=2024 and"
+                    " trimestre=4) as price,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2025)/100.0"
+                    " as r1,"
+                    " (select total from tipos_hipoteca_nacional where anyo=2024)/100.0"
+                    " as r0,"
+                    " (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2024 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet'))"
+                    " / (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2023 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet')) as income)"
+                    " select 100.0 * ((price * ((r1/12.0)/(1-pow(1+r1/12.0,-240))))"
+                    " / ((r0/12.0)/(1-pow(1+r0/12.0,-240)))) / income - 100.0 from b"
+                ),
+                2.3647,
+                0.005,
+            ),
+            Check(
+                "lo que creció la renta neta del hogar en su último año clavado (2023→2024) %",
+                (
+                    "select 100.0 * (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2024 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet'))"
+                    " / (select avg(renta_eur) from 'data/raw/parquet/"
+                    "adrh_renta_municipal.parquet' where indicador='neta_hogar' and"
+                    " anyo=2023 and codigo in (select distinct codi from 'data/processed/"
+                    "catalonia_rent_control.parquet')) - 100.0"
+                ),
+                5.6106,
+                0.005,
+            ),
+        ),
+        sources=("tasado", "renta_hogar"),
+        caveats=(
+            "Una afirmación de estabilidad parece no falsable hasta que se le pide el "
+            "crecimiento necesario: con el precio de tasación subiendo un 11,46% y los "
+            "tipos bajando del 3,27% al 2,93%, el esfuerzo de compra se queda igual "
+            "sólo si la renta del hogar crece un 7,40% en el año. Creció un 5,61% en su "
+            "último año clavado, así que el ratio derivó un 1,70% —«estable», en efecto, "
+            "aunque la deriva va en la dirección de más esfuerzo, no de menos.",
+            "La superficie y la entrada no entran: se cancelan al medir un cambio, que es "
+            "la razón por la que esta mitad de la frase es decidable y la otra —el 33% "
+            "del salario— no. El plazo sí entra, y no es cosmético: con 20 años la "
+            "deriva es +2,36% y con 30, +1,08%. «Estable» aguanta en los tres, la "
+            "dirección no cambia, y el audit clava los tres plazos en vez de elegir uno "
+            "y callarlo.",
+            "La ventana de dos años no se puede cerrar: los tipos clavados llegan a 2025 "
+            "y el segundo año del tope es 2026. El audit mide el año completo que sí "
+            "tiene y dice cuál falta.",
+        ),
+    ),
+    Record(
         id="publico-compraventa-m2",
         source="Público, 2026-11-02 (quoting the Departament de Territorio)",
         url=(

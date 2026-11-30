@@ -176,6 +176,7 @@ Two rules keep it a service rather than an opinion column:
 | "el IPC de octubre se situó en el 4,9% … a dos decimales, 4,90%" | OCU | `PARTIAL` (1/2) |
 | "el IRAV de octubre se fijó en el 2,57%" | OCU | `SUPPORTED` (1/1) |
 | "el inquilino medio dedica el 50% de su sueldo al alquiler; en Barcelona, el 76%" | La Vanguardia (Fotocasa) | `UNVERIFIABLE` |
+| "el esfuerzo de las familias para comprar un piso en Catalunya se ha mantenido estable" | Público, quoting the Govern | `SUPPORTED` (3/3) |
 | "gráfico que compara los valores mensuales del IRAV y del IPC entre febrero y octubre de 2026" | OCU | `REFUTED` (0/2) |
 | "900 € al mes: el 4,9% son 44,10 €, el IRAV 23,13 € (923,13 €/mes), el tope del 2% son 18 €" | gibobs | `SUPPORTED` (4/4) |
 | "el IPC de septiembre es del 4,9% y el IRAV, del 2,54% — los últimos datos publicados" | calculalo.net | `SUPPORTED` (2/2) |
@@ -701,7 +702,7 @@ here:
 | El País, 2026-03-16 (retrospectiva a dos años) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
 | Xataka Magnet, 2026-11 (2T2026) | 7 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3, `REFUTED` |
 | eldiario.es, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `PARTIAL`, `REFUTED` ×4, `UNVERIFIABLE` ×4 |
-| Público, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `REFUTED` ×2, `UNVERIFIABLE` ×7 |
+| Público, 2026-11-02 (2T2026) | 14 | `SUPPORTED` ×5, `REFUTED` ×2, `UNVERIFIABLE` ×7 |
 | ABC, 2026-11-02 (2T2026) | 3 | `SUPPORTED`, `PARTIAL`, `UNVERIFIABLE` |
 | Europa Press, 2026-09-24 (CGPJ 1T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
 | idealista/news, 2026-03-16 (dos años del tope) | 7 | `PARTIAL`, `REFUTED`, `UNVERIFIABLE` ×5 |
@@ -1403,6 +1404,41 @@ the audit has been able to name a missing input more precisely than the
 pass before, and the first where the honest finding is that the number is
 *not wrong*: the same rent, divided by a different household, is twice the
 burden.
+
+### The thirtieth pass: asking a stability claim what it would require
+
+«El esfuerzo de las familias para comprar un piso en Catalunya se ha
+mantenido estable.» A statement about a ratio nobody publishes on the
+window it covers, so pass 28 refused it — with its price, rate and income
+legs pinned and the surface, term and down payment missing. The missing
+three turn out not to matter for *this* clause, and the reason is the
+audit's cleanest piece of method yet: surface and down payment are
+constants on both sides of a change, so they cancel. What survives is a
+necessary condition the pinned data can test.
+
+Between 4T2024 and 4T2025 the Catalán appraisal price rose 11,46% and the
+average mortgage rate fell from 3,27% to 2,93%, which cheapens the monthly
+payment on the same loan by 3,64%. Hold the effort flat and the arithmetic
+demands income growth of **+7,40%** in one year. The last pinned year of
+household income grew **+5,61%**. So the ratio drifted +1,70%: stable in
+the sense the sentence means, and slightly in the direction of more effort
+rather than less.
+
+The pass then does the thing that turns a caveat into an audit: it asks
+what the answer depends on. The term is the obvious suspect, so all three
+are pinned — 20 years gives +2,36%, 25 gives +1,70%, 30 gives +1,08%. The
+first draft of this record said the term "moves it less than two tenths",
+which is false by a factor of six; the number was checked before it shipped
+and the caveat now prints the spread. «Estable» holds at every term; the
+direction holds at every term; the size does not, and a reader is entitled
+to know which.
+
+What this pass cannot close is the two-year window the sentence claims: the
+pinned mortgage rates stop at 2025 and the second year of the cap is 2026.
+The audit measures the full year it has and names the gap, which is the
+honest form of an almost-decided claim — and the difference between the two
+clauses of that Público sentence, one now decided and one still refused
+for its assumptions.
 
 ## Limits
 

@@ -843,6 +843,18 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert hipoteca["missing"] == "mortgage_effort"
     assert [c["pinned"] for c in hipoteca["contrast_checks"]] == [49915]
 
+    # A stability claim, decided by asking what it would require.
+    estable = results["publico-esforc-hipoteca-estable"]
+    assert estable["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in estable["checks"]] == [11.4646, -3.6437, 1.6973]
+    # The term is not cosmetic: 7,40 -> 2,36 (20y) .. 1,08 (30y).
+    assert [c["pinned"] for c in estable["contrast_checks"]] == [
+        7.4032,
+        1.0759,
+        2.3647,
+        5.6106,
+    ]
+
     # Two effort rates, one city: the denominator is the whole difference.
     fotocasa = results["fotocasa-esforc-50"]
     assert fotocasa["verdict"] == "UNVERIFIABLE"
