@@ -824,6 +824,25 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     # Rounded rate, real money: the printed 4,9 gives 44,10, the published gives 43,80.
     assert [c["pinned"] for c in gibobs["contrast_checks"]] == [43.7994]
 
+    # The effort rate: refused on asking prices, measured on the register.
+    esforc = results["idealista-esforc"]
+    assert esforc["verdict"] == "UNVERIFIABLE"
+    assert esforc["missing"] == "asking_index"
+    assert [c["pinned"] for c in esforc["contrast_checks"]] == [
+        23.1372,
+        27.4281,
+        31.598,
+        25.8621,
+        1.0481,
+    ]
+    assert all(c["ok"] is True for c in esforc["contrast_checks"])
+
+    # The mortgage claim: two legs pinned, the assumptions still missing.
+    hipoteca = results["publico-esforc-hipoteca"]
+    assert hipoteca["verdict"] == "UNVERIFIABLE"
+    assert hipoteca["missing"] == "mortgage_effort"
+    assert [c["pinned"] for c in hipoteca["contrast_checks"]] == [49915]
+
     calculalo = results["calculalo-datos-septiembre"]
     assert calculalo["verdict"] == "SUPPORTED"
     assert [c["pinned"] for c in calculalo["checks"]] == [4.9161, 2.54]

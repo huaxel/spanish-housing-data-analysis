@@ -297,6 +297,28 @@ OCU_CHART = (
 )
 
 
+# Net household income by municipality (INE Atlas de distribución de renta de
+# los hogares), the denominator of every effort ratio in the press. Pinned to
+# 2024, which is the awkward part: the rents it divides are 2026.
+RENTA_HOGAR = (Path("data/raw/parquet") / "adrh_renta_municipal.parquet").as_posix()
+
+
+def _esforc_lloguer_sql(where: str, q: str, anyo_renta: int = 2024) -> str:
+    """Contract-weighted rent effort: a year of contract rent over net income.
+
+    Weighted by contracts, so it answers "what does a new tenant in this set of
+    municipios pay" rather than "what does the mean municipio pay".
+    """
+    return (
+        "select 100.0 * sum(x.contractes * (x.lloguer_eur * 12.0 / r.renta_eur))"
+        " / sum(x.contractes)"
+        f" from '{CAT}' x join '{RENTA_HOGAR}' r on r.codigo = x.codi"
+        f" and r.indicador = 'neta_hogar' and r.anyo = {anyo_renta}"
+        f" where x.quarter_label = '{q}' and ({where})"
+        " and x.lloguer_eur is not null and x.contractes > 0"
+    )
+
+
 def _ocu_chart_pairs() -> str:
     """The chart beside the pinned series, as a CTE over both."""
     values = ", ".join(f"({a}, {m}, {i}, {c})" for a, m, i, c in OCU_CHART)
@@ -410,6 +432,18 @@ SOURCES: dict[str, Series] = {
         ),
         source="data/raw/parquet/ipc_ccaa.parquet (INE IPC, monthly index levels)",
     ),
+    "renta_hogar": Series(
+        name="renta_hogar",
+        settles=(
+            "net household income by municipality, 2015 -> 2024 (INE ADRH): the "
+            "denominator of a rent-effort ratio, and municipal income gaps"
+        ),
+        cannot=(
+            "income for 2025 or 2026 (the atlas lags the register by two years), "
+            "household counts per municipality, or anything about wealth"
+        ),
+        source="data/raw/parquet/adrh_renta_municipal.parquet (INE ADRH)",
+    ),
     "incasol": Series(
         name="incasol",
         settles=(
@@ -513,7 +547,8 @@ MISSING: dict[str, str] = {
     "cgpj_dump": "the 2T2026 CGPJ dump (published, awaiting `make fetch`)",
     "surface_m2": "the surface of rented floors in square metres",
     "mortgage_effort": (
-        "a mortgage-effort rate (prices, mortgage rates and household income over one window)"
+        "the surface, term and down payment a purchase-effort ratio assumes (its price, "
+        "rate and household income are pinned)"
     ),
     "counterfactual": "the Govern's counterfactual model",
     "enforcement": "the enforcement statistics (files, inspections, staff)",
@@ -3496,18 +3531,30 @@ RECORDS: tuple[Record, ...] = (
         ),
         missing="mortgage_effort",
         unverifiable=(
-            "El esfuerzo de compra necesita precios, tipos hipotecarios y renta de los "
-            "hogares sobre la misma ventana: ninguna de las tres cosas está clavada "
-            "en la combinación que la frase requiere. La tasación que este repo "
-            "clava es un €/m² de tasación, sin rentas ni tipos."
+            "El esfuerzo de compra ya tiene dos de sus tres patas clavadas —la "
+            "tasación por m², los tipos hipotecarios del Banco de España y la renta "
+            "neta del hogar (ADRH)—, pero el ratio necesita además la superficie, el "
+            "plazo y la entrada que asumió el Departament, y ninguna fuente los "
+            "publica. Con supuestos propios el audit fabricaría el 33%, no lo "
+            "reproduciría."
         ),
-        sources=("tasaciones",),
+        contrast_checks=(
+            Check(
+                "la pata de renta que sí está clavada: renta neta del hogar en Barcelona 2024 (€)",
+                f"select renta_eur from '{RENTA_HOGAR}' where codigo = '08019'"
+                " and indicador = 'neta_hogar' and anyo = 2024",
+                49915,
+                0.5,
+            ),
+        ),
+        sources=("tasaciones", "renta_hogar"),
         caveats=(
-            "Ni el 33%, ni el 39→42,2% tienen contraste posible aquí: el repo clava "
-            "precios de tasación por m², pero el esfuerzo es un ratio sobre salarios "
-            "que ninguna serie clavada sostiene. La serie que lo decidiría —esfuerzo "
-            "de acceso por CCAA, la que publica el Banco de España o el INE— no está "
-            "clavada.",
+            "Ni el 33%, ni el 39→42,2% se deciden aquí, pero la carencia es más "
+            "estrecha de lo que este registro decía antes: precio de tasación, tipos "
+            "y renta del hogar están clavados; lo que falta es la superficie, el "
+            "plazo y la entrada con que se construyó el ratio. Un «33% del salario» "
+            "sin decir sobre cuántos metros y a cuántos años no es una medida, es un "
+            "supuesto con un número al lado.",
         ),
     ),
     Record(
@@ -4281,19 +4328,66 @@ RECORDS: tuple[Record, ...] = (
             "La tasa de esfuerzo de alquiler es el 38% en España (4T2025), el 46% "
             "en Barcelona y Badalona y el 41% en Hospitalet (+6 puntos desde 2024)."
         ),
-        missing="mortgage_effort",
+        missing="asking_index",
         unverifiable=(
-            "La tasa de esfuerzo necesita la renta líquida de los hogares por "
-            "ciudad sobre la misma ventana: ninguna serie clavada la publica (la "
-            "tasación es un €/m² sin rentas, y el registro cuenta depósitos, no "
-            "ingresos). Ni el 38%, ni el 46%, ni el 41% son decidibles aquí."
+            "Las tres tasas del estudio se calculan sobre precios de oferta —el "
+            "índice que publica el propio idealista— y ese índice no está clavado: "
+            "lo que el repo fija es la renta de los contratos depositados. La renta "
+            "de los hogares sí está clavada desde el pase 28 (ADRH, `renta_hogar`), "
+            "así que lo que falta no es el denominador sino el numerador."
         ),
-        sources=("tasaciones",),
+        contrast_checks=(
+            Check(
+                "el mismo ratio sobre el registro de contratos, Cataluña 2T2026 %",
+                _esforc_lloguer_sql("1 = 1", "2026Q2"),
+                23.1372,
+                0.005,
+            ),
+            Check(
+                "Barcelona ciudad sobre el registro, 2T2026 %",
+                _esforc_lloguer_sql(BCN, "2026Q2"),
+                27.4281,
+                0.005,
+            ),
+            Check(
+                "Badalona sobre el registro, 2T2026 %",
+                _esforc_lloguer_sql("codi = '08015'", "2026Q2"),
+                31.5980,
+                0.005,
+            ),
+            Check(
+                "L'Hospitalet sobre el registro, 2T2026 %",
+                _esforc_lloguer_sql("codi = '08101'", "2026Q2"),
+                25.8621,
+                0.005,
+            ),
+            Check(
+                "Barcelona, el cambio del esfuerzo registrado 4T2024→4T2025 (pp)",
+                (
+                    f"select ({_esforc_lloguer_sql(BCN, '2025Q4')})"
+                    f" - ({_esforc_lloguer_sql(BCN, '2024Q4')})"
+                ),
+                1.0481,
+                0.005,
+            ),
+        ),
+        sources=("incasol", "renta_hogar"),
         caveats=(
-            "No hay contraste posible: el esfuerzo es un ratio sobre rentas de "
-            "hogares que este repo no clava a nivel de ciudad. La serie que lo "
-            "decidiría —renta disponible por hogar por municipio— existe (INE, "
-            "AEAT) pero no está clavada.",
+            "El 38%, el 46% y el 41% no son decidibles porque el numerador es de "
+            "oferta y aquí no hay índice de oferta. Lo que sí se decide es la misma "
+            "cantidad sobre el registro: 23,14% en Cataluña, 27,43% en Barcelona, "
+            "31,60% en Badalona y 25,86% en L'Hospitalet — de 1,4 a 1,7 veces menos "
+            "que las cifras que la pieza cita.",
+            "La brecha tiene nombre y no es un error del estudio: el alquiler "
+            "anunciado en Barcelona (23,4 €/m² según la propia pieza) está muy por "
+            "encima del que se firma (1.140,89 €/mes, 14,3 €/m² a 80 m²). Un titular "
+            "de esfuerzo que use oferta mide el precio de entrar en el mercado, no "
+            "el que paga quien entra; con el registro, sólo Badalona supera el 30% "
+            "que la pieza llama límite recomendado, y Barcelona (27,43%) no.",
+            "La renta de los hogares es de 2024 y la del alquiler de 2026: si la "
+            "renta creció en esos dos años, el esfuerzo real de hoy es menor que el "
+            "que el contraste imprime. El audit no puede corregirlo porque el atlas "
+            "va dos años por detrás del registro, y lo dice en vez de extrapolar.",
         ),
     ),
     Record(

@@ -304,6 +304,7 @@ by no claim — a series with no claim is a promise, not a capability.
 | `did` (this repo's own estimate) | the Catalan cap's ATT under three specifications | a causal *verdict* while one CCAA is treated — `DIRECTIONAL_ONLY`, so it is a contrast and never a claim's verdict |
 | `tasaciones` (bank valuations) | mean valuation €/m² by province, CCAA and year, as levels and rates of change — the purchase-side series the marts pin | transaction prices (a valuation is an appraisal), asking prices or listings, mortgage effort (no incomes, no rates), or the province of Madrid (no P28 rows in the pinned series) |
 | `tasado` (bank valuations, quarterly) | quarterly mean valuation €/m² of free and protected housing by province, CCAA and nationally — levels, year-on-year and quarter-on-quarter rates, series maxima | transaction prices, the age split of the free regime or municipal values (separate VDP006 tables), Madrid as a province (no P28 rows), or a quarter the Ministry left unpublished |
+| `renta_hogar` (household income) | net household income by municipality, 2015→2024 (INE ADRH): the denominator of an effort ratio, and municipal income gaps | income for 2025 or 2026 (the atlas lags the register by two years), household counts per municipality, or wealth |
 | `ipc_mensual` (monthly CPI) | monthly index levels for the nation and every CCAA, 2002→2026-10: a month's annual rate, the accumulated change between two months, a quarter's mean | core inflation or the IRAV's adjusted mean, anything below CCAA level, or an unpublished month |
 | `irav` (rent-update reference index) | the monthly national IRAV (INE 72975): a month's rate, series maxima and minima, consecutive-run counts — the ceiling the rent-update law applies | sub-national values, projections, the Serpavi reference price, or the legal cap itself |
 
@@ -742,8 +743,8 @@ test — the same discipline the verdicts get:
 | a stock of tenancies in force (the pinned workbooks publish flows, never a level) | 4 |
 | the surface of rented floors in square metres | 4 |
 | the VDP006 age split of the free regime | 3 |
-| a portal asking-price index | 2 |
-| a mortgage-effort rate (prices, mortgage rates and household income over one window) | 2 |
+| a portal asking-price index | 3 |
+| the surface, term and down payment a purchase-effort ratio assumes (its price, rate and household income are pinned) | 1 |
 | the AEAT microdata behind the Banco de España's tax series | 1 |
 | the appraisal counts behind each tasado quarter | 1 |
 | CBRE's built-to-rent capital series | 1 |
@@ -1308,6 +1309,54 @@ It is also the audit's first record that would have been *unwriteable* a
 pass ago: it needs a monthly Catalan index and the quarterly register in
 the same query, and `ipc_mensual` is what put them there. The refusal
 ledger's retired key keeps paying.
+
+### The twenty-eighth pass: the effort rate, and the series the audit said did
+not exist
+
+For forty passes the audit refused the effort rate with one sentence: the
+income series that would decide it "existe (INE, AEAT) pero no está
+clavada". It was in the repo the whole time — `adrh_renta_municipal.parquet`,
+the INE's household-income atlas, net household income for every
+municipality from 2015 to 2024, in the input manifest since the beginning
+with its hash. The refusal was written from memory of what a marts layer
+happened to hold, which is the second time this pass has caught that habit;
+the first retired the `cpi_quarter` key.
+
+The pass declares it — `renta_hogar`, the twelfth series, and the audit's
+first about income — and then does the only thing the new ratio can honestly
+do. idealista's 38% for Spain, 46% for Barcelona and Badalona and 41% for
+L'Hospitalet are computed on **asking** prices, and asking prices are still
+not pinned. The verdict stays `UNVERIFIABLE`, and the ledger key moves from
+`mortgage_effort` to `asking_index`, which is what the claim actually
+needed. What changes is that the refusal now has a measurement beside it.
+
+The same quantity on the register — a year of contract rent over net
+household income, contract-weighted, 2T2026 rents against 2024 incomes:
+
+| | idealista (oferta) | registro de contratos |
+| --- | --- | --- |
+| Cataluña | — | 23,14% |
+| Barcelona | 46% | **27,43%** |
+| Badalona | 46% | 31,60% |
+| L'Hospitalet | 41% | 25,86% |
+
+The gap is 1,4 to 1,7× and it is not an error in the study: the asking rent
+in Barcelona is 23,4 €/m² (the piece's own figure) against 14,3 €/m² for
+what gets signed. An asking-based effort rate measures the price of entering
+the market, not the price of having entered it. The consequence is blunt:
+against the 30% line the piece itself invokes, the register exceeds it in
+Badalona and nowhere else — Barcelona at 27,43% is inside it. The claim's
+sentence ("sobrepasando los límites recomendados … en Barcelona y Badalona")
+is true of asking prices and false of signed ones, and the audit can now say
+which is which.
+
+Two honesty notes the record carries. The incomes are 2024 and the rents
+2026; if incomes grew, today's effort is lower than the printed contrast,
+and the atlas's two-year lag is why the audit will not extrapolate it. And
+the mortgage claim in the same Público release gets a narrower refusal than
+before: its price, rate and income legs are all pinned now, and what is
+missing is the surface, term and down payment the Govern assumed — a "33%
+del salario" without those three is an assumption with a number beside it.
 
 ## Limits
 
