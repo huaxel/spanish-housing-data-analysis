@@ -533,6 +533,34 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert results["idealista-esforc"]["verdict"] == "UNVERIFIABLE"
     assert results["idealista-demanda"]["verdict"] == "UNVERIFIABLE"
 
+    # The Moncloa piece reports the 2T2026 quarter the mart does not have:
+    # every level awaits make fetch, but the piece is consistent with every
+    # pinned base — and both its shares truncate, the "866" mode again.
+    assert results["moncloa-lanzaments-2t2026"]["verdict"] == "UNVERIFIABLE"
+    assert all(c["ok"] is True for c in results["moncloa-lanzaments-2t2026"]["contrast_checks"])
+    assert sorted(c["pinned"] for c in results["moncloa-lanzaments-2t2026"]["contrast_checks"]) == [
+        4005,
+        6960,
+    ]
+
+    composicio = results["moncloa-composicio-2t2026"]
+    assert composicio["verdict"] == "PARTIAL"
+    assert composicio["checks_passed"] == "1/3"
+    assert [c["pinned"] for c in composicio["checks"]] == [4474, 50.1565, 24.7877]
+    assert [c["ok"] for c in composicio["checks"]] == [True, False, False]
+
+    interanuals = results["moncloa-interanuals-2t2026"]
+    assert interanuals["verdict"] == "UNVERIFIABLE"
+    assert sorted(c["pinned"] for c in interanuals["contrast_checks"]) == [1217, 5299]
+
+    caa = results["moncloa-caa-2t2026"]
+    assert caa["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in caa["contrast_checks"]] == [921]
+
+    ejecucions = results["moncloa-ejecucions-2t2026"]
+    assert ejecucions["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in ejecucions["contrast_checks"]] == [9640]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

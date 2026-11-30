@@ -3995,6 +3995,212 @@ RECORDS: tuple[Record, ...] = (
             "(elpais-bcn-detall).",
         ),
     ),
+    Record(
+        id="moncloa-lanzaments-2t2026",
+        source="Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+        url=(
+            "https://www.moncloa.com/2026/10/16/"
+            "cgpj-desahucios-lanzamientos-concursos-acreedores-3449594/"
+        ),
+        quote=(
+            "El Consejo General del Poder Judicial ha publicado los datos de "
+            "lanzamientos judiciales del segundo trimestre de 2026: 4.474 "
+            "procedimientos, un 35,7% menos que en el mismo periodo del año "
+            "anterior."
+        ),
+        proposition="2T2026: 4.474 lanzamientos, −35,7% interanual.",
+        unverifiable=(
+            "El mart clava la serie del CGPJ hasta 1T2026: el volcado del 2T2026 "
+            "(publicado el 16 de octubre) espera `make fetch` en una máquina con "
+            "red. La serie que lo decide es la misma que decidió el 4.005 y el "
+            "−45,4% de 1T2026 (cgpj-2026q1-per-day)."
+        ),
+        contrast_checks=(
+            Check(
+                "la base interanual sí está clavada: lanzamientos 2T2025",
+                f"select sum(lanz_total) from {LANZ} where anyo=2025 and trimestre=2",
+                6960,
+            ),
+            Check(
+                "el último trimestre clavado: lanzamientos 1T2026",
+                f"select sum(lanz_total) from {LANZ} where anyo=2026 and trimestre=1",
+                4005,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "El −35,7% citado es consistente con la base clavada (6.960 × 0,643 = "
+            "4.475, a uno del 4.474 citado), pero la consistencia no es "
+            "verificación: hasta que el volcado del 2T2026 esté en el mart, el "
+            "nivel y el interanual son indecidibles. Es el primer registro que "
+            "documenta el retraso del mart en vez de un hueco de cobertura — el "
+            "dato existe, sólo falta descargarlo.",
+        ),
+    ),
+    Record(
+        id="moncloa-composicio-2t2026",
+        source="Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+        url=(
+            "https://www.moncloa.com/2026/10/16/"
+            "cgpj-desahucios-lanzamientos-concursos-acreedores-3449594/"
+        ),
+        quote=(
+            "De los 4.474 lanzamientos practicados, 2.244 —el 50,1%— procedieron "
+            "de asuntos vinculados a la LAU; 1.109, el 24,78%, de ejecuciones "
+            "hipotecarias; y los 1.121 restantes, de otras causas."
+        ),
+        proposition=(
+            "2T2026: de 4.474 lanzamientos, 2.244 por LAU (el 50,1%), 1.109 por "
+            "ejecución hipotecaria (el 24,78%) y 1.121 por otras causas."
+        ),
+        checks=(
+            Check(
+                "la suma de las tres causas (la afirmación: 4.474)",
+                "select 2244 + 1109 + 1121",
+                4474,
+            ),
+            Check(
+                "cuota LAU sobre el total citado %",
+                "select 100.0 * 2244 / 4474",
+                50.1,
+                0.05,
+            ),
+            Check(
+                "cuota hipotecaria sobre el total citado %",
+                "select 100.0 * 1109 / 4474",
+                24.78,
+                0.005,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "La suma reproduce — las dos cuotas no, y por el modo de siempre: "
+            "2244/4474 = 50,16% (redondea a 50,2) e 1109/4474 = 24,79%, y la pieza "
+            "imprime 50,1 y 24,78 — trunca en vez de redondear, el modo «866» de "
+            "El País (elpais-tensio-detall). El veredicto cubre la aritmética "
+            "interna de la frase; los niveles de 2T2026 esperan el volcado "
+            "(moncloa-lanzaments-2t2026).",
+        ),
+    ),
+    Record(
+        id="moncloa-interanuals-2t2026",
+        source="Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+        url=(
+            "https://www.moncloa.com/2026/10/16/"
+            "cgpj-desahucios-lanzamientos-concursos-acreedores-3449594/"
+        ),
+        quote=(
+            "La caída más acusada se produjo en los derivados del impago del "
+            "arrendamiento, con un descenso del 57,7% interanual, frente al 8,9% "
+            "de los hipotecarios."
+        ),
+        proposition=(
+            "2T2026: los lanzamientos por LAU cayeron un 57,7% interanual y los "
+            "hipotecarios un 8,9%."
+        ),
+        unverifiable=(
+            "Los niveles de 2T2026 no están en el mart (el volcado espera `make "
+            "fetch`); sólo las bases interanuales de 2T2025 están clavadas, y una "
+            "base no verifica una tasa."
+        ),
+        contrast_checks=(
+            Check(
+                "base clavada: lanzamientos por impago del alquiler 2T2025",
+                f"select sum(lanz_lau) from {LANZ} where anyo=2025 and trimestre=2",
+                5299,
+            ),
+            Check(
+                "base clavada: lanzamientos hipotecarios 2T2025",
+                f"select sum(lanz_hipoteca) from {LANZ} where anyo=2025 and trimestre=2",
+                1217,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "Las tasas citadas son consistentes con las bases clavadas y con los "
+            "niveles de la propia pieza: −57,7% sobre 5.299 da 2.241 (la pieza "
+            "cuenta 2.244) y −8,9% sobre 1.217 da 1.109, exacto. Consistente, no "
+            "verificado: hasta el volcado, la caída del 57,7% es una cifra de la "
+            "fuente citada, no del mart.",
+        ),
+    ),
+    Record(
+        id="moncloa-caa-2t2026",
+        source="Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+        url=(
+            "https://www.moncloa.com/2026/10/16/"
+            "cgpj-desahucios-lanzamientos-concursos-acreedores-3449594/"
+        ),
+        quote=(
+            "Por comunidades autónomas, Cataluña concentró 983 lanzamientos, el "
+            "21,9% del total nacional, seguida de Madrid (778), Andalucía (737) y "
+            "la Comunidad Valenciana (629). En el ámbito de la LAU, Cataluña volvió "
+            "a liderar con 456 lanzamientos."
+        ),
+        proposition=(
+            "2T2026: Cataluña concentra 983 lanzamientos (el 21,9%), seguida de "
+            "Madrid (778), Andalucía (737) y C. Valenciana (629); en LAU, Cataluña "
+            "lidera con 456."
+        ),
+        unverifiable=(
+            "La superficie de agregación a CCAA existe y ya se ha usado "
+            "(europapress-ccaa-totales), pero el trimestre no: 2T2026 espera el "
+            "volcado del CGPJ en `make fetch`. Ninguno de los cinco números es "
+            "decidible aún."
+        ),
+        contrast_checks=(
+            Check(
+                "la CCAA líder del último trimestre clavado: Cataluña 1T2026",
+                _lanz_ccaa("lanz_total", "Cataluña", 2026, 1),
+                921,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "El orden citado (Cataluña, Madrid, Andalucía, C. Valenciana) difiere "
+            "del de 1T2026 (Cataluña, C. Valenciana, Andalucía, Madrid): los "
+            "rankings de un trimestre a otro pueden girar, y hasta el volcado no "
+            "hay forma de saberlo. El 21,9% citado también es un truncamiento de "
+            "su propia aritmética (983/4.474 = 21,97%, redondea a 22,0).",
+        ),
+    ),
+    Record(
+        id="moncloa-ejecucions-2t2026",
+        source="Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+        url=(
+            "https://www.moncloa.com/2026/10/16/"
+            "cgpj-desahucios-lanzamientos-concursos-acreedores-3449594/"
+        ),
+        quote=(
+            "se presentaron 6.886 ejecuciones hipotecarias, un 28,6% menos que un "
+            "año antes, con Cataluña a la cabeza (2.270)"
+        ),
+        proposition=(
+            "2T2026: 6.886 ejecuciones hipotecarias presentadas (−28,6% interanual), "
+            "con Cataluña a la cabeza (2.270)."
+        ),
+        unverifiable=(
+            "Es la serie de ejecuciones hipotecarias del propio CGPJ (la columna "
+            "ej_hipotecarias del mart, no la estadística del INE): clavada hasta "
+            "1T2026. El 2T2026 espera `make fetch`, así que ni el 6.886 ni el "
+            "−28,6% son decidibles aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "base clavada: ejecuciones hipotecarias del CGPJ 2T2025",
+                f"select sum(ej_hipotecarias) from {LANZ} where anyo=2025 and trimestre=2",
+                9640,
+            ),
+        ),
+        sources=("desahucios",),
+        caveats=(
+            "El −28,6% citado es consistente con la base clavada (9.640 × 0,714 = "
+            "6.883, a tres de los 6.886 citados). Nótese que esta sí es la serie "
+            "del CGPJ, caída, y no la del INE que subía — la confusión entre las "
+            "dos es la que europapress-ine-ejecuciones documenta en la misma "
+            "semana estadística.",
+        ),
+    ),
 )
 
 

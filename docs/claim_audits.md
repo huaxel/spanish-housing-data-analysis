@@ -136,6 +136,11 @@ Two rules keep it a service rather than an opinion column:
 | "todas las ciudades presentan rentas más altas que frente a marzo de 2024 (Tarragona +15,9%, Barcelona +12,9%…)" | idealista | `UNVERIFIABLE` |
 | "tasa de esfuerzo del 38% en España; 46% en Barcelona y Badalona, 41% en Hospitalet" | idealista | `UNVERIFIABLE` |
 | "la demanda se disparó un 57% en Barcelona; 65 familias por cada anuncio" | idealista/data | `UNVERIFIABLE` |
+| "2T2026: 4.474 lanzamientos, un 35,7% menos que un año antes" | Moncloa.com | `UNVERIFIABLE` |
+| "de los 4.474: 2.244 por LAU (el 50,1%), 1.109 hipotecarios (el 24,78%), 1.121 otras causas" | Moncloa.com | `PARTIAL` (1/3) |
+| "los LAU cayeron un 57,7% interanual y los hipotecarios un 8,9%" | Moncloa.com | `UNVERIFIABLE` |
+| "Cataluña concentra 983 lanzamientos (el 21,9%); Madrid (778), Andalucía (737), C. Valenciana (629)" | Moncloa.com | `UNVERIFIABLE` |
+| "6.886 ejecuciones hipotecarias (−28,6%), Cataluña a la cabeza (2.270)" | Moncloa.com | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -572,7 +577,7 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Seventy-two claims from nineteen pieces, read across outlets, sort into a
+Seventy-seven claims from twenty pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
 balance by EFE and El País, the 2T2026 analysis by four — and those are the
@@ -657,6 +662,7 @@ here:
 | ABC, 2026-11-02 (2T2026) | 3 | `SUPPORTED`, `PARTIAL`, `UNVERIFIABLE` |
 | Europa Press, 2026-09-24 (CGPJ 1T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
 | idealista/news, 2026-03-16 (dos años del tope) | 7 | `PARTIAL`, `REFUTED`, `UNVERIFIABLE` ×5 |
+| Moncloa.com, 2026-10-16 (CGPJ 2T2026) | 5 | `PARTIAL`, `UNVERIFIABLE` ×4 |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -668,16 +674,17 @@ decides most verdicts.
 **The missing inputs, as named by the records that needed them** — the
 ledger's refusal surface, one record counted once, with a count behind
 each: the unsuppressed aggregate (five claims), a stock of tenancies in
-force (four), portal listings (four), the portal asking-price index (two),
-the surface of rented floors in m² (two), the quarterly Catalan CPI (two),
-the mortgage-effort rate (two), the Govern's counterfactual model (one),
-and the enforcement statistics (one). Four more are one-offs the coverage
-table already declares: the national ZMRT totals (awaiting the seven BOE
-resolutions in `make fetch`), the AEAT microdata behind the Banco de
-España's tax series, the Govern's transaction-price series behind the
-purchase paragraph, and the INE's statistic of foreclosure proceedings
-started. Each is publishable by whoever owns it, and until then each
-converts a debate into an audit finding.
+force (four), portal listings (four), the 2T2026 CGPJ dump — published,
+awaiting `make fetch` (four), the portal asking-price index (two), the
+surface of rented floors in m² (two), the quarterly Catalan CPI (two), the
+mortgage-effort rate (two), the Govern's counterfactual model (one), and
+the enforcement statistics (one). Four more are one-offs the coverage table
+already declares: the national ZMRT totals (also awaiting `make fetch`),
+the AEAT microdata behind the Banco de España's tax series, the Govern's
+transaction-price series behind the purchase paragraph, and the INE's
+statistic of foreclosure proceedings started. Each is publishable or
+fetchable by whoever owns it, and until then each converts a debate into an
+audit finding.
 
 ### The twelfth pass: the fifth outlet of the same release, and the superlative that under-reaches
 
@@ -770,6 +777,36 @@ series moving in opposite signs in the same months: asking −1,2% annual in
 February 2026, contract rents +4,61% in the nearest quarter. The demand and
 effort paragraphs name their own missing inputs — portal leads and
 city-level household incomes — and join the refusal ledger.
+
+### The fifteenth pass: the quarter the mart does not have yet
+
+The Moncloa.com piece of 16 October 2026 reports the CGPJ's 2T2026
+statistics — the first audited claims from a quarter the mart does not pin.
+Every level is `UNVERIFIABLE`, and for a different reason than the audit has
+recorded so far: not a missing series but a missing *download*. The CGPJ
+published the dump; `make fetch` has not run on a networked machine; the
+series that would decide every number in the piece already decided 1T2026's.
+
+What can be said, the record says. The piece is internally consistent —
+2.244 + 1.109 + 1.121 = 4.474, and its two year-on-year rates imply levels
+that match its own counts to within 0,1% — and it is consistent with every
+pinned base: −35,7% over the pinned 6.960 of 2T2025 gives 4.475 against the
+cited 4.474; −57,7% over the pinned 5.299 gives 2.241 against the cited
+2.244; −8,9% over the pinned 1.217 gives exactly 1.109; −28,6% over the
+pinned 9.640 gives 6.883 against the cited 6.886. Consistency is not
+verification — it is the audit saying, in numbers, exactly what `make
+fetch` would settle.
+
+And one decidable check fails inside the piece: both of its shares
+truncate. 2.244/4.474 is 50,16% (rounds to 50,2, printed 50,1) and
+1.109/4.474 is 24,79% (printed 24,78) — the «866» mode again, this time
+inside a single sentence whose sum reproduces. The geography claims
+(Cataluña 983 — el 21,9%, itself a truncation of 21,97%) and the ranking
+order wait for the dump; the piece's order (Cataluña, Madrid, Andalucía,
+C. Valenciana) differs from 1T2026's, and rankings do flip. The ejecuciones
+record also marks a distinction the same statistical week muddied: this is
+the CGPJ's own foreclosure series, *falling* −28,6% — not the INE's rising
+statistic that the Europa Press piece carried.
 
 ## Limits
 
