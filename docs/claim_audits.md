@@ -1571,6 +1571,38 @@ document still asserts rather than shows. Recording the access mode per piece
 is what would turn it into a measurement, and it is the next thing this
 section would need.
 
+## What the restatement asserts and the checks do not decide
+
+Protocol step two asks the proposition to list every number the sentence
+asserts, and step four asks for one check per asserted number. Those are two
+rules, and nothing held them together: a proposition could restate a figure
+that no check in the record decides, and the verdict would then be about less
+of the sentence than a reader would assume. `unchecked_percentages()` measures
+the difference — the percentages and percentage points in each restatement that
+no check, context check or contrast pins within its own tolerance — and
+`prose_coverage()` counts them into the committed summary.
+
+The current count is 71 figures across 32 records. Where they sit is the
+finding: **29 of the 32 are `UNVERIFIABLE`**. A refusal restates the source's
+figures precisely so it can say the pinned data cannot reproduce them — the
+Banco de España's 28,5% nominal and 10,8% real against our 26,32% and 8,87%,
+Expansión's nine city rates against the four the contrasts pin — so an
+unchecked percentage inside a refusal is the refusal working, not a hole.
+
+Three decidable records carry one, and each is a figure that is not the claim's
+result: `idealista-irav-ratxa` and `elboletin-tasat-ratxa` assert a count of
+months above a **threshold** (2% and 10%), and the threshold is a rule, not a
+measurement; `gibobs-ejemplo-900-euros` decides the euros a rate produces
+(44,10 €, 23,13 €, 18 €) and the rates behind them — 4,9% CPI, 2,57% IRAV, the
+2% cap — are decided by other records or by law. None of the three is a verdict
+resting on an unchecked number.
+
+The count is a ratchet rather than a promise. The numbers above are pinned by
+test to the summary, so a new record that restates a percentage nothing decides
+changes them and fails the suite until the prose is updated — the moment to
+either add the check or say in the record why the figure is a threshold, an
+input, or part of a refusal.
+
 ## Adding a claim
 
 Copy a record in `RECORDS`, quote the sentence, keep URL and access date, and

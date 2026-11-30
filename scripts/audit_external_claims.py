@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import difflib
 import json
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -7198,6 +7199,10 @@ def explain(result: dict, missing_report: dict[str, dict]) -> str:
         lines.append(f"  why refused: {result['unverifiable_reason']}")
     for row in result.get("unreadable_checks", []):
         lines.append(f"  could not read: {row['label']}: {row['error']}")
+    undecided = unchecked_percentages(result)
+    if undecided:
+        shown = ", ".join(f"{v:g} %" for v in sorted(set(undecided)))
+        lines.append(f"  not decided by any check: {shown}")
     for note in result["caveats"]:
         lines.append(f"  note: {note}")
     return "\n".join(lines)
@@ -7365,6 +7370,59 @@ def main() -> int:
     return 1 if regressions else 0
 
 
+PERCENT = re.compile(r"([-\u2212]?\d[\d.,]*)\s*(?:%|pp\b)")
+
+
+def _percentages(text: str) -> list[float]:
+    """The percentages and percentage points a sentence asserts."""
+    values = []
+    for raw in PERCENT.findall(text):
+        token = raw.replace("\u2212", "-").rstrip(".,")
+        negative = token.startswith("-")
+        token = token.lstrip("-")
+        if not token:
+            continue
+        try:
+            value = float(token.replace(".", "").replace(",", "."))
+        except ValueError:
+            continue
+        values.append(-value if negative else value)
+    return values
+
+
+def unchecked_percentages(result: dict) -> list[float]:
+    """Percentages in the restatement that no check decides.
+
+    Protocol step two says a proposition "lists every number it asserts", and
+    step four says one check per asserted number. The two are not the same
+    rule: a proposition can restate a figure the record leaves to a contrast,
+    to a sibling record, or to the source's own unreproducible text — and then
+    the verdict is about less of the sentence than a reader would assume. This
+    returns the difference, so it can be counted instead of assumed.
+    """
+    decided = [
+        (c["expected"], c["tol"])
+        for c in (*result["checks"], *result["context_checks"], *result["contrast_checks"])
+    ]
+
+    def decides(value: float) -> bool:
+        # A fall written as a magnitude ("un 45,4% menos") is the same figure
+        # as the signed check it belongs to (-45,4), so both directions count.
+        return any(abs(abs(value) - abs(expected)) <= max(tol, 1e-9) for expected, tol in decided)
+
+    return [value for value in _percentages(result["proposition"]) if not decides(value)]
+
+
+def prose_coverage(results: list[dict]) -> dict:
+    """Per record, the asserted percentages the checks do not decide."""
+    unchecked = [[r["id"], unchecked_percentages(r)] for r in results if unchecked_percentages(r)]
+    return {
+        "records": len(unchecked),
+        "values": sum(len(values) for _, values in unchecked),
+        "unchecked": unchecked,
+    }
+
+
 def tolerance_margins(results: list[dict]) -> dict:
     """How much of the green rests on the tolerance, not on the data.
 
@@ -7479,6 +7537,7 @@ def _write_summary(
         ],
         "fractions": [list(item) for item in sorted(fractions.items())],
         "tolerance": tolerance_margins(results),
+        "prose": prose_coverage(results),
         "coverage": sorted([key, len(entry["claims"])] for key, entry in coverage_report.items()),
         # The tallies above say how many; this says which. Without it a reader
         # holding a verdict in the document cannot find the row behind it

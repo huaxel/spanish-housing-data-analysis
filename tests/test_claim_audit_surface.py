@@ -976,3 +976,82 @@ def test_explain_says_what_it_could_not_read():
     text = audit.explain(result, audit.ledger([]))
     assert "could not read: nivel 4T2025: artifact unavailable: file absent" in text
     assert "refused:" not in text, "no missing input was named, so none should print"
+
+
+def test_percentages_are_read_in_the_source_s_own_notation():
+    """Spanish decimals, a unicode minus and percentage points all parse."""
+    assert audit._percentages("un 2,57 % y un −4,4% y 1,5 pp") == [2.57, -4.4, 1.5]
+    assert audit._percentages("el 1.140,89 € de 2025") == []
+    assert audit._percentages("sin cifras aquí") == []
+
+
+def _check(expected, tol=0.005):
+    return {
+        "label": "probe",
+        "expected": expected,
+        "tol": tol,
+        "pinned": expected,
+        "ok": True,
+        "error": None,
+    }
+
+
+def test_a_percentage_no_check_decides_is_reported():
+    """The gap between step two and step four is what this measures."""
+    result = _result(
+        proposition="Subió un 12,5% y un 3,4% más que el año anterior.",
+        checks=[_check(12.5, 0.1)],
+    )
+    assert audit.unchecked_percentages(result) == [3.4]
+    decided = _result(proposition="Subió un 12,5%.", checks=[_check(12.5, 0.1)])
+    assert audit.unchecked_percentages(decided) == []
+
+
+def test_a_fall_written_as_a_magnitude_matches_its_signed_check():
+    """ "un 45,4% menos" is the figure the check stores as -45,4."""
+    result = _result(
+        proposition="4.005 lanzamientos, un 45,4% menos.", checks=[_check(-45.4, 0.15)]
+    )
+    assert audit.unchecked_percentages(result) == []
+
+
+def test_prose_coverage_counts_records_and_values():
+    results = [
+        _result(id="a", proposition="un 1,5% y un 2,5%", checks=[_check(9.0)]),
+        _result(id="b", proposition="un 3,5%", checks=[_check(3.5)]),
+        _result(id="c", proposition="sin porcentajes", checks=[_check(1.0)]),
+    ]
+    coverage = audit.prose_coverage(results)
+    assert coverage["records"] == 1
+    assert coverage["values"] == 2
+    assert coverage["unchecked"] == [["a", [1.5, 2.5]]]
+
+
+def test_the_prose_coverage_doc_matches_the_summary():
+    """The section states counts, and they are checked instead of narrated."""
+    facts = json.loads(SUMMARY.read_text(encoding="utf-8"))["prose"]
+    text = re.sub(r"\s+", " ", DOC.read_text(encoding="utf-8"))
+    assert (
+        f"The current count is {facts['values']} figures across {facts['records']} records." in text
+    )
+    # And the split that makes the finding: the rest live inside refusals.
+    verdicts = {
+        row[0]: row[2] for row in json.loads(SUMMARY.read_text(encoding="utf-8"))["records"]
+    }
+    refusals = sum(1 for rid, _ in facts["unchecked"] if verdicts[rid] == "UNVERIFIABLE")
+    assert f"**{refusals} of the {facts['records']} are `UNVERIFIABLE`**" in text
+    decided = sorted(rid for rid, _ in facts["unchecked"] if verdicts[rid] != "UNVERIFIABLE")
+    assert decided == [
+        "elboletin-tasat-ratxa",
+        "gibobs-ejemplo-900-euros",
+        "idealista-irav-ratxa",
+    ], decided
+    for rid in decided:
+        assert f"`{rid}`" in text, f"{rid} is named in the summary but not in the section"
+
+
+def test_explain_reports_the_percentages_no_check_decides():
+    """A reader of a verdict should see where the verdict stops."""
+    result = _result(proposition="un 12,5% y un 3,4%", checks=[_check(12.5, 0.1)])
+    text = audit.explain(result, audit.ledger([]))
+    assert "not decided by any check: 3.4 %" in text
