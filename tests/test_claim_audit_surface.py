@@ -78,6 +78,10 @@ def _facts() -> dict:
             "ledger": {
                 entry["label"]: len(entry["claims"]) for entry in payload["missing_inputs"].values()
             },
+            "ledger_sources": {
+                entry["label"]: (entry["publisher"], entry["where"])
+                for entry in payload["missing_inputs"].values()
+            },
             "accessed": dict(Counter(r["accessed"] for r in payload["records"])),
         }
 
@@ -92,7 +96,8 @@ def _facts() -> dict:
         ),
         "fractions": Counter({name: times for name, times in summary["fractions"]}),
         "coverage": dict(summary["coverage"]),
-        "ledger": dict(summary["missing_inputs"]),
+        "ledger": {row[0]: row[3] for row in summary["missing_inputs"]},
+        "ledger_sources": {row[0]: (row[1], row[2]) for row in summary["missing_inputs"]},
         "accessed": dict(summary["accessed"]),
     }
 
@@ -325,9 +330,12 @@ def test_the_refusal_ledger_table_matches_the_audit():
         if not line.startswith("| "):
             continue
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if len(cells) != 2 or not cells[1].isdigit():
+        if len(cells) != 3 or not cells[2].isdigit():
             continue
-        doc_counts[cells[0]] = int(cells[1])
+        doc_counts[cells[0]] = int(cells[2])
+        assert facts["ledger_sources"][cells[0]][0] == cells[1], (
+            f"{cells[0]}: the document names a different publisher than the summary"
+        )
     assert doc_counts == expected
 
 
@@ -662,7 +670,7 @@ def test_the_record_index_covers_every_verdict_in_the_summary():
         counted[verdict] = counted.get(verdict, 0) + 1
     assert counted == summary["verdicts"]
     # And a refusal in the index names a key the ledger reports.
-    labelled = {label for label, _ in summary["missing_inputs"]}
+    labelled = {row[0] for row in summary["missing_inputs"]}
     assert len(labelled) == len(summary["missing_inputs"])
 
 
@@ -727,7 +735,7 @@ def test_explain_names_the_input_a_refusal_waits_on():
     )
     report = audit.ledger([{"id": "synthetic", "missing": "cgpj_dump"}])
     text = audit.explain(result, report)
-    assert "refused:  " + audit.MISSING["cgpj_dump"] + " (key `cgpj_dump`)" in text
+    assert "refused:  " + audit.MISSING["cgpj_dump"].label + " (key `cgpj_dump`)" in text
     assert "checks: none" in text
     assert "why refused: the 2T2026 dump is not pinned" in text
     assert "note: the monthly print is consistent with it" in text
@@ -1135,3 +1143,26 @@ def test_explain_names_the_other_outlets():
     text = audit.explain(result, audit.ledger([]))
     assert "also printed: Europapress, 2026-11-13, Información, 2026-11-13" in text
     assert "also printed" not in audit.explain(_result(), audit.ledger([]))
+
+
+def test_every_gap_says_who_publishes_it_and_where_it_lives():
+    """An agenda a stranger cannot act on is a complaint.
+
+    The ledger is the service's list of what it cannot decide. Each row names
+    the input, so each row also has to name the publisher and where the thing
+    would come from — otherwise the reader learns what is missing without
+    learning who could close it.
+    """
+    for key, gap in audit.MISSING.items():
+        assert gap.label.strip(), f"{key}: no label"
+        assert len(gap.publisher.strip()) > 5, f"{key}: no publisher"
+        assert len(gap.where.strip()) > 20, f"{key}: no indication of where it lives"
+        assert not gap.publisher.lower().startswith("todo"), f"{key}: placeholder publisher"
+
+
+def test_the_ledger_names_the_publisher_for_every_gap(capsys):
+    """`--ledger` is the agenda; the publisher travels with the row."""
+    audit._print_ledger(audit.ledger([]))
+    printed = capsys.readouterr().out
+    for key, gap in audit.MISSING.items():
+        assert f"published by {gap.publisher} — {gap.where}" in printed, f"{key}: uncited"

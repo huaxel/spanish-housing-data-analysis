@@ -561,46 +561,140 @@ SOURCES: dict[str, Series] = {
     ),
 }
 
+
 # The refusal ledger's vocabulary: one key per missing input a claim can name.
 # An UNVERIFIABLE record names exactly one, so the ledger's counts are derived
 # from the records (and pinned by test) instead of being prose that can drift.
-MISSING: dict[str, str] = {
-    "unsuppressed": (
+@dataclass(frozen=True)
+class Gap:
+    """A missing input, and enough about it for someone else to close it.
+
+    The ledger's job is to be an agenda, and an agenda is only actionable if a
+    row says what the thing is, who publishes it and where it lives. Naming the
+    gap alone ("the unsuppressed aggregate") tells a reader what the audit
+    cannot do without telling them who could fix it.
+    """
+
+    label: str
+    publisher: str
+    where: str
+
+
+MISSING: dict[str, Gap] = {
+    "unsuppressed": Gap(
         "the Govern's unsuppressed aggregate (the registers suppress the rents "
-        "of municipios with few contracts)"
+        "of municipios with few contracts)",
+        "Generalitat de Catalunya, Departament de Territori (Incasòl)",
+        "the unsuppressed totals it publishes beside the quarterly deposit workbook; "
+        "the pinned workbook carries only the municipios whose rents it does not suppress",
     ),
-    "stock": ("a stock of tenancies in force (the pinned workbooks publish flows, never a level)"),
-    "listings": "portal listings (what a portal advertises, not what is deposited)",
-    "asking_index": "a portal asking-price index",
-    "cgpj_dump": "the 2T2026 CGPJ dump (published, awaiting `make fetch`)",
-    "surface_m2": "the surface of rented floors in square metres",
-    "mortgage_effort": (
+    "stock": Gap(
+        "a stock of tenancies in force (the pinned workbooks publish flows, never a level)",
+        "Incasòl, from the same deposit register",
+        "a count of tenancies in force; the release counts contracts signed and ended in a quarter",
+    ),
+    "listings": Gap(
+        "portal listings (what a portal advertises, not what is deposited)",
+        "Idealista and Fotocasa, commercially",
+        "the advertised stock of rental listings, which no official statistic counts",
+    ),
+    "asking_index": Gap(
+        "a portal asking-price index",
+        "Idealista and Fotocasa, commercially",
+        "an asking-rent index; the repo pins sale prices and contract rents, never asking rents",
+    ),
+    "cgpj_dump": Gap(
+        "the 2T2026 CGPJ dump (published, awaiting `make fetch`)",
+        "Consejo General del Poder Judicial",
+        "the quarterly lanzamientos workbook; the fetcher exists "
+        "in this repo and needs a networked run",
+    ),
+    "surface_m2": Gap(
+        "the surface of rented floors in square metres",
+        "no statistical publisher identified",
+        "no series publishes the surface of rented dwellings; the cadastral feeds this repo pins "
+        "carry ownership and size, not tenancy",
+    ),
+    "mortgage_effort": Gap(
         "the surface, term and down payment a purchase-effort ratio assumes (its price, "
-        "rate and household income are pinned)"
+        "rate and household income are pinned)",
+        "the portals, and the Banco de España for the rate",
+        "the three assumptions a purchase-effort ratio needs; the repo pins the price, the rate "
+        "and the income but not the mortgage a buyer is assumed to take",
     ),
-    "counterfactual": "the Govern's counterfactual model",
-    "enforcement": "the enforcement statistics (files, inspections, staff)",
-    "zmrt_listado": (
-        "the ZMRT declaration's own listado (the 302 municipios the register does not flag)"
+    "counterfactual": Gap(
+        "the Govern's counterfactual model",
+        "Generalitat de Catalunya",
+        "the counterfactual it argues from; the released "
+        "balance publishes the result, not the model",
     ),
-    "cbre_btr": "CBRE's built-to-rent capital series",
-    "vdp006_split": "the VDP006 age split of the free regime",
-    "vdp006_municipal": "VDP006 municipal (capital-level) values",
-    "wage_gross": (
+    "enforcement": Gap(
+        "the enforcement statistics (files, inspections, staff)",
+        "Generalitat de Catalunya, Agència de l'Habitatge",
+        "the inspection and file counts behind the enforcement claims; no series is published",
+    ),
+    "zmrt_listado": Gap(
+        "the ZMRT declaration's own listado (the 302 municipios the register does not flag)",
+        "Ministerio de Vivienda y Agenda Urbana",
+        "the listado attached to each ZMRT resolution, which "
+        "is wider than the register this repo builds",
+    ),
+    "cbre_btr": Gap(
+        "CBRE's built-to-rent capital series",
+        "CBRE, commercially",
+        "a broker's built-to-rent investment series; not a public statistic",
+    ),
+    "vdp006_split": Gap(
+        "the VDP006 age split of the free regime",
+        "Ministerio de Vivienda y Agenda Urbana (VDP006)",
+        "the age breakdown of the appraisal table; this repo pins the totals only",
+    ),
+    "vdp006_municipal": Gap(
+        "VDP006 municipal (capital-level) values",
+        "Ministerio de Vivienda y Agenda Urbana (VDP006)",
+        "the capital-level rows of the same table; the repo pins the provincial and CCAA levels",
+    ),
+    "wage_gross": Gap(
         "the EAES gross salary per worker that the portals' effort rates divide by "
-        "(the ADRH per-person income is pinned, the wage survey is not)"
+        "(the ADRH per-person income is pinned, the wage survey is not)",
+        "INE, Encuesta Anual de Estructura Salarial",
+        "gross salary per worker; the ADRH household income is pinned, the wage survey is not",
     ),
-    "survey_microdata": (
+    "survey_microdata": Gap(
         "the survey microdata behind a sample of respondents (the register counts "
-        "contracts, not people, and only new ones)"
+        "contracts, not people, and only new ones)",
+        "the publisher of the survey in question",
+        "respondent-level microdata; the pinned register counts "
+        "contracts, not people, and only new ones",
     ),
-    "appraisals": "the appraisal counts behind each tasado quarter",
-    "zmrt_national": (
-        "the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`)"
+    "appraisals": Gap(
+        "the appraisal counts behind each tasado quarter",
+        "the tasadoras, via the Ministerio de Vivienda series",
+        "how many appraisals each quarter's average rests "
+        "on; the series publishes the average alone",
     ),
-    "aeat_microdata": "the AEAT microdata behind the Banco de España's tax series",
-    "gov_tx_price": "the Govern's transaction-price series",
-    "ine_ejecuciones": "the INE's statistic of foreclosure proceedings started",
+    "zmrt_national": Gap(
+        "the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`)",
+        "Boletín Oficial del Estado, on the Ministry's proposal",
+        "the seven national resolutions; the fetcher exists in this repo and needs a networked run",
+    ),
+    "aeat_microdata": Gap(
+        "the AEAT microdata behind the Banco de España's tax series",
+        "Agencia Tributaria, via the Banco de España",
+        "the tax records the Banco de España "
+        "aggregates; it publishes the aggregate, not the microdata",
+    ),
+    "gov_tx_price": Gap(
+        "the Govern's transaction-price series",
+        "Generalitat de Catalunya",
+        "its own transaction prices, which differ in "
+        "method from the appraisal index this repo pins",
+    ),
+    "ine_ejecuciones": Gap(
+        "the INE's statistic of foreclosure proceedings started",
+        "INE, Estadística de ejecuciones hipotecarias",
+        "the proceedings series, which the CGPJ lanzamientos do not substitute for",
+    ),
 }
 
 
@@ -7270,7 +7364,8 @@ def ledger(results: list[dict]) -> dict[str, dict]:
     the report.
     """
     report: dict[str, dict] = {
-        key: {"label": label, "claims": []} for key, label in MISSING.items()
+        key: {"label": gap.label, "publisher": gap.publisher, "where": gap.where, "claims": []}
+        for key, gap in MISSING.items()
     }
     for result in results:
         if result["missing"]:
@@ -7285,6 +7380,7 @@ def _print_ledger(missing_report: dict[str, dict]) -> None:
     print(f"refusal ledger ({total} claims over {len(missing_report)} missing inputs):")
     for key, entry in ordered:
         print(f"  {len(entry['claims']):>2}  {key}: {entry['label']}")
+        print(f"      published by {entry['publisher']} — {entry['where']}")
         if entry["claims"]:
             print(f"      {', '.join(entry['claims'])}")
 
@@ -7573,8 +7669,11 @@ def _write_summary(
             for r in sorted(results, key=lambda r: r["id"])
         ],
         "missing_inputs": sorted(
-            [[entry["label"], len(entry["claims"])] for entry in missing_report.values()],
-            key=lambda row: (-row[1], row[0]),
+            [
+                [entry["label"], entry["publisher"], entry["where"], len(entry["claims"])]
+                for entry in missing_report.values()
+            ],
+            key=lambda row: (-row[3], row[0]),
         ),
     }
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)

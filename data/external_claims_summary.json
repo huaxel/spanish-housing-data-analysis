@@ -1596,82 +1596,122 @@
   "missing_inputs": [
     [
       "the Govern's unsuppressed aggregate (the registers suppress the rents of municipios with few contracts)",
+      "Generalitat de Catalunya, Departament de Territori (Incasòl)",
+      "the unsuppressed totals it publishes beside the quarterly deposit workbook; the pinned workbook carries only the municipios whose rents it does not suppress",
       6
     ],
     [
       "portal listings (what a portal advertises, not what is deposited)",
+      "Idealista and Fotocasa, commercially",
+      "the advertised stock of rental listings, which no official statistic counts",
       5
     ],
     [
       "a stock of tenancies in force (the pinned workbooks publish flows, never a level)",
+      "Incasòl, from the same deposit register",
+      "a count of tenancies in force; the release counts contracts signed and ended in a quarter",
       4
     ],
     [
       "the 2T2026 CGPJ dump (published, awaiting `make fetch`)",
+      "Consejo General del Poder Judicial",
+      "the quarterly lanzamientos workbook; the fetcher exists in this repo and needs a networked run",
       4
     ],
     [
       "the surface of rented floors in square metres",
+      "no statistical publisher identified",
+      "no series publishes the surface of rented dwellings; the cadastral feeds this repo pins carry ownership and size, not tenancy",
       4
     ],
     [
       "a portal asking-price index",
+      "Idealista and Fotocasa, commercially",
+      "an asking-rent index; the repo pins sale prices and contract rents, never asking rents",
       3
     ],
     [
       "the VDP006 age split of the free regime",
+      "Ministerio de Vivienda y Agenda Urbana (VDP006)",
+      "the age breakdown of the appraisal table; this repo pins the totals only",
       3
     ],
     [
       "CBRE's built-to-rent capital series",
+      "CBRE, commercially",
+      "a broker's built-to-rent investment series; not a public statistic",
       1
     ],
     [
       "VDP006 municipal (capital-level) values",
+      "Ministerio de Vivienda y Agenda Urbana (VDP006)",
+      "the capital-level rows of the same table; the repo pins the provincial and CCAA levels",
       1
     ],
     [
       "the AEAT microdata behind the Banco de España's tax series",
+      "Agencia Tributaria, via the Banco de España",
+      "the tax records the Banco de España aggregates; it publishes the aggregate, not the microdata",
       1
     ],
     [
       "the EAES gross salary per worker that the portals' effort rates divide by (the ADRH per-person income is pinned, the wage survey is not)",
+      "INE, Encuesta Anual de Estructura Salarial",
+      "gross salary per worker; the ADRH household income is pinned, the wage survey is not",
       1
     ],
     [
       "the Govern's counterfactual model",
+      "Generalitat de Catalunya",
+      "the counterfactual it argues from; the released balance publishes the result, not the model",
       1
     ],
     [
       "the Govern's transaction-price series",
+      "Generalitat de Catalunya",
+      "its own transaction prices, which differ in method from the appraisal index this repo pins",
       1
     ],
     [
       "the INE's statistic of foreclosure proceedings started",
+      "INE, Estadística de ejecuciones hipotecarias",
+      "the proceedings series, which the CGPJ lanzamientos do not substitute for",
       1
     ],
     [
       "the ZMRT declaration's own listado (the 302 municipios the register does not flag)",
+      "Ministerio de Vivienda y Agenda Urbana",
+      "the listado attached to each ZMRT resolution, which is wider than the register this repo builds",
       1
     ],
     [
       "the appraisal counts behind each tasado quarter",
+      "the tasadoras, via the Ministerio de Vivienda series",
+      "how many appraisals each quarter's average rests on; the series publishes the average alone",
       1
     ],
     [
       "the enforcement statistics (files, inspections, staff)",
+      "Generalitat de Catalunya, Agència de l'Habitatge",
+      "the inspection and file counts behind the enforcement claims; no series is published",
       1
     ],
     [
       "the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`)",
+      "Boletín Oficial del Estado, on the Ministry's proposal",
+      "the seven national resolutions; the fetcher exists in this repo and needs a networked run",
       1
     ],
     [
       "the surface, term and down payment a purchase-effort ratio assumes (its price, rate and household income are pinned)",
+      "the portals, and the Banco de España for the rate",
+      "the three assumptions a purchase-effort ratio needs; the repo pins the price, the rate and the income but not the mortgage a buyer is assumed to take",
       1
     ],
     [
       "the survey microdata behind a sample of respondents (the register counts contracts, not people, and only new ones)",
+      "the publisher of the survey in question",
+      "respondent-level microdata; the pinned register counts contracts, not people, and only new ones",
       1
     ]
   ]
