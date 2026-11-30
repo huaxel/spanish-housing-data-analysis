@@ -157,6 +157,13 @@ Two rules keep it a service rather than an opinion column:
 | "ninguna CCAA cae interanual; sólo Extremadura retrocede −0,3% (trimestral); Madrid 3.902, Baleares 3.809, País Vasco 2.967,1" | EjePrime | `PARTIAL` (7/8) |
 | "hasta cinco años: 2.600 €/m² (+12,8%); Santa Eulalia del Río 6.233 y Villarrobledo 634 son los municipios extremos" | EjePrime | `UNVERIFIABLE` |
 | "consolida cinco trimestres consecutivos de incrementos interanuales por encima del 10%" | El Boletín | `REFUTED` (0/1) |
+| "2T2026: récord de 2.355 €/m², +12,5% interanual y +1,7% trimestral" | El Independiente | `SUPPORTED` (4/4) |
+| "seis trimestres consecutivos por encima de 2.000 €/m²" | El Independiente | `SUPPORTED` (1/1) |
+| "el valor tasado ha aumentado de media un 13,2% en el primer semestre" | El Independiente | `SUPPORTED` (1/1) |
+| "vivienda protegida: 1.247 €/m², un 5% más interanual (y +2% trimestral)" | Expansión, El Independiente | `SUPPORTED` (3/3) |
+| "más de cinco años: 2.342,5 €/m² (+12,5%); hasta cinco años: 2.736,6 €/m² (+12,1%)" | El Independiente | `UNVERIFIABLE` |
+| "en las capitales tensionadas el precio crece por debajo del 12,5% (Pamplona 5,2% … Lleida 9,9%)" | Expansión | `UNVERIFIABLE` |
+| "177.112 tasaciones para calcular los precios" | Expansión | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -594,7 +601,7 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Ninety-three claims from twenty-six pieces, read across outlets, sort into a
+One hundred claims from twenty-eight pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
 balance by EFE and El País, the 2T2026 analysis by eight — and those are the
@@ -686,6 +693,8 @@ here:
 | Metrópoli Abierta, 2026-11-02 (el récord del m² de Barcelona) | 1 | `SUPPORTED` |
 | EjePrime, 2026-02 (MIVAU valor tasado 4T2025) | 4 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` |
 | El Boletín, 2026-02 (el mismo release) | 1 | `REFUTED` |
+| El Independiente, 2026-09-17 (MIVAU valor tasado 2T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
+| Expansión, 2026-09-17 (el mismo release) | 3 | `SUPPORTED`, `UNVERIFIABLE` ×2 |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -703,8 +712,9 @@ the portal asking-price index (two), the quarterly Catalan CPI (two), the
 mortgage-effort rate (two), the Govern's counterfactual model (one), the
 enforcement statistics (one), the ZMRT declaration's own listado — the 302
 municipios the register does not flag (one), CBRE's built-to-rent
-capital series (one), and the VDP006 sibling tables behind the tasado's
-age split and its municipal values (one). Four more are one-offs the coverage table
+capital series (one), the VDP006 sibling tables behind the tasado's age
+split and its municipal values (two), and the appraisal counts behind each
+quarter (one). Four more are one-offs the coverage table
 already declares: the national ZMRT totals (also awaiting `make fetch`),
 the AEAT microdata behind the Banco de España's tax series, the Govern's
 transaction-price series behind the purchase paragraph, and the INE's
@@ -1010,6 +1020,42 @@ sibling VDP006 tables the repo does not pin; they join the ledger as
 downloadable inputs. The purchase side now has a surface, a first release
 audited whole, and the same rules as the rental side: a claim is decided
 when its frame is printed, and refused when its table is missing.
+
+### The twenty-first pass: the next quarter of the same stat, and the claim that is the sample
+
+The 2T2026 valor-tasado release (17 September 2026) is the first audited
+with the quarterly surface already in place, and it is the audit's
+hundredth claim. Five outlets printed it; two are audited here, and the
+national half reproduces cleanly: 2.355 €/m² exactly, +12.491% interanual
+and +1.697% trimestral printing as 12,5 and 1,7, the record — this time
+without a window caveat, because there is no later quarter in the mart —
+the six-quarter run above 2.000 €/m² that starts at 1T2025 (2.033,4),
+protected housing at 1.247 exact (+4,97% / +2,02%), and the H1 average of
+13,2%, which prints the same under both plausible constructions: mean of
+the two quarterly rates (13,187) and ratio of half-year means (13,174). A
+claim whose definition is loose and whose variants agree to a decimal is
+the easiest good news an audit can print.
+
+The new refusal of the pass is a scope the series cannot reach, and it is
+the most load-bearing one for policy: Expansión's list of *capitals* whose
+price growth sits below the 12,5% mean (Pamplona 5,2% … Lleida 9,9%) is a
+municipal claim, and VDP006_01 is provincial. The provinces that contain
+them grow between 6,76% (Lleida) and 12,80% (Gipuzkoa) — and the gap is
+not noise: Barcelona province rose 9,70% while the piece says the capital
+rose 6,9%, because a capital is one municipality inside a province that
+also holds its suburbs. The audit can print the provincial series and the
+gap; it cannot stand in for the municipal one, and Navarra publishes no
+provincial value in that pair of quarters at all, so Pamplona gets not
+even a contrast.
+
+Two firsts close the pass. The age split of the free regime — 2.342,5 for
+over five years, 2.736,6 for under five — is the same missing VDP006
+sibling table, now needed twice, and El Periódico's «17 trimestres por
+encima de 2.000» descends from it. And the appraisal count — 177.112
+valuations behind the quarter — is the audit's first claim *about the
+sample* rather than its result: exactly the number a reader needs to judge
+how much precision the rest of the piece has, and exactly the number the
+pinned table does not carry.
 
 ## Limits
 

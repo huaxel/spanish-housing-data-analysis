@@ -5082,6 +5082,292 @@ RECORDS: tuple[Record, ...] = (
             "estadística, esta vez impreso como aceleración y no como caída.",
         ),
     ),
+    Record(
+        id="elindependiente-tasat-2t2026",
+        source="El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+        url=(
+            "https://www.elindependiente.com/economia/2026/09/17/"
+            "vivienda-vuelve-marcar-nuevo-record-2-355-euros-metro-cuadrado/"
+        ),
+        quote=(
+            "El precio de la vivienda en España subió en el segundo trimestre del "
+            "año un 12,5 %, hasta los 2.355 euros por metro cuadrado, un nuevo "
+            "récord histórico, según la estadística de valor tasado […] Si se "
+            "compara con el trimestre anterior, el primero de 2026, el incremento "
+            "fue del 1,7 %"
+        ),
+        proposition=(
+            "2T2026: la vivienda libre marca récord en 2.355 €/m², +12,5% "
+            "interanual y +1,7% trimestral."
+        ),
+        checks=(
+            Check("nivel nacional libre 2T2026 (€/m²)", _tasa("NACIONAL", 2026, 2), 2355),
+            Check(
+                "interanual 2T2025→2T2026 % (la afirmación: +12,5)",
+                _tasa_ratio("NACIONAL", 2025, 2, 2026, 2),
+                12.5,
+                0.05,
+            ),
+            Check(
+                "trimestral 1T2026→2T2026 % (la afirmación: +1,7)",
+                _tasa_ratio("NACIONAL", 2026, 1, 2026, 2),
+                1.7,
+                0.05,
+            ),
+            Check(
+                "récord: máximo nacional de la serie hasta 2T2026 (la afirmación: 2.355)",
+                f"select max(eur_m2) from {TASADO} where terr_key='NACIONAL'"
+                " and regimen='Libre' and (anyo < 2026 or (anyo = 2026"
+                " and trimestre <= 2))",
+                2355,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Los cuatro reproducen; el interanual es 12,491 y el trimestral 1,697. "
+            "La serie arranca en 1995 y el 2T2026 es su máximo: este récord no "
+            "necesita ventana, porque no hay dato posterior en el mart.",
+        ),
+    ),
+    Record(
+        id="elindependiente-tasat-2t2026-ratxa",
+        source="El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+        url=(
+            "https://www.elindependiente.com/economia/2026/09/17/"
+            "vivienda-vuelve-marcar-nuevo-record-2-355-euros-metro-cuadrado/"
+        ),
+        quote=(
+            "Con este nuevo repunte, el valor tasado de la vivienda encadena seis "
+            "trimestres por encima de los 2.000 euros/m2 y supera así los valores "
+            "que se daban en plena burbuja inmobiliaria."
+        ),
+        proposition=(
+            "2T2026: la serie nacional de vivienda libre encadena seis trimestres "
+            "por encima de 2.000 €/m²."
+        ),
+        checks=(
+            Check(
+                "trimestres consecutivos por encima de 2.000 €/m² hasta 2T2026 (la afirmación: 6)",
+                "select case"
+                f" when {_tasa('NACIONAL', 2024, 3)} > 2000 then 8"
+                f" when {_tasa('NACIONAL', 2024, 4)} > 2000 then 7"
+                f" when {_tasa('NACIONAL', 2025, 1)} > 2000 then 6"
+                f" when {_tasa('NACIONAL', 2025, 2)} > 2000 then 5"
+                f" when {_tasa('NACIONAL', 2025, 3)} > 2000 then 4"
+                f" when {_tasa('NACIONAL', 2025, 4)} > 2000 then 3"
+                f" when {_tasa('NACIONAL', 2026, 1)} > 2000 then 2"
+                f" when {_tasa('NACIONAL', 2026, 2)} > 2000 then 1"
+                " else 0 end",
+                6,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "La racha empieza en 1T2025 (2.033,4): el 4T2024 quedó en 1.972,1 y el "
+            "3T2024 en 1.921,0. «Por encima de la burbuja» se sostiene en el mismo "
+            "sentido: el máximo trimestral de 2007-2008 fue 2.101 (1T2008) y el "
+            "2T2026 lo supera en un 12%.",
+        ),
+    ),
+    Record(
+        id="elindependiente-tasat-2t2026-semestre",
+        source="El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+        url=(
+            "https://www.elindependiente.com/economia/2026/09/17/"
+            "vivienda-vuelve-marcar-nuevo-record-2-355-euros-metro-cuadrado/"
+        ),
+        quote=(
+            "De esta forma, el valor tasado de la vivienda ha aumentado de media "
+            "un 13,2 % en el primer semestre del ejercicio."
+        ),
+        proposition="1S2026: el valor tasado creció de media un 13,2%.",
+        checks=(
+            Check(
+                "media de las dos tasas interanuales del semestre % (la afirmación: 13,2)",
+                "select ("
+                f"{_tasa_pct('NACIONAL', 2025, 1, 2026, 1)} + "
+                f"{_tasa_pct('NACIONAL', 2025, 2, 2026, 2)}) / 2.0",
+                13.2,
+                0.05,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "La frase no dice qué media construye, y las dos plausibles dan lo "
+            "mismo a un decimal: la media de las tasas interanuales trimestrales "
+            "(13,8832 y 12,491 → 13,187) y el cociente de medias semestrales "
+            "(4.670,7 / 4.126,9 → 13,174). Ambas imprimen 13,2; el registro "
+            "comprueba la primera y la caveat deja la segunda dicha.",
+        ),
+    ),
+    Record(
+        id="expansion-tasat-2t2026-protegida",
+        source="Expansión, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+        url=(
+            "https://www.expansion.com/inmobiliario/mercado/2026/09/17/"
+            "6aabeb1de5fdea287a8b4580.html"
+        ),
+        quote=(
+            "En relación a la vivienda protegida en España, el precio medio del "
+            "metro cuadrado fue de 1.247 euros entre abril y junio, un 5% más "
+            "respecto al mismo trimestre de 2025."
+        ),
+        proposition=(
+            "2T2026: la vivienda protegida vale 1.247 €/m², un +5% interanual "
+            "(y +2% trimestral, como imprime El Independiente)."
+        ),
+        checks=(
+            Check(
+                "nivel protegida 2T2026 (la afirmación: 1.247)",
+                _tasa("NACIONAL", 2026, 2, "Protegida"),
+                1247,
+            ),
+            Check(
+                "interanual protegida 2T2025→2T2026 % (la afirmación: +5)",
+                _tasa_ratio("NACIONAL", 2025, 2, 2026, 2, "Protegida"),
+                5.0,
+                0.5,
+            ),
+            Check(
+                "trimestral protegida 1T2026→2T2026 % (la afirmación: +2)",
+                _tasa_ratio("NACIONAL", 2026, 1, 2026, 2, "Protegida"),
+                2.0,
+                0.5,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Reproduce: 1.247 exacto, +4,97% interanual y +2,02% trimestral. La "
+            "tasa interanual se imprime sin decimal (5), así que se comprueba con "
+            "tolerancia de medio punto; el nivel es exacto y es el que fija la "
+            "lectura.",
+        ),
+    ),
+    Record(
+        id="elindependiente-tasat-2t2026-antiguitat",
+        source="El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+        url=(
+            "https://www.elindependiente.com/economia/2026/09/17/"
+            "vivienda-vuelve-marcar-nuevo-record-2-355-euros-metro-cuadrado/"
+        ),
+        quote=(
+            "Por tipo de vivienda libre, aquella de más de cinco años de "
+            "antigüedad, subió un 12,5 % interanual en el segundo trimestre hasta "
+            "alcanzar los 2.342,5 euros/m2; mientras que la vivienda de hasta "
+            "cinco años también subió a doble dígito, un 12,1 %, hasta los 2.736,6 "
+            "euros/m2."
+        ),
+        proposition=(
+            "2T2026: la vivienda libre de más de cinco años vale 2.342,5 €/m² "
+            "(+12,5%); la de hasta cinco años, 2.736,6 €/m² (+12,1%)."
+        ),
+        unverifiable=(
+            "El desglose por antigüedad es una tabla VDP006 hermana que el repo "
+            "no tiene: el mart clavado sólo separa régimen libre/protegida. Los "
+            "cuatro números —y los «17 trimestres consecutivos por encima de "
+            "2.000» que El Periódico cuenta de la misma serie— son decidibles "
+            "sólo con ese fichero."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que sí clava el mart: la vivienda libre entera 2T2026 (€/m²)",
+                _tasa("NACIONAL", 2026, 2),
+                2355,
+            ),
+            Check(
+                "y su interanual %",
+                _tasa_ratio("NACIONAL", 2025, 2, 2026, 2),
+                12.491,
+                0.05,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "La aritmética interna de la pieza encaja: los 2.342,5 de más de "
+            "cinco años quedan por debajo del 2.355 conjunto y los 2.736,6 de "
+            "hasta cinco años, muy por encima, lo que implica un parque nuevo "
+            "pequeño y caro. Es el segundo claim del audit que pide la tabla de "
+            "antigüedad; el ledger ya la cuenta como input descargable.",
+        ),
+    ),
+    Record(
+        id="expansion-tasat-2t2026-capitals",
+        source="Expansión, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+        url=(
+            "https://www.expansion.com/inmobiliario/mercado/2026/09/17/"
+            "6aabeb1de5fdea287a8b4580.html"
+        ),
+        quote=(
+            "Concretamente, en todas las capitales de provincia donde se actúa con "
+            "esta herramienta que facilita la Ley de Vivienda, el crecimiento de "
+            "los precios por metro cuadrado se sitúa por debajo de la media del "
+            "12,5%. Es el caso de Pamplona (5,2%), Vitoria (6,5%), Girona (6,4%), "
+            "Barcelona (6,9%), A Coruña (7,6%), Bilbao (7,9%), San "
+            "Sebastián/Donostia (8,5%), y Lleida (9,9%)."
+        ),
+        proposition=(
+            "2T2026: en las capitales con zona tensionada el precio crece por "
+            "debajo del 12,5% medio (Pamplona 5,2%, Vitoria 6,5%, Girona 6,4%, "
+            "Barcelona 6,9%, A Coruña 7,6%, Bilbao 7,9%, San Sebastián 8,5%, "
+            "Lleida 9,9%)."
+        ),
+        unverifiable=(
+            "La estadística clavada es provincial y autonómica, no municipal: no "
+            "hay filas de capital de provincia en VDP006_01, así que ninguno de "
+            "los ocho porcentajes es decidible aquí. Las tablas municipales de la "
+            "misma fuente son otro fichero (ver el ledger)."
+        ),
+        contrast_checks=(
+            Check(
+                "provincia, no capital: Vitoria (Araba) %",
+                _tasa_ratio("P01", 2025, 2, 2026, 2),
+                7.69,
+                0.05,
+            ),
+            Check("provincia: Girona %", _tasa_ratio("P17", 2025, 2, 2026, 2), 9.88, 0.05),
+            Check("provincia: Barcelona %", _tasa_ratio("P08", 2025, 2, 2026, 2), 9.7, 0.05),
+            Check("provincia: A Coruña %", _tasa_ratio("P15", 2025, 2, 2026, 2), 11.95, 0.05),
+            Check("provincia: Bizkaia %", _tasa_ratio("P48", 2025, 2, 2026, 2), 10.84, 0.05),
+            Check("provincia: Gipuzkoa %", _tasa_ratio("P20", 2025, 2, 2026, 2), 12.8, 0.05),
+            Check("provincia: Lleida %", _tasa_ratio("P25", 2025, 2, 2026, 2), 6.76, 0.05),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Las provincias que contienen esas capitales crecen, en la serie "
+            "clavada, entre el 6,76% de Lleida y el 12,80% de Gipuzkoa. La "
+            "dirección que la pieza afirma (capital por debajo de la media) no es "
+            "comprobable aquí, porque la capital no es la provincia: Barcelona "
+            "provincia +9,70% contiene una capital que la pieza dice +6,9%, y la "
+            "diferencia es el resto de la provincia.",
+            "Navarra no publicó renta provincial en el par de trimestres que la "
+            "comparación necesita, así que Pamplona (5,2%) se queda sin ni "
+            "siquiera el contraste provincial.",
+        ),
+    ),
+    Record(
+        id="expansion-tasat-2t2026-tasacions",
+        source="Expansión, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+        url=(
+            "https://www.expansion.com/inmobiliario/mercado/2026/09/17/"
+            "6aabeb1de5fdea287a8b4580.html"
+        ),
+        quote=(
+            "el número de tasaciones inmobiliarias utilizadas para realizar el "
+            "cálculo de los precios de la vivienda fue de 177.112 viviendas."
+        ),
+        proposition=("2T2026: el cálculo del valor tasado se apoyó en 177.112 tasaciones."),
+        unverifiable=(
+            "El mart clavado tiene el valor tasado, no el recuento de tasaciones "
+            "que lo sostiene: VDP006_01 no publica ese campo. El 177.112 es "
+            "trazable a la fuente pero no auditable desde el repo."
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Es el primer claim del audit sobre el tamaño de la muestra de una "
+            "estadística en vez de sobre su resultado — el dato que decide cuánta "
+            "precisión tiene el resto de la pieza, impreso sin poder comprobarse.",
+        ),
+    ),
 )
 
 

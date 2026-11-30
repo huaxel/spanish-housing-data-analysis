@@ -43,9 +43,9 @@ advance. Concretely:
    audit already give the machinery to replicate third-party housing claims
    against pinned data. That is the natural follow-on, not a parallel project.
    **First proof landed (2026-11):** `scripts/audit_external_claims.py` runs
-   inside `make audit` and audits ninety-three published claims against the
-   pinned marts — thirty-two `SUPPORTED`, thirteen `PARTIAL`, ten `REFUTED`,
-   thirty-eight `UNVERIFIABLE` — and declares the
+   inside `make audit` and audits one hundred published claims against the
+   pinned marts — thirty-six `SUPPORTED`, thirteen `PARTIAL`, ten `REFUTED`,
+   forty-one `UNVERIFIABLE` — and declares the
    surface it can decide (`--coverage`, one row per pinned series: what settles
    it and what it refuses), so the service can be asked in advance whether a
    claim is auditable at all. Two things it

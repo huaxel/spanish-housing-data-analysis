@@ -688,6 +688,44 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert [c["pinned"] for c in ratxa["checks"]] == [3]
     assert [c["pinned"] for c in ratxa["contrast_checks"]] == [7.0455, 8.9827]
 
+    # The 2T2026 release: every national figure reproduces, the H1 average does
+    # under both constructions, the age split and capital rates are unpinnable,
+    # and the appraisal count is the audit's first sample-size claim.
+    t2 = results["elindependiente-tasat-2t2026"]
+    assert t2["verdict"] == "SUPPORTED"
+    assert t2["checks_passed"] == "4/4"
+    assert [c["pinned"] for c in t2["checks"]] == [2355, 12.491, 1.6971, 2355]
+
+    ratxa_t2 = results["elindependiente-tasat-2t2026-ratxa"]
+    assert ratxa_t2["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in ratxa_t2["checks"]] == [6]
+
+    semestre = results["elindependiente-tasat-2t2026-semestre"]
+    assert semestre["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in semestre["checks"]] == [13.1871]
+
+    protegida_t2 = results["expansion-tasat-2t2026-protegida"]
+    assert protegida_t2["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in protegida_t2["checks"]] == [1247, 4.9663, 2.0208]
+
+    antiguitat = results["elindependiente-tasat-2t2026-antiguitat"]
+    assert antiguitat["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in antiguitat["contrast_checks"]] == [2355, 12.491]
+
+    capitals = results["expansion-tasat-2t2026-capitals"]
+    assert capitals["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in capitals["contrast_checks"]] == [
+        7.692,
+        9.8816,
+        9.6991,
+        11.9465,
+        10.8436,
+        12.8029,
+        6.7575,
+    ]
+
+    assert results["expansion-tasat-2t2026-tasacions"]["verdict"] == "UNVERIFIABLE"
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):
