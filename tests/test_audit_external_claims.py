@@ -756,6 +756,23 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert [c["label"] for c in failed_1t] == ["nivel Andalucía (la afirmación: 2.315,7)"]
     assert [c["pinned"] for c in failed_1t] == [1924.9]
 
+    # The IRAV is the index that *is* the rent-update cap: the surface decides
+    # the index itself, and refuses the monthly CPI beside it.
+    irav_oct = results["idealista-irav-octubre-2026"]
+    assert irav_oct["verdict"] == "SUPPORTED"
+    assert irav_oct["checks_passed"] == "4/4"
+    assert [c["pinned"] for c in irav_oct["checks"]] == [2.57, 2.54, 2.57, 2.2]
+
+    irav_ratxa = results["idealista-irav-ratxa"]
+    assert irav_ratxa["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in irav_ratxa["checks"]] == [17]
+    assert [c["pinned"] for c in irav_ratxa["context_checks"]] == [1.99, 1.98]
+
+    ipc_oct = results["idealista-ipc-octubre-4-9"]
+    assert ipc_oct["verdict"] == "UNVERIFIABLE"
+    assert ipc_oct["missing"] == "cpi_quarter"
+    assert [c["pinned"] for c in ipc_oct["contrast_checks"]] == [3.314]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

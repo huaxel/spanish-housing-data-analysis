@@ -193,6 +193,14 @@ def _tasa_ratio(key: str, a0: int, t0: int, a1: int, t1: int, regimen: str = "Li
     return f"select {_tasa_pct(key, a0, t0, a1, t1, regimen)}"
 
 
+# The statutory rent-update reference (INE table 72975), monthly and national.
+IRAV = (Path("data/raw/parquet") / "irav.parquet").as_posix()
+
+
+def _irav(anyo: int, mes: int) -> str:
+    return f"(select irav_pct from '{IRAV}' where anyo={anyo} and mes={mes})"
+
+
 @dataclass(frozen=True)
 class Check:
     """One numeric assertion inside a claim, recomputed from pinned data."""
@@ -349,6 +357,20 @@ SOURCES: dict[str, Series] = {
             "emits no P28 rows), or any quarter the Ministry left unpublished"
         ),
         source="marts.duckdb:valor_tasado_trimestral",
+    ),
+    "irav": Series(
+        name="irav",
+        settles=(
+            "the monthly national IRAV (INE table 72975, Ley 12/2023) — the "
+            "statutory ceiling for the annual update of an existing lease — as a "
+            "month's rate, series maxima and minima, and consecutive-run counts"
+        ),
+        cannot=(
+            "sub-national values (the index is national only), projections, the "
+            "Serpavi reference price it is applied against, or the legal update "
+            "cap itself — that is a policy instrument, not data"
+        ),
+        source="data/raw/parquet/irav.parquet (INE 72975, national monthly)",
     ),
 }
 
@@ -5744,6 +5766,168 @@ RECORDS: tuple[Record, ...] = (
             "regionales, no cuatro. La frase es un ejemplo, no un censo, y el "
             "audit la trata como tal: las cuatro que nombra se comprueban, las "
             "que omite no la refutan.",
+        ),
+    ),
+    Record(
+        id="idealista-irav-octubre-2026",
+        source="idealista/news, 2026-11-13 (citing the INE IRAV)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/11/13/"
+            "924082-se-confirma-la-renovacion-de-alquileres-al-2-con-el-ipc-al-4-9-"
+            "y-el-irav-2-57-en"
+        ),
+        quote=(
+            "el índice de referencia para la actualización anual de los contratos "
+            "de alquiler (IRAV), se situó en el 2,57% interanual en octubre, una "
+            "tasa superior al 2,54% de septiembre y la más elevada desde que "
+            "comenzó a publicarse este indicador, en noviembre de 2024."
+        ),
+        proposition=(
+            "IRAV de octubre de 2026: 2,57% interanual, por encima del 2,54% de "
+            "septiembre y máximo de la serie desde noviembre de 2024."
+        ),
+        checks=(
+            Check(
+                "IRAV octubre 2026 % (la afirmación: 2,57)",
+                _irav(2026, 10),
+                2.57,
+                0.005,
+            ),
+            Check(
+                "IRAV septiembre 2026 % (la afirmación: 2,54)",
+                _irav(2026, 9),
+                2.54,
+                0.005,
+            ),
+            Check(
+                "máximo de la serie hasta octubre de 2026 (la afirmación: 2,57)",
+                f"select max(irav_pct) from '{IRAV}'",
+                2.57,
+                0.005,
+            ),
+            Check(
+                "la serie empieza en noviembre de 2024 (el 2,20% de arranque)",
+                _irav(2024, 11),
+                2.2,
+                0.005,
+            ),
+        ),
+        sources=("irav",),
+        caveats=(
+            "Los cuatro reproducen exactamente: 2,57 y 2,54 son los dos últimos "
+            "publicados, el máximo de la serie de 24 meses es el 2,57 de octubre, "
+            "y la serie arranca en el 2,20 de noviembre de 2024. Es la primera vez "
+            "que el audit decide una afirmación sobre el índice que *es* el tope "
+            "de actualización: mide el techo, no una renta observada.",
+            "El decreto (RDL 29/2026) que devuelve el tope al 2% hasta el 31 de "
+            "diciembre de 2027 es un instrumento legal, no una serie: el audit lo "
+            "lee como contexto y no lo califica. Lo que sí fija la fuente es lo "
+            "que dispone ese decreto: el IRAV no se aplica directamente mientras "
+            "el tope del 2% esté vigente.",
+        ),
+    ),
+    Record(
+        id="idealista-irav-ratxa",
+        source="idealista/news, 2026-11-13 (citing the INE IRAV)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/11/13/"
+            "924082-se-confirma-la-renovacion-de-alquileres-al-2-con-el-ipc-al-4-9-"
+            "y-el-irav-2-57-en"
+        ),
+        quote=(
+            "Con este dato en el décimo mes de 2026, el IRAV acumula 17 meses "
+            "consecutivos por encima del 2%."
+        ),
+        proposition=(
+            "Con el dato de octubre de 2026, el IRAV acumula 17 meses consecutivos "
+            "por encima del 2%."
+        ),
+        checks=(
+            Check(
+                "meses consecutivos con IRAV >2% hasta octubre de 2026 (la afirmación: 17)",
+                "select case"
+                f" when {_irav(2025, 5)} > 2 then 18"
+                f" when {_irav(2025, 6)} > 2 then 17"
+                f" when {_irav(2025, 7)} > 2 then 16"
+                f" when {_irav(2025, 8)} > 2 then 15"
+                f" when {_irav(2025, 9)} > 2 then 14"
+                f" when {_irav(2025, 10)} > 2 then 13"
+                f" when {_irav(2025, 11)} > 2 then 12"
+                f" when {_irav(2025, 12)} > 2 then 11"
+                f" when {_irav(2026, 1)} > 2 then 10"
+                f" when {_irav(2026, 2)} > 2 then 9"
+                f" when {_irav(2026, 3)} > 2 then 8"
+                f" when {_irav(2026, 4)} > 2 then 7"
+                f" when {_irav(2026, 5)} > 2 then 6"
+                f" when {_irav(2026, 6)} > 2 then 5"
+                f" when {_irav(2026, 7)} > 2 then 4"
+                f" when {_irav(2026, 8)} > 2 then 3"
+                f" when {_irav(2026, 9)} > 2 then 2"
+                f" when {_irav(2026, 10)} > 2 then 1"
+                " else 0 end",
+                17,
+            ),
+        ),
+        context_checks=(
+            Check(
+                "el mes que rompe la racha hacia atrás: mayo de 2025 %",
+                _irav(2025, 5),
+                1.99,
+                0.005,
+            ),
+            Check(
+                "el otro mes por debajo del 2%: marzo de 2025 %",
+                _irav(2025, 3),
+                1.98,
+                0.005,
+            ),
+        ),
+        sources=("irav",),
+        caveats=(
+            "Diecisiete exactos: la racha empieza en junio de 2025 (2,10) y el "
+            "mayo anterior se quedó en 1,99; marzo de 2025 fue el otro mes por "
+            "debajo del 2%. Es el mismo tipo de conteo que el audit usa para las "
+            "rachas del 10% y del 2.000 €/m² — la diferencia es que aquí la serie "
+            "es la que fija el tope de la actualización, no un resultado medido.",
+        ),
+    ),
+    Record(
+        id="idealista-ipc-octubre-4-9",
+        source="idealista/news, 2026-11-13 (citing the INE CPI)",
+        url=(
+            "https://www.idealista.com/news/inmobiliario/vivienda/2026/11/13/"
+            "924082-se-confirma-la-renovacion-de-alquileres-al-2-con-el-ipc-al-4-9-"
+            "y-el-irav-2-57-en"
+        ),
+        quote=(
+            "En un momento en el que la inflación se mantiene alta, con un 4,9% "
+            "octubre, similar al de septiembre, los alquileres solo podrán "
+            "incrementarse hasta un 2%, y ni siquiera en todos los casos."
+        ),
+        proposition=("Octubre de 2026: el IPC interanual fue del 4,9%, similar al de septiembre."),
+        unverifiable=(
+            "El repo fija el IPC anual, no el mensual: la tasa interanual de un "
+            "mes concreto no está en `ipc_anual`, así que el 4,9% no es decidible "
+            "aquí — la misma carencia que las dos tasas puntuales de Cataluña de "
+            "noviembre."
+        ),
+        missing="cpi_quarter",
+        contrast_checks=(
+            Check(
+                "lo que sí clava el repo: IPC medio anual 2026 sobre 2025 %",
+                "select 100.0 * (select ipc from ipc_anual where territorio"
+                "='Nacional' and anyo=2026) / (select ipc from ipc_anual where"
+                " territorio='Nacional' and anyo=2025) - 100.0",
+                3.314,
+                0.05,
+            ),
+        ),
+        sources=("irav", "ipc"),
+        caveats=(
+            "El contraste deja ver por qué la serie anual no sustituye al mes: la "
+            "media anual de 2026 crece un 3,31%, no el 4,9% de octubre. Y la "
+            "segunda mitad de la frase —el tope del 2%— es el decreto, que el "
+            "audit no califica.",
         ),
     ),
 )
