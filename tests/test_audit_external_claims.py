@@ -824,8 +824,11 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     # The first euro-level claims: what a household actually pays.
     gibobs = results["gibobs-ejemplo-900-euros"]
     assert gibobs["verdict"] == "SUPPORTED"
-    assert gibobs["checks_passed"] == "4/4"
-    assert [c["pinned"] for c in gibobs["checks"]] == [44.1, 23.13, 923.13, 18.0]
+    # The money first, then the two rates it multiplies by — the pinned October
+    # IRAV and the pinned October CPI — which used to be delegated to "other
+    # records or the law" instead of decided here.
+    assert gibobs["checks_passed"] == "6/6"
+    assert [c["pinned"] for c in gibobs["checks"]] == [44.1, 23.13, 923.13, 18.0, 2.57, 4.8666]
     # Rounded rate, real money: the printed 4,9 gives 44,10, the published gives 43,80.
     assert [c["pinned"] for c in gibobs["contrast_checks"]] == [43.7994]
 

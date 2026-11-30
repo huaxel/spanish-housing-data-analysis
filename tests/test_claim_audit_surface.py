@@ -1060,15 +1060,16 @@ def test_the_prose_coverage_doc_matches_the_summary():
         row[0]: row[2] for row in json.loads(SUMMARY.read_text(encoding="utf-8"))["records"]
     }
     refusals = sum(1 for rid, _ in facts["unchecked"] if verdicts[rid] == "UNVERIFIABLE")
-    assert f"**{refusals} of the {facts['records']} are `UNVERIFIABLE`**" in text
+    if refusals == facts["records"]:
+        assert f"**all {facts['records']} are `UNVERIFIABLE`**" in text
+    else:
+        assert f"**{refusals} of the {facts['records']} are `UNVERIFIABLE`**" in text
     decided = sorted(rid for rid, _ in facts["unchecked"] if verdicts[rid] != "UNVERIFIABLE")
-    assert decided == [
-        "elboletin-tasat-ratxa",
-        "gibobs-ejemplo-900-euros",
-        "idealista-irav-ratxa",
-    ], decided
-    for rid in decided:
-        assert f"`{rid}`" in text, f"{rid} is named in the summary but not in the section"
+    assert decided == [], f"a decidable record still restates a figure no check decides: {decided}"
+    # The three that used to be here are named in the section, one as a
+    # declared threshold and one as a check that had been owed.
+    for rid in ("elboletin-tasat-ratxa", "idealista-irav-ratxa", "gibobs-ejemplo-900-euros"):
+        assert f"`{rid}`" in text, f"{rid} closed the residue but the section does not say how"
 
 
 def test_explain_reports_the_percentages_no_check_decides():
@@ -1414,14 +1415,14 @@ def test_the_doc_states_the_quote_measure():
         "records": 119,
     }
     words = {
-        163: "one hundred and sixty-three",
-        227: "two hundred and twenty-seven",
+        165: "one hundred and sixty-five",
+        229: "two hundred and twenty-nine",
         93: "ninety-three",
         119: "hundred and nineteen",
         26: "twenty-six",
         19: "Nineteen",
     }
-    assert counts["in_quote"] == 163 and counts["checks"] == 227
+    assert counts["in_quote"] == 165 and counts["checks"] == 229
     for key, value in counts.items():
         assert words[value] in prose, f"the document does not state {key} ({value})"
     assert "How much of a verdict is on the page" in prose
@@ -1443,3 +1444,41 @@ def test_a_fall_the_quote_states_in_words_is_still_quoted():
         checks=(audit.Check("variación %", "select 1", -45.4),),
     )
     assert audit.evaluate(record, con=None)["checks"][0]["quoted"] is True
+
+
+def test_a_declared_input_must_be_in_the_restatement():
+    """`inputs` cannot be a bin for figures the source never wrote.
+
+    A threshold a record applies is still a number the sentence asserted; the
+    declaration says what role it plays, not that it is exempt.
+    """
+    record = audit.Record(
+        id="synthetic",
+        source="synthetic",
+        url="https://example.invalid",
+        quote="q",
+        proposition="Un 5% de subida.",
+        inputs=(2.0,),
+        checks=(audit.Check("subida %", "select 1", 5.0),),
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        audit.evaluate(record, con=None)
+    assert "a declaration cannot excuse a figure nobody asserted" in str(excinfo.value)
+
+
+def test_a_declared_input_leaves_the_coverage_measure():
+    """What the record applies is subtracted; what it asserts stays counted."""
+    result = _result(id="a", proposition="un 2% de tope y un 5% de subida", checks=[_check(9.0)])
+    assert audit.unchecked_percentages(result) == [2.0, 5.0]
+    result["inputs"] = [2.0]
+    assert audit.unchecked_percentages(result) == [5.0]
+
+
+def test_every_declared_input_is_declared_in_its_own_restatement():
+    """The corpus rule behind the field, recomputed rather than trusted."""
+    for record in audit.RECORDS:
+        for value in record.inputs:
+            assert any(
+                abs(abs(value) - abs(restated)) <= 1e-9
+                for restated in audit._percentages(record.proposition)
+            ), f"{record.id}: input {value} is not in its restatement"

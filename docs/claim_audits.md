@@ -200,7 +200,7 @@ Two rules keep it a service rather than an opinion column:
 | "el esfuerzo de las familias para comprar un piso en Catalunya se ha mantenido estable" | Público, quoting the Govern | `SUPPORTED` (3/3) |
 | "el 71,9% de los catalanes encuestados (75,8% en Barcelona) dedica más del 30% a hipoteca o alquiler" | La Vanguardia (Cofidis) | `UNVERIFIABLE` |
 | "gráfico que compara los valores mensuales del IRAV y del IPC entre febrero y octubre de 2026" | OCU | `REFUTED` (0/2) |
-| "900 € al mes: el 4,9% son 44,10 €, el IRAV 23,13 € (923,13 €/mes), el tope del 2% son 18 €" | gibobs | `SUPPORTED` (4/4) |
+| "900 € al mes: el 4,9% son 44,10 €, el IRAV 23,13 € (923,13 €/mes), el tope del 2% son 18 €" | gibobs | `SUPPORTED` (6/6) |
 | "el IPC de septiembre es del 4,9% y el IRAV, del 2,54% — los últimos datos publicados" | calculalo.net | `SUPPORTED` (2/2) |
 | "la inflación se mantiene alta, con un 4,9% en octubre" | idealista/news | `SUPPORTED` (2/2) |
 
@@ -1586,19 +1586,19 @@ readers to trust the verdicts. So the margin is measured rather than assumed —
 `tolerance_margins()` computes it, `data/external_claims_summary.json` carries
 it, and the table below is checked against that file by test.
 
-Of the 193 required checks that pass, 57 are exact-match (tolerance 0, so there
+Of the 195 required checks that pass, 57 are exact-match (tolerance 0, so there
 is no margin to speak of: they pass because the two numbers are equal). The
-other 136, ordered by how close they came to failing:
+other 138, ordered by how close they came to failing:
 
 | Margin | Passing checks |
 | --- | --- |
 | within 10% of failing | 5 |
-| 50–90% of the tolerance used | 27 |
+| 50–90% of the tolerance used | 28 |
 | 20–50% of the tolerance used | 24 |
-| under 20% of the tolerance used | 80 |
+| under 20% of the tolerance used | 81 |
 
-32 of those 136 would fail if their tolerance were halved, and 20 claims would
-lose at least one check at that width — which is 30% of the 66 `SUPPORTED` and
+33 of those 138 would fail if their tolerance were halved, and 21 claims would
+lose at least one check at that width — which is 32% of the 66 `SUPPORTED` and
 `PARTIAL` verdicts in this document. The nearest miss of all is EjePrime's
 +4,5% quarterly Madrid figure at 0,984 of its tolerance; the Eldiario seasonal
 headline and Europapress's mortgage share sit at 0,957 and 0,940.
@@ -1615,7 +1615,7 @@ of the 23 with a tolerance, 4 miss by less than 1,5× and 3 more by less than
 are a number printed where another number was true, which is the Forbes
 25.540-for-24.540 shape. This is the care half of the document's «care, not
 access, decides most verdicts», and it is the half that can be measured here:
-most passes are comfortable (80 of 136 under a fifth of the tolerance) and the
+most passes are comfortable (81 of 138 under a fifth of the tolerance) and the
 misses that matter are different numbers rather than last-decimal quibbles. The
 access half cannot be measured from the corpus as it stands — whether a quote
 was fetched directly or pinned from indexed text is prose in a pass section,
@@ -1649,8 +1649,8 @@ A reader who distrusts the marts still has one thing they can check: the
 sentence the outlet wrote. So the audit measures, per asserted number, whether
 that number is in the quote — character for character, read the Spanish way
 (24.540 as a count, 74,6 as a share, and «descendió un 45,4%» as the 45,4 the
-record asserts as −45,4). Today one hundred and sixty-three of the two hundred
-and twenty-seven required checks print a value their own quote contains, and
+record asserts as −45,4). Today one hundred and sixty-five of the two hundred
+and twenty-nine required checks print a value their own quote contains, and
 ninety-three of the hundred and nineteen records have all of theirs there. The
 remaining twenty-six are named in the committed summary rather than smoothed
 over, and most are not defects: the outlet printed two levels and left the
@@ -1678,20 +1678,31 @@ the difference — the percentages and percentage points in each restatement tha
 no check, context check or contrast pins within its own tolerance — and
 `prose_coverage()` counts them into the committed summary.
 
-The current count is 71 figures across 32 records. Where they sit is the
-finding: **29 of the 32 are `UNVERIFIABLE`**. A refusal restates the source's
-figures precisely so it can say the pinned data cannot reproduce them — the
-Banco de España's 28,5% nominal and 10,8% real against our 26,32% and 8,87%,
+The current count is 66 figures across 29 records. Where they sit is the
+finding: **all 29 are `UNVERIFIABLE`**. A refusal restates the source's figures
+precisely so it can say the pinned data cannot reproduce them — the Banco de
+España's 28,5% nominal and 10,8% real against our 26,32% and 8,87%,
 Expansión's nine city rates against the four the contrasts pin — so an
-unchecked percentage inside a refusal is the refusal working, not a hole.
+unchecked percentage inside a refusal is the refusal working, not a hole. No
+decidable record carries one, and that took closing the last three by hand.
 
-Three decidable records carry one, and each is a figure that is not the claim's
-result: `idealista-irav-ratxa` and `elboletin-tasat-ratxa` assert a count of
-months above a **threshold** (2% and 10%), and the threshold is a rule, not a
-measurement; `gibobs-ejemplo-900-euros` decides the euros a rate produces
-(44,10 €, 23,13 €, 18 €) and the rates behind them — 4,9% CPI, 2,57% IRAV, the
-2% cap — are decided by other records or by law. None of the three is a verdict
-resting on an unchecked number.
+Two of them were the same figure in a different role, and the audit had no word
+for it: `idealista-irav-ratxa` asserts a count of months above 2% and
+`elboletin-tasat-ratxa` a count of quarters above 10%, and in both the
+threshold is a rule the check applies rather than a measurement it makes. That
+is what `Record.inputs` now declares, so the residue cannot hide behind a
+threshold that nobody wrote down: `idealista-irav-ratxa` declares 2,0 and
+`elboletin-tasat-ratxa` declares 10,0, the measure subtracts exactly what is
+declared, and the run refuses a declaration the restatement does not contain —
+an input cannot excuse a figure the source never asserted.
+
+The third was a real gap, not a category. `gibobs-ejemplo-900-euros` decided
+the euros its rates produce (44,10 €, 23,13 €, 18 €) and left the rates
+themselves to "other records or the law", which is the sort of sentence that
+sounds like a decision and is not one. Its IRAV of October is the pinned index
+and its 4,9% is the pinned October CPI, so both are now checks with the page's
+own characters in `printed`; only the 2% cap remains an input, because a law is
+text, not a series.
 
 The count is a ratchet rather than a promise. The numbers above are pinned by
 test to the summary, so a new record that restates a percentage nothing decides
@@ -1703,7 +1714,9 @@ input, or part of a refusal.
 
 Copy a record in `RECORDS`, quote the sentence, keep URL and access date, and
 add one check per number, with `printed` set to the page's own characters
-when the record is `direct`. Keep `caveats` for what the verdict does not cover.
+when the record is `direct`. A number the record *applies* — a threshold its
+count is taken against, a legal cap its arithmetic uses — goes in `inputs`
+instead of being left undeclared, and it must appear in the restatement. Keep `caveats` for what the verdict does not cover.
 Declare the `sources` the record rests on, by key in `SOURCES`; if the series it
 needs is not declared there, the record is auditing data the service never said
 it could read, and the test suite refuses it. An `UNVERIFIABLE` claim must also

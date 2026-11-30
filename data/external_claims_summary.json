@@ -4,7 +4,7 @@
     "note": "Committed so the docs' pinned tables can be checked without a built pipeline. Regenerate with `make audit`; the surface tests compare it against both the docs and, when the marts are present, the artifact."
   },
   "n_claims": 119,
-  "n_required_checks": 227,
+  "n_required_checks": 229,
   "verdicts": {
     "PARTIAL": 16,
     "REFUTED": 11,
@@ -538,7 +538,7 @@
     ],
     [
       "4/4",
-      6
+      5
     ],
     [
       "5/5",
@@ -546,7 +546,7 @@
     ],
     [
       "6/6",
-      3
+      4
     ],
     [
       "7/8",
@@ -554,7 +554,7 @@
     ]
   ],
   "tolerance": {
-    "passed": 193,
+    "passed": 195,
     "exact": 57,
     "buckets": [
       [
@@ -563,7 +563,7 @@
       ],
       [
         "[0.5,0.9)",
-        27
+        28
       ],
       [
         "[0.2,0.5)",
@@ -571,11 +571,11 @@
       ],
       [
         "<0.2",
-        80
+        81
       ]
     ],
-    "would_fail_at_half": 32,
-    "claims_would_drop_at_half": 20,
+    "would_fail_at_half": 33,
+    "claims_would_drop_at_half": 21,
     "failed_exact": 11,
     "misses": [
       [
@@ -606,8 +606,8 @@
     "unrecorded": 118
   },
   "prose": {
-    "records": 32,
-    "values": 71,
+    "records": 29,
+    "values": 66,
     "unchecked": [
       [
         "zmrt-national-scale",
@@ -780,12 +780,6 @@
         ]
       ],
       [
-        "elboletin-tasat-ratxa",
-        [
-          10.0
-        ]
-      ],
-      [
         "elindependiente-tasat-2t2026-antiguitat",
         [
           12.1
@@ -812,12 +806,6 @@
         ]
       ],
       [
-        "idealista-irav-ratxa",
-        [
-          2.0
-        ]
-      ],
-      [
         "lavanguardia-esforc-30",
         [
           71.9,
@@ -831,20 +819,12 @@
           50.0,
           76.0
         ]
-      ],
-      [
-        "gibobs-ejemplo-900-euros",
-        [
-          4.9,
-          2.57,
-          2.0
-        ]
       ]
     ]
   },
   "quoted": {
-    "checks": 227,
-    "in_quote": 163,
+    "checks": 229,
+    "in_quote": 165,
     "records_all_quoted": 93,
     "records_with_gaps": [
       "abc-tercers-negatius",

@@ -854,6 +854,12 @@ class Record:
     # unrecorded, which is every record mined before this field; the ratchet is
     # that new ones cannot be.
     access: str = ""
+    # Numbers the record applies rather than measures: the threshold its count
+    # is taken against, or a legal cap its arithmetic uses. Declared so a
+    # restated figure cannot sit undecided by accident — the prose measure
+    # subtracts exactly what is named here, and a test requires each one to
+    # appear in the restatement.
+    inputs: tuple[float, ...] = ()
 
 
 RECORDS: tuple[Record, ...] = (
@@ -5863,6 +5869,7 @@ RECORDS: tuple[Record, ...] = (
             ),
         ),
         sources=("tasado",),
+        inputs=(10.0,),
         caveats=(
             "La racha existe, pero es de tres: los interanuales son 4,33% (1T2024), "
             "5,71% (2T2024), 5,99% (3T2024), 7,05% (4T2024), 8,98% (1T2025), "
@@ -6589,6 +6596,7 @@ RECORDS: tuple[Record, ...] = (
         ),
         sources=("irav",),
         reprints=("Europapress, 2026-11-13",),
+        inputs=(2.0,),
         caveats=(
             "Europapress contó lo mismo: «Con el dato de octubre, este índice "
             "acumula 17 meses consecutivos por encima del 2%». Misma afirmación y "
@@ -7089,7 +7097,25 @@ RECORDS: tuple[Record, ...] = (
                 18.00,
                 0.005,
             ),
+            # The two rates the example multiplies by are not its own: one is
+            # the pinned IRAV for October, the other the pinned CPI the example
+            # compares itself with. Both are decidable, so they are decided.
+            Check(
+                "el IRAV de octubre de 2026 que el ejemplo aplica % (la página: 2,57)",
+                f"select {_irav(2026, 10)}",
+                2.57,
+                0.005,
+                "2,57",
+            ),
+            Check(
+                "el 4,9 % con el que compara es el IPC de octubre (la página: 4,9)",
+                f"select {_ipc_rate('Nacional', 2026, 10)}",
+                4.9,
+                0.055,
+                "4,9",
+            ),
         ),
+        inputs=(2.0,),
         contrast_checks=(
             Check(
                 "lo que son 900 € al IPC publicado, sin redondear el tipo (€)",
@@ -7405,6 +7431,13 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
     if record.access == "direct":
         for c in record.checks:
             _printed_number(c, record.id)
+    restated = _percentages(record.proposition)
+    for value in record.inputs:
+        if not any(abs(abs(value) - abs(restated_value)) <= 1e-9 for restated_value in restated):
+            raise SystemExit(
+                f"{record.id}: input {value} is declared as applied, but the restatement "
+                "does not contain it — a declaration cannot excuse a figure nobody asserted"
+            )
     if record.missing is not None and record.missing not in MISSING:
         raise SystemExit(
             f"{record.id}: missing input '{record.missing}' is not declared in MISSING"
@@ -7431,6 +7464,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         "caveats": list(record.caveats),
         "reprints": list(record.reprints),
         "access": record.access,
+        "inputs": list(record.inputs),
     }
 
 
@@ -7792,7 +7826,12 @@ def unchecked_percentages(result: dict) -> list[float]:
         # as the signed check it belongs to (-45,4), so both directions count.
         return any(abs(abs(value) - abs(expected)) <= max(tol, 1e-9) for expected, tol in decided)
 
-    return [value for value in _percentages(result["proposition"]) if not decides(value)]
+    applied = [abs(value) for value in result.get("inputs", ())]
+    return [
+        value
+        for value in _percentages(result["proposition"])
+        if not decides(value) and not any(abs(abs(value) - a) <= 1e-9 for a in applied)
+    ]
 
 
 def prose_coverage(results: list[dict]) -> dict:
