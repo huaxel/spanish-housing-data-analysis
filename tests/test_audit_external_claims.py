@@ -627,6 +627,18 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert idealista["verdict"] == "UNVERIFIABLE"
     assert [c["pinned"] for c in idealista["contrast_checks"]] == [12.8526, 22.2186]
 
+    # The seventh outlet prints the same extract one digit further: the published
+    # levels and the suppression counts beside it are what the verdict rests on.
+    extracte = results["catalunyapress-nivells-extracte"]
+    assert extracte["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in extracte["contrast_checks"]] == [
+        884.84,
+        894.46,
+        656.87,
+        607,
+        21,
+    ]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

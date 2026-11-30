@@ -150,6 +150,7 @@ Two rules keep it a service rather than an opinion column:
 | "la oferta temporal cae un 40,5% interanual en 2T2026, tercera caída consecutiva (−65,3% en 4T2025, −32,7% en 1T2026)" | El Mundo | `SUPPORTED` (4/4) |
 | "el m² de Barcelona marca récord en 17,13 €/m², tras crecer interanualmente un 3,4%" | El Mundo | `UNVERIFIABLE` |
 | "antes de la norma de temporada la oferta temporal se había disparado un 58% y menguaba un 56% la de larga duración (Idealista)" | El Mundo | `UNVERIFIABLE` |
+| "2T2026: 877,81 € en Catalunya; 894,05 € en zonas tensionadas; 648,22 € en las no tensionadas" | Catalunya Press, quoting Paneque | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -586,10 +587,10 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Eighty-six claims from twenty-two pieces, read across outlets, sort into a
+Eighty-seven claims from twenty-three pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
-balance by EFE and El País, the 2T2026 analysis by six — and those are the
+balance by EFE and El País, the 2T2026 analysis by seven — and those are the
 ones that show the service working: the same numbers, printed by different
 outlets, sometimes reproduce and sometimes do not, and the difference is
 never ideology — it is precision, window and scope.
@@ -674,6 +675,7 @@ here:
 | Moncloa.com, 2026-10-16 (CGPJ 2T2026) | 5 | `PARTIAL`, `UNVERIFIABLE` ×4 |
 | Moncloa.com, 2026-11-03 (Incasòl 2T2026, «zona record») | 6 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3 |
 | El Mundo, 2026-11-02 (Incasòl 2T2026, «doble fenómeno») | 3 | `SUPPORTED`, `UNVERIFIABLE` ×2 |
+| Catalunya Press, 2026-11-02 (el extracto del Govern a dos decimales) | 1 | `UNVERIFIABLE` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -684,7 +686,7 @@ decides most verdicts.
 
 **The missing inputs, as named by the records that needed them** — the
 ledger's refusal surface, one record counted once, with a count behind
-each: the unsuppressed aggregate (five claims), portal listings (five), a
+each: the unsuppressed aggregate (six claims), portal listings (five), a
 stock of tenancies in force (four), the 2T2026 CGPJ dump — published,
 awaiting `make fetch` (four), the surface of rented floors in m² (four),
 the portal asking-price index (two), the quarterly Catalan CPI (two), the
@@ -893,6 +895,36 @@ euros, un 2,7% más que en 2025 y un 1% más que antes de la limitación» is
 Público's 877,81-claim in a shorter print — the Govern's unsuppressed
 aggregate, already `UNVERIFIABLE` in `publico-nivel-cat-877-81`, and one
 claim keeps one record however many outlets print it.
+
+### The eighteenth pass: the seventh outlet, and where the suppression bites
+
+Catalunya Press is the seventh outlet of the release, and every figure in
+its temporada/sin-tope story is already registered — 0,7%, 11%, −4,4%,
+1.140 €, 877,81, 648,22 — so the pass yields exactly one record, and for a
+reason the audit has been building towards: the extract's two-decimal
+print. «894,05 euros» is not the published tensioned level to two
+decimals (894,46), and it is one digit further than the «894» Público
+printed and this repo could check at whole-euro tolerance. The same
+sentence shows why neither is a misprint to be dismissed: the 877,81 and
+the 648,22 beside it are two more unsuppressed aggregates, at 884,84 and
+656,87 in the published series.
+
+What that closes is the shape of the refusal. The aggregation gap is not
+spread evenly across the release — it is almost entirely a sin-tope
+artefact. Of the 676 non-tensioned municipios with contracts in 2T2026,
+607 publish no rent (708 contracts), so the published length there is
+656,87 € against the extract's 648,22 €: 8,65 € apart, and the 11%-vs-13,8%
+dispute of the earlier passes lives inside that gap. In the tensioned
+zone only 21 of 271 municipios are suppressed (73 contracts): the
+published 894,46 stands 0,41 € from the extract's 894,05, and the mean
+rent those 21 would need to make the arithmetic work is ~756 €. The
+unsuppressed aggregate is one missing input, but its weight is not one
+number — it is a sin-tope input with a rounding-sized tail elsewhere.
+
+Which is the honest way to read the seventh outlet: it did not find new
+data, it printed the same extract one digit further, and that digit is
+what tells a reader the two series are different estimands rather than
+one of them being wrong.
 
 ## Limits
 

@@ -4634,6 +4634,84 @@ RECORDS: tuple[Record, ...] = (
             "misma dirección.",
         ),
     ),
+    Record(
+        id="catalunyapress-nivells-extracte",
+        source="Catalunya Press, 2026-11-02 (quoting the consellera Paneque)",
+        url=(
+            "https://www.catalunyapress.es/articulo/economia/2026-11-02/"
+            "6074470-alquiler-sube-07-zonas-tensionadas-11-fuera"
+        ),
+        quote=(
+            "En Catalunya, el precio medio en el segundo trimestre de 2026 es de "
+            "877,81 euros; en las zonas tensionadas, 894,05 euros; y en las no "
+            "tensionadas, 648,22 euros."
+        ),
+        proposition=(
+            "2T2026: los niveles del extracto del Govern son 877,81 € en "
+            "Catalunya, 894,05 € en las zonas tensionadas y 648,22 € en las no "
+            "tensionadas."
+        ),
+        unverifiable=(
+            "Los tres números son el agregado sin supresión de la Generalitat a "
+            "una cifra decimal más que en las salidas de Público: el registro "
+            "publicado suprime la renta de los municipios con pocos contratos — "
+            "628 de 947 municipios con contratos en 2T2026, 781 contratos — y la "
+            "media de los publicados es 884,84 / 894,46 / 656,87. Ni el nivel, "
+            "ni la precisión de dos decimales, son calculables aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "nivel publicado Cataluña 2T2026 (€/mes; el citado: 877,81)",
+                _cat_level("1=1", "2026Q2", 2),
+                884.84,
+                0.005,
+            ),
+            Check(
+                "nivel publicado zonas tensionadas 2T2026 (el citado: 894,05)",
+                _cat_level(TENSIONED, "2026Q2", 2),
+                894.46,
+                0.005,
+            ),
+            Check(
+                "nivel publicado zonas sin tope 2T2026 (el citado: 648,22)",
+                _cat_level("wave = 0", "2026Q2", 2),
+                656.87,
+                0.005,
+            ),
+            Check(
+                "municipios sin tope con renta suprimida 2T2026 (de 676 con contratos)",
+                f"select count(*) from '{CAT}' where wave = 0 "
+                "and quarter_label = '2026Q2' and lloguer_eur is null",
+                607,
+            ),
+            Check(
+                "municipios tensionados con renta suprimida 2T2026 (de 271)",
+                f"select count(*) from '{CAT}' where {TENSIONED} "
+                "and quarter_label = '2026Q2' and lloguer_eur is null",
+                21,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "La brecha de agregación no está repartida: en las zonas sin tope el "
+            "publicado (656,87) queda 8,65 € por encima del citado (648,22), "
+            "porque 607 de los 676 municipios de ese segmento no publican renta; "
+            "en las tensionadas la diferencia es de 0,41 € (894,46 contra "
+            "894,05), con sólo 21 municipios suprimidos. La construcción es del "
+            "Govern y este repo no la reproduce; lo que sí clava es dónde la "
+            "supresión muerde — y muerde casi toda en el «sin tope».",
+            "Los 21 municipios tensionados suprimidos pesan 73 contratos: para "
+            "que la media ponderada baje de 894,46 a 894,05 su renta media "
+            "tendría que ser ~756 €, plausible para municipios pequeños — la "
+            "aritmética cuadra, lo que no la convierte en verificada.",
+            "El 877,81 y el 648,22 de la frase repiten las claims de Público "
+            "(publico-nivel-cat-877-81 y el par sin tope); lo nuevo aquí es la "
+            "precisión impresa — 894,05 no es la media publicada a dos decimales, "
+            "y eso es lo que este registro fija. El 0,7%, el 11%, el −4,4% y los "
+            "1.140 € de la misma pieza están ya registrados (publico-tensio-07-894, "
+            "xataka-zones-tensionades, xataka-bcn-renta-44) y no se re-registran.",
+        ),
+    ),
 )
 
 
