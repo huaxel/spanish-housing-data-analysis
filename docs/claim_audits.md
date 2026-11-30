@@ -172,6 +172,9 @@ Two rules keep it a service rather than an opinion column:
 | "IRAV de octubre de 2026: 2,57% interanual, más que el 2,54% de septiembre y máximo de la serie" | idealista/news | `SUPPORTED` (4/4) |
 | "el IRAV acumula 17 meses consecutivos por encima del 2%" | idealista/news | `SUPPORTED` (1/1) |
 | "en 2026 [el IRAV] se ha mantenido siempre por debajo del IPC, y es más estable que él" | Alquigest | `SUPPORTED` (6/6) |
+| "el IPC de octubre se situó en el 4,9% … a dos decimales, 4,90%" | OCU | `PARTIAL` (1/2) |
+| "el IRAV de octubre se fijó en el 2,57%" | OCU | `SUPPORTED` (1/1) |
+| "gráfico que compara los valores mensuales del IRAV y del IPC entre febrero y octubre de 2026" | OCU | `REFUTED` (0/2) |
 | "la inflación se mantiene alta, con un 4,9% en octubre" | idealista/news | `SUPPORTED` (2/2) |
 
 What that pass actually established:
@@ -711,6 +714,7 @@ here:
 | Aquí Mi Casa, 2026-06 (el mismo release) | 1 | `PARTIAL` |
 | idealista/news, 2026-11-13 (el IRAV de octubre) | 3 | `SUPPORTED` ×3 |
 | Alquigest, 2026-11 (el IRAV contra el IPC) | 1 | `SUPPORTED` |
+| OCU, 2026-11-13 (el gráfico del IRAV contra el IPC) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -1198,6 +1202,43 @@ nineteen inputs to eighteen, and this is the first time a key has been
 retired rather than added. The rule the service now has to follow is the
 one this pass cost it: before a claim is called undecidable, check whether
 the pinned file itself holds the grain the mart discarded.
+
+### The twenty-fifth pass: the chart a tenant would read, two months behind
+
+The OCU page of 13 November 2026 is the audit's first consumer
+organisation — the intermediary between a published index and the person
+who signs the update — and its prose is right where its chart is not. The
+sentences hold: «la variación anual del IPC en el mes de octubre se situó
+en el 4,9%» is exact (4,8666), and «el IRAV de octubre se fijó en el 2,57%»
+is exact. But the same page prints the CPI as «4,90%» in the note under
+its chart and in the chart's own text alternative, and 4,8666 does not
+carry that zero: it prints 4,87. One figure, two decimals, one of them
+claiming a precision the index does not have — `PARTIAL`, and the only
+refusal in the piece that a reader could have avoided with the page's own
+good sentence.
+
+The chart itself is the finding. Nine bars, February to October 2026, each
+carrying an IRAV and an IPC. Compared against the pinned series, one bar
+of nine is the pair for its own month, and it is the October bar that the
+prose highlights. Seven are, exactly, the pair of the month two months
+earlier: February's bar is December 2025's pair (2,32 / 2,90), September's
+is July's (2,49 / 3,60), and so on down the row. The ninth, April, is
+neither: it shows 2,00 / 2,00 where the series has 2,40 / 3,25 — the
+decree's 2% cap sitting in a slot where a CPI belongs.
+
+A two-month lag in a chart of the two indices is not a rounding argument.
+The person who opens it to see what September's IPC was reads 3,6% where
+the INE published 4,92%, and the owner who takes September's IRAV bar reads
+2,49 — July's rate — which is precisely the value the audit's own ratxa
+record uses to bound the run of months above 2%. The pass does not grade
+intentions; it grades labels, and it can say exactly where each number
+came from, which is the difference between a correction and an accusation.
+
+That the audit can now say it is owed to the previous pass. Two months of
+labels are only visible against a monthly series both columns share, and
+until `ipc_mensual` existed the audit had one column and not the other.
+The ledger's retired key bought this: the same declaration that lifted
+three refusals is what makes a chart's off-by-two legible.
 
 ## Limits
 

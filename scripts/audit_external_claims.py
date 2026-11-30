@@ -269,6 +269,37 @@ def _irav_vs_ipc(anyo: int = 2026) -> str:
     )
 
 
+# OCU's bar chart of the two indices, February to October 2026, read off the
+# page's own text alternative: each bar is given as (year, month, IRAV, IPC).
+# The chart carries no table, so these are the source's numbers as printed.
+OCU_CHART = (
+    (2026, 2, 2.32, 2.90),
+    (2026, 3, 2.14, 2.30),
+    (2026, 4, 2.00, 2.00),
+    (2026, 5, 2.47, 3.40),
+    (2026, 6, 2.40, 3.20),
+    (2026, 7, 2.48, 3.20),
+    (2026, 8, 2.44, 3.20),
+    (2026, 9, 2.49, 3.60),
+    (2026, 10, 2.57, 4.90),
+)
+
+
+def _ocu_chart_pairs() -> str:
+    """The chart beside the pinned series, as a CTE over both."""
+    values = ", ".join(f"({a}, {m}, {i}, {c})" for a, m, i, c in OCU_CHART)
+    return (
+        f"with chart(anyo, mes, irav, ipc) as (values {values}),"
+        " pinned as (select i.anyo as anyo, i.mes as mes, i.irav_pct as irav_pct,"
+        " 100.0 * a.ipc / b.ipc - 100.0 as ipc_pct"
+        f" from '{IRAV}' i"
+        f" join '{IPC_MONTHLY}' a on a.territorio='Nacional'"
+        " and a.anyo=i.anyo and a.mes=i.mes"
+        f" join '{IPC_MONTHLY}' b on b.territorio='Nacional'"
+        " and b.anyo=i.anyo-1 and b.mes=i.mes)"
+    )
+
+
 @dataclass(frozen=True)
 class Check:
     """One numeric assertion inside a claim, recomputed from pinned data."""
@@ -6116,6 +6147,157 @@ RECORDS: tuple[Record, ...] = (
             "índice del sitio y cita cifras de octubre, que el INE publicó a mediados "
             "de noviembre: o la fecha es la de publicación y el cuerpo se actualizó, o "
             "la del índice está mal. El audit no lo decide.",
+        ),
+    ),
+    Record(
+        id="ocu-ipc-octubre-4-9",
+        source="OCU (fincas y casas), 2026-11-13 (citing the INE CPI, IRAV of October)",
+        url=(
+            "https://www.ocu.org/fincas-y-casas/gestion/alquiler/analisis/2025/12/"
+            "subira-la-renta-en-2026"
+        ),
+        quote=(
+            "La variación anual del IPC en el mes de octubre se situó en el 4,9% según "
+            "el INE. El IRAV de octubre se fijó en el 2,57%."
+        ),
+        proposition=(
+            "La variación anual del IPC de octubre de 2026 fue del 4,9%, y a dos "
+            "decimales del 4,90%."
+        ),
+        checks=(
+            Check(
+                "IPC nacional, interanual de octubre de 2026, a un decimal %",
+                _ipc_month_sql("Nacional", 2026, 10),
+                4.9,
+                0.05,
+            ),
+            Check(
+                "IPC nacional, interanual de octubre de 2026, a dos decimales %",
+                _ipc_month_sql("Nacional", 2026, 10),
+                4.90,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "lo que imprime el dato a dos decimales: 4,87 %",
+                _ipc_month_sql("Nacional", 2026, 10),
+                4.8666,
+                0.005,
+            ),
+            Check(
+                "IPC interanual de septiembre de 2026 %",
+                _ipc_month_sql("Nacional", 2026, 9),
+                4.9161,
+                0.005,
+            ),
+        ),
+        sources=("ipc_mensual",),
+        caveats=(
+            "Un decimal y dos no dicen lo mismo aquí: el dato es 4,8666, que imprime "
+            "4,9 y también 4,87. El 4,90 del gráfico y de la nota reclama un decimal "
+            "que el índice no tiene, así que la frase vale en su forma de un decimal y "
+            "falla en la de dos: PARTIAL, por precisión y no por cifra.",
+            "La misma página dice «el IPC fue del 4,9%» arriba y «del 4,90%» al pie; "
+            "el audit las mide por separado porque el lector que compara con su recibo "
+            "usa la segunda.",
+        ),
+    ),
+    Record(
+        id="ocu-irav-octubre-2-57",
+        source="OCU (fincas y casas), 2026-11-13 (citing the INE IRAV)",
+        url=(
+            "https://www.ocu.org/fincas-y-casas/gestion/alquiler/analisis/2025/12/"
+            "subira-la-renta-en-2026"
+        ),
+        quote="El IRAV de octubre se fijó en el 2,57%.",
+        proposition="El IRAV de octubre de 2026 fue del 2,57%.",
+        checks=(
+            Check(
+                "IRAV de octubre de 2026 % (la afirmación: 2,57)",
+                _irav(2026, 10),
+                2.57,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "IRAV de septiembre de 2026 % (donde se quedó el escaparate de la página)",
+                _irav(2026, 9),
+                2.54,
+                0.005,
+            ),
+        ),
+        sources=("irav",),
+        caveats=(
+            "Exacto, y es el índice que la página necesita: el escaparate de "
+            "actualización se quedó en el 2,54 de septiembre y el cuerpo ya usa el "
+            "2,57 de octubre, que es el que rige las anualidades desde el 13 de "
+            "noviembre.",
+        ),
+    ),
+    Record(
+        id="ocu-grafico-dos-meses",
+        source="OCU (fincas y casas), 2026-11-13 (the IRAV/IPC chart)",
+        url=(
+            "https://www.ocu.org/fincas-y-casas/gestion/alquiler/analisis/2025/12/"
+            "subira-la-renta-en-2026"
+        ),
+        quote=(
+            "Gráfica de barras que compara los valores mensuales del IRAV y del IPC "
+            "entre febrero y octubre de 2026."
+        ),
+        proposition=(
+            "Las nueve barras del gráfico son, cada una, el par IRAV/IPC de su propio "
+            "mes, de febrero a octubre de 2026."
+        ),
+        checks=(
+            Check(
+                "barras (feb–oct) cuyo par coincide con el de su propio mes, de 9",
+                f"{_ocu_chart_pairs()} select count(*) from chart c join pinned p"
+                " on p.anyo=c.anyo and p.mes=c.mes"
+                " where round(p.irav_pct, 2)=c.irav and round(p.ipc_pct, 1)=c.ipc",
+                9,
+                0,
+            ),
+            Check(
+                "barras cuyo par coincide con el de dos meses antes, de 9",
+                f"{_ocu_chart_pairs()} select count(*) from chart c join pinned p"
+                " on p.anyo=case when c.mes<=2 then c.anyo-1 else c.anyo end"
+                " and p.mes=case when c.mes<=2 then c.mes+10 else c.mes-2 end"
+                " where round(p.irav_pct, 2)=c.irav and round(p.ipc_pct, 1)=c.ipc",
+                0,
+                0,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "la barra de octubre, la única que coincide con su propio mes: IRAV %",
+                _irav(2026, 10),
+                2.57,
+                0.005,
+            ),
+            Check(
+                "el par de abril del gráfico (2,00/2,00) frente al real (2,40/3,25) %",
+                f"{_ocu_chart_pairs()} select round(p.irav_pct, 2) from chart c"
+                " join pinned p on p.anyo=c.anyo and p.mes=c.mes where c.mes=4",
+                2.40,
+                0.005,
+            ),
+        ),
+        sources=("irav", "ipc_mensual"),
+        caveats=(
+            "Siete de las nueve barras son el par correcto de exactamente dos meses "
+            "antes: la de febrero es el par de diciembre de 2025 (2,32/2,90), la de "
+            "septiembre el de julio (2,49/3,60). Octubre es la única que coincide con "
+            "su mes, y es la que el texto destaca. Abril no coincide con ninguno de "
+            "los dos: el gráfico pone 2,00/2,00 donde la serie tiene 2,40/3,25 — el "
+            "2% del decreto, no un dato del INE.",
+            "La consecuencia práctica es la que un inquilino paga: quien mire las "
+            "barras para saber qué IPC le toca en septiembre leerá 3,6% cuando el "
+            "publicado fue 4,92%, y un propietario que aplique el IRAV de la barra de "
+            "septiembre (2,49) usará el de julio. El audit no califica la intención; "
+            "fija que las etiquetas no corresponden.",
         ),
     ),
 )

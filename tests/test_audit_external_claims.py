@@ -791,6 +791,25 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert alquigest["checks_passed"] == "6/6"
     assert [c["pinned"] for c in alquigest["checks"]] == [10, 0, 0.1495, 2.3761, 0.148, 0.9158]
 
+    # A consumer organisation: right in the prose, wrong in its chart.
+    ocu_ipc = results["ocu-ipc-octubre-4-9"]
+    assert ocu_ipc["verdict"] == "PARTIAL"
+    assert ocu_ipc["checks_passed"] == "1/2"
+    # One decimal holds, two do not: 4,8666 prints 4,9 and 4,87, never 4,90.
+    assert [c["pinned"] for c in ocu_ipc["checks"]] == [4.8666, 4.8666]
+    assert [c["ok"] for c in ocu_ipc["checks"]] == [True, False]
+
+    ocu_irav = results["ocu-irav-octubre-2-57"]
+    assert ocu_irav["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in ocu_irav["checks"]] == [2.57]
+
+    # The chart: one bar matches its own month, seven are the pair from two
+    # months earlier, and April's matches neither.
+    grafic = results["ocu-grafico-dos-meses"]
+    assert grafic["verdict"] == "REFUTED"
+    assert [c["pinned"] for c in grafic["checks"]] == [1, 7]
+    assert [c["pinned"] for c in grafic["contrast_checks"]] == [2.57, 2.4]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):
