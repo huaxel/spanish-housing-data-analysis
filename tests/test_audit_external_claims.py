@@ -561,6 +561,50 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert ejecucions["verdict"] == "UNVERIFIABLE"
     assert [c["pinned"] for c in ejecucions["contrast_checks"]] == [9640]
 
+    # The "zona record" piece audits the release's volume story: the counts
+    # reproduce exactly, the saldo and the interanual round to the print — and
+    # the −16%/10% pair fails under the sentence's own scope, decoding to the
+    # second wave only in the contrasts.
+    volum = results["moncloa-record-volum-cat"]
+    assert volum["verdict"] == "SUPPORTED"
+    assert volum["checks_passed"] == "5/5"
+    assert [c["pinned"] for c in volum["checks"]] == [26449, 29311, -2862, -9.7643, -9.7643]
+
+    descomposicio = results["moncloa-record-descomposicio"]
+    assert descomposicio["verdict"] == "PARTIAL"
+    assert descomposicio["checks_passed"] == "2/4"
+    assert [c["ok"] for c in descomposicio["checks"]] == [True, True, False, False]
+    assert [c["pinned"] for c in descomposicio["checks"]] == [
+        -9.3139,
+        -1.1716,
+        -12.6626,
+        63.734,
+    ]
+    assert sorted(c["pinned"] for c in descomposicio["contrast_checks"]) == [
+        -15.8636,
+        -15.6853,
+        9.1895,
+    ]
+
+    saldo = results["publico-saldo-2t-2512"]
+    assert saldo["verdict"] == "SUPPORTED"
+    # The Moncloa piece repeats the same 2.512 — one claim, one record — but
+    # the sentence it sits in adds the interanual the saldo record never had.
+
+    interanual = results["moncloa-record-bcn-interanual"]
+    assert interanual["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in interanual["checks"]] == [7411, 7845, 5.8562]
+
+    euros_m2 = results["moncloa-record-euros-m2"]
+    assert euros_m2["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in euros_m2["contrast_checks"]] == [1140.89]
+
+    escala = results["moncloa-record-zmrt-escala"]
+    assert escala["verdict"] == "UNVERIFIABLE"
+    assert sorted(c["pinned"] for c in escala["contrast_checks"]) == [131, 140, 271]
+
+    assert results["moncloa-record-cbre-btr"]["verdict"] == "UNVERIFIABLE"
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

@@ -141,6 +141,12 @@ Two rules keep it a service rather than an opinion column:
 | "los LAU cayeron un 57,7% interanual y los hipotecarios un 8,9%" | Moncloa.com | `UNVERIFIABLE` |
 | "Cataluña concentra 983 lanzamientos (el 21,9%); Madrid (778), Andalucía (737), C. Valenciana (629)" | Moncloa.com | `UNVERIFIABLE` |
 | "6.886 ejecuciones hipotecarias (−28,6%), Cataluña a la cabeza (2.270)" | Moncloa.com | `UNVERIFIABLE` |
+| "2T2026: 26.449 arrendamientos nuevos en Catalunya frente a 29.311 en 2T2024 — 2.862 menos, un −9,8%" | Moncloa.com | `SUPPORTED` (5/5) |
+| "el descenso es del 9,3% en las zonas tensionadas, del 1,2% en Barcelona y del 16% en el resto de municipios afectados, con el 10% de las operaciones" | Moncloa.com | `PARTIAL` (2/4) |
+| "los nuevos arrendamientos en Barcelona subieron un 6% respecto al mismo periodo de 2025" | Moncloa.com | `SUPPORTED` (3/3) |
+| "récord de 17,13 €/m² en Barcelona; la superficie media de los pisos arrendados cae un 5,2%" | Moncloa.com | `UNVERIFIABLE` |
+| "dos años y medio después de que Catalunya declarara 302 municipios zona tensionada" | Moncloa.com | `UNVERIFIABLE` |
+| "en 2025 se movilizaron 45 millones de euros en built-to-rent en Catalunya (CBRE)" | Moncloa.com | `UNVERIFIABLE` |
 
 What that pass actually established:
 
@@ -577,10 +583,10 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Seventy-seven claims from twenty pieces, read across outlets, sort into a
+Eighty-three claims from twenty-one pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
-balance by EFE and El País, the 2T2026 analysis by four — and those are the
+balance by EFE and El País, the 2T2026 analysis by five — and those are the
 ones that show the service working: the same numbers, printed by different
 outlets, sometimes reproduce and sometimes do not, and the difference is
 never ideology — it is precision, window and scope.
@@ -663,6 +669,7 @@ here:
 | Europa Press, 2026-09-24 (CGPJ 1T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
 | idealista/news, 2026-03-16 (dos años del tope) | 7 | `PARTIAL`, `REFUTED`, `UNVERIFIABLE` ×5 |
 | Moncloa.com, 2026-10-16 (CGPJ 2T2026) | 5 | `PARTIAL`, `UNVERIFIABLE` ×4 |
+| Moncloa.com, 2026-11-03 (Incasòl 2T2026, «zona record») | 6 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3 |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -675,10 +682,12 @@ decides most verdicts.
 ledger's refusal surface, one record counted once, with a count behind
 each: the unsuppressed aggregate (five claims), a stock of tenancies in
 force (four), portal listings (four), the 2T2026 CGPJ dump — published,
-awaiting `make fetch` (four), the portal asking-price index (two), the
-surface of rented floors in m² (two), the quarterly Catalan CPI (two), the
-mortgage-effort rate (two), the Govern's counterfactual model (one), and
-the enforcement statistics (one). Four more are one-offs the coverage table
+awaiting `make fetch` (four), the surface of rented floors in m² (three),
+the portal asking-price index (two), the quarterly Catalan CPI (two), the
+mortgage-effort rate (two), the Govern's counterfactual model (one), the
+enforcement statistics (one), the ZMRT declaration's own listado — the 302
+municipios the register does not flag (one), and CBRE's built-to-rent
+capital series (one). Four more are one-offs the coverage table
 already declares: the national ZMRT totals (also awaiting `make fetch`),
 the AEAT microdata behind the Banco de España's tax series, the Govern's
 transaction-price series behind the purchase paragraph, and the INE's
@@ -807,6 +816,47 @@ C. Valenciana) differs from 1T2026's, and rankings do flip. The ejecuciones
 record also marks a distinction the same statistical week muddied: this is
 the CGPJ's own foreclosure series, *falling* −28,6% — not the INE's rising
 statistic that the Europa Press piece carried.
+
+### The sixteenth pass: the volume story, and a sentence that changes scope halfway
+
+The Moncloa.com piece of 3 November 2026 is the same Incasòl release seen
+from its other side: not what the contracts pay, but how many are signed.
+It is the first piece of the November release whose lead claims are counts,
+and the register answers counts exactly — 26.449 deposits in Catalunya in
+2T2026 against 29.311 in 2T2024, 2.862 fewer, −9,76% that prints as the
+piece's −9,8 *and* as its headline's integer 10%. Both roundings are honest,
+which is worth recording the week after two outlets truncated shares to
+print them lower.
+
+The interanual is the same story in the other direction: 7.411 → 7.845
+Barcelona contracts is +5,86%, the piece's 6% — and the same series gives
+the −1,17% (printed −1,2) against 2024. Both directions reproduce, and
+together they say what the piece's thesis needs said carefully: contracts
+fell against the year the cap arrived and rose against the year before.
+The 2.512 saldo in the same sentence is Público's already-recorded claim
+and is not re-registered.
+
+The failure of the pass is a new mode: a sentence that is right at both
+ends and wrong in the middle. «En las zonas tensionadas el descenso es del
+9,3%» — exact, −9,31%. «En Barcelona, apenas del 1,2%» — exact, −1,17%.
+«En el resto de municipios afectados, del 16%… y ahí se concentra solo el
+10% de las operaciones» — the literal rest of the tensioned zone fell
+−12,66% and concentrates 63,73% of Catalunya's operations; neither number
+comes out of the scope the words name. The pair only decodes as the second
+wave: its 131 municipios fell −15,86% (rounds to 16) and hold 9,19% of the
+tensioned zone's operations — which rounds to 9, not the printed 10. And
+the free market fell −15,69% in the same window, so even decoded the 16%
+cannot carry the contrast it is made to carry: both the late-capped and the
+never-capped municipios fell by the same printed figure.
+
+The rest of the piece joins the refusal ledger. The 17,13 €/m² record and
+the 5,2% surface fall are the same missing input the Ayuntamiento series
+already occupies (the third claim to need it), and the piece's own thesis —
+«ya no negocia el precio, negocia los metros» — is precisely the reading
+this repo can price on one side (1.140,89 €/month) and not on the other.
+The 302 declared municipios are not the register's 271 flagged ones, and
+only the Generalitat's listado can reconcile them; the CBRE built-to-rent
+millions are a proprietary series no pinned data touches.
 
 ## Limits
 

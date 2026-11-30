@@ -87,6 +87,9 @@ CAT = (PROCESSED / "catalonia_rent_control.parquet").as_posix()
 # Scopes reused by several records; named so the SQL helpers stay one-liners.
 BCN = "codi = '08019'"
 WAVE1 = "wave = 1"
+TENSIONED = "wave in (1, 2)"
+REST_AFFECTED = "wave in (1, 2) and codi <> '08019'"
+WAVE2 = "wave = 2"
 # Contract-weighted mean rent for a set of municipios in one quarter.
 _CAT_W = (
     "(select sum(lloguer_eur * contractes) / sum(contractes) from '" + CAT + "' "
@@ -4199,6 +4202,276 @@ RECORDS: tuple[Record, ...] = (
             "del CGPJ, caída, y no la del INE que subía — la confusión entre las "
             "dos es la que europapress-ine-ejecuciones documenta en la misma "
             "semana estadística.",
+        ),
+    ),
+    Record(
+        id="moncloa-record-volum-cat",
+        source="Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+        url="https://www.moncloa.com/2026/11/03/precio-alquiler-barcelona-record-3460457/",
+        quote=(
+            "Entre abril y junio de este año se firmaron en Catalunya 26.449 "
+            "nuevos arrendamientos, frente a los 29.311 del mismo trimestre de "
+            "2024. Son 2.862 contratos menos, un 9,8% de caída."
+        ),
+        proposition=(
+            "2T2026: 26.449 contratos nuevos en Catalunya frente a los 29.311 del "
+            "2T2024 — 2.862 menos, un −9,8%."
+        ),
+        checks=(
+            Check("contratos Catalunya 2T2026", _cat_contracts("2026Q2"), 26449),
+            Check("contratos Catalunya 2T2024", _cat_contracts("2024Q2"), 29311),
+            Check(
+                "diferencia (la afirmación: 2.862 menos)",
+                f"select {_cat_contracts('2026Q2')} - {_cat_contracts('2024Q2')}",
+                -2862,
+            ),
+            Check(
+                "caída 2T2024→2T2026 % (la afirmación: −9,8)",
+                _cat_contracts_change("2024Q2", "2026Q2"),
+                -9.8,
+                0.05,
+            ),
+            Check(
+                "el titular redondea lo mismo a entero («caen un 10%»)",
+                _cat_contracts_change("2024Q2", "2026Q2"),
+                -10.0,
+                0.5,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los tres niveles son exactos y el −9,7643% redondea al −9,8 que "
+            "imprime el cuerpo y al 10% del titular. Es la primera pieza del "
+            "release de noviembre cuya afirmación de volumen reproduce entera — el "
+            "registro cuenta lo mismo que la pieza, contrato a contrato.",
+        ),
+    ),
+    Record(
+        id="moncloa-record-descomposicio",
+        source="Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+        url="https://www.moncloa.com/2026/11/03/precio-alquiler-barcelona-record-3460457/",
+        quote=(
+            "En las zonas tensionadas el descenso es del 9,3%; en Barcelona, "
+            "apenas del 1,2%; en el resto de municipios afectados, del 16%, "
+            "aunque ahí se concentra solo el 10% de las operaciones."
+        ),
+        proposition=(
+            "2T2024→2T2026: los contratos caen un 9,3% en las zonas tensionadas, "
+            "un 1,2% en Barcelona, un 16% en el resto de municipios afectados — "
+            "donde se concentra sólo el 10% de las operaciones."
+        ),
+        checks=(
+            Check(
+                "zonas tensionadas (dos oleadas) % (la afirmación: −9,3)",
+                f"select 100.0 * {_cat_muni_contracts(TENSIONED, '2026Q2')}"
+                f" / {_cat_muni_contracts(TENSIONED, '2024Q2')} - 100.0",
+                -9.3,
+                0.05,
+            ),
+            Check(
+                "Barcelona ciudad % (la afirmación: −1,2)",
+                f"select 100.0 * {_cat_muni_contracts(BCN, '2026Q2')}"
+                f" / {_cat_muni_contracts(BCN, '2024Q2')} - 100.0",
+                -1.2,
+                0.05,
+            ),
+            Check(
+                "resto de municipios afectados (zona tensionada sin Barcelona) % "
+                "(la afirmación: −16)",
+                f"select 100.0 * {_cat_muni_contracts(REST_AFFECTED, '2026Q2')}"
+                f" / {_cat_muni_contracts(REST_AFFECTED, '2024Q2')} - 100.0",
+                -16.0,
+                0.5,
+            ),
+            Check(
+                "cuota del resto sobre las operaciones de Catalunya % (la afirmación: 10)",
+                f"select 100.0 * {_cat_muni_contracts(REST_AFFECTED, '2026Q2')}"
+                f" / {_cat_contracts('2026Q2')}",
+                10.0,
+                0.5,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "sólo la oleada 2 (131 municipios, en vigor 2024Q4) %",
+                f"select 100.0 * {_cat_muni_contracts(WAVE2, '2026Q2')}"
+                f" / {_cat_muni_contracts(WAVE2, '2024Q2')} - 100.0",
+                -15.8636,
+                0.05,
+            ),
+            Check(
+                "municipios no tensionados %",
+                f"select 100.0 * {_cat_muni_contracts('wave = 0', '2026Q2')}"
+                f" / {_cat_muni_contracts('wave = 0', '2024Q2')} - 100.0",
+                -15.6853,
+                0.05,
+            ),
+            Check(
+                "cuota de la oleada 2 sobre las operaciones de la zona tensionada %",
+                f"select 100.0 * {_cat_muni_contracts(WAVE2, '2026Q2')}"
+                f" / {_cat_muni_contracts(TENSIONED, '2026Q2')}",
+                9.1895,
+                0.05,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los dos primeros porcentuales clavan el decimal impreso: −9,31% la "
+            "zona tensionada y −1,17% Barcelona. El par −16%/10% no sale de la "
+            "frase tal como está escrita: el «resto de municipios afectados» "
+            "literal (la zona tensionada menos Barcelona) cayó un −12,66% y "
+            "concentra el 63,73% de las operaciones de Catalunya.",
+            "La lectura que produce el 16 es la oleada 2: sus 131 municipios "
+            "cayeron un −15,86% y concentran el 9,19% de las operaciones de la "
+            "zona tensionada — que redondea a 9, no al 10 que la pieza imprime. "
+            "Y los municipios sin tope también cayeron un −15,69%: aun "
+            "decodificado, el 16% no distingue la oleada 2 del mercado libre.",
+        ),
+    ),
+    Record(
+        id="moncloa-record-bcn-interanual",
+        source="Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+        url="https://www.moncloa.com/2026/11/03/precio-alquiler-barcelona-record-3460457/",
+        quote=(
+            "el número de contratos vigentes en Catalunya creció en 2.512 durante "
+            "el segundo trimestre y los nuevos arrendamientos en Barcelona "
+            "subieron un 6% respecto al mismo periodo de 2025"
+        ),
+        proposition=("2T2026 frente a 2T2025: los contratos nuevos en Barcelona suben un 6%."),
+        checks=(
+            Check("contratos Barcelona 2T2025", _cat_muni_contracts(BCN, "2025Q2"), 7411),
+            Check("contratos Barcelona 2T2026", _cat_muni_contracts(BCN, "2026Q2"), 7845),
+            Check(
+                "interanual % (la afirmación: +6)",
+                f"select 100.0 * {_cat_muni_contracts(BCN, '2026Q2')}"
+                f" / {_cat_muni_contracts(BCN, '2025Q2')} - 100.0",
+                6.0,
+                0.5,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "Los 7.845 de 2T2026 son la misma cifra que el workbook de saldos "
+            "clava como altas de Barcelona (abc-saldo-superlatiu) y que la pieza "
+            "de ABC imprimió: dos artefactos, un número. El +5,86% redondea al 6% "
+            "impreso — el mismo registro que da el −1,2% frente a 2024 da el +6% "
+            "frente a 2025: la caída es frente al año del tope, no frente al "
+            "año anterior.",
+            "El 2.512 de la misma frase no se re-registra: es el saldo que "
+            "Público ya clavó el mismo día (publico-saldo-2t-2512, "
+            "26.449 altas menos 23.937 bajas). Y la lectura que la frase "
+            "transporta —que un contrato que no se mueve es stock, no acceso— es "
+            "interpretación, no aritmética: el veredicto no la toca.",
+        ),
+    ),
+    Record(
+        id="moncloa-record-euros-m2",
+        source="Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+        url="https://www.moncloa.com/2026/11/03/precio-alquiler-barcelona-record-3460457/",
+        quote=(
+            "El precio del alquiler en Barcelona marca un récord de 17,13 euros "
+            "por metro cuadrado mientras los contratos nuevos caen un 9,8%. […] "
+            "Ya no negocia el precio. Negocia los metros."
+        ),
+        proposition=(
+            "2T2026: la renta por m² de los contratos nuevos de Barcelona marca "
+            "récord histórico en 17,13 €/m² al mes."
+        ),
+        unverifiable=(
+            "El registro de fianzas no publica superficie —no hay columna de m²— "
+            "así que ni el 17,13 €/m² ni su carácter de récord son decidibles "
+            "aquí. Es la misma carencia de xataka-superficie-711 y "
+            "xataka-bcn-renta-44."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que el registro sí clava: renta media Barcelona 2T2026 (€/mes)",
+                _cat_level(BCN, "2026Q2", 2),
+                1140.89,
+                0.005,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "La pieza junta las dos series que este registro separa: la "
+            "mensualidad media —1.140,89 €, los «1.140 euros» que la propia pieza "
+            "cita y que ya está clavada (xataka-bcn-renta-44)— y un precio por "
+            "m² que este registro no mide. La caída del 5,2% en la superficie "
+            "media que imprime la misma pieza repite la cifra ya registrada en "
+            "xataka-superficie-711 (dato del Ayuntamiento): mismo hueco, misma "
+            "serie ausente, no se re-registra.",
+        ),
+    ),
+    Record(
+        id="moncloa-record-zmrt-escala",
+        source="Moncloa.com, 2026-11-03",
+        url="https://www.moncloa.com/2026/11/03/precio-alquiler-barcelona-record-3460457/",
+        quote=(
+            "dos años y medio después de que Catalunya declarara 302 municipios "
+            "zona tensionada […] Catalunya fue de las primeras, con entrada en "
+            "vigor el 16 de marzo de 2024."
+        ),
+        proposition=(
+            "La declaración catalana cubrió 302 municipios, con entrada en vigor "
+            "el 16 de marzo de 2024."
+        ),
+        unverifiable=(
+            "El registro de fianzas marca la oleada de cada municipio, no el "
+            "instrumento de declaración: los 302 municipios declarados no son "
+            "decidibles aquí. Tampoco el cómputo de «dos años y medio»: medido "
+            "desde la entrada en vigor que la propia pieza fecha (16 de marzo de "
+            "2024) son 2,29 años hasta el cierre del trimestre del dato y 2,63 "
+            "hasta la publicación de la pieza — el extremo que elige la frase no "
+            "está dicho."
+        ),
+        contrast_checks=(
+            Check(
+                "municipios con bandera de zona tensionada en el registro",
+                f"select count(distinct codi) from '{CAT}' where {TENSIONED}",
+                271,
+            ),
+            Check(
+                "oleada 1 (en vigor 2024Q2) municipios",
+                f"select count(distinct codi) from '{CAT}' where {WAVE1}",
+                140,
+            ),
+            Check(
+                "oleada 2 (en vigor 2024Q4) municipios",
+                f"select count(distinct codi) from '{CAT}' where {WAVE2}",
+                131,
+            ),
+        ),
+        sources=("incasol",),
+        caveats=(
+            "140 + 131 = 271: el registro bandera 271 municipios, no los 302 que "
+            "la pieza cuenta declarados (xataka-zones-tensionades ya documentó "
+            "la misma aritmética de oleadas). La diferencia no es error de "
+            "ninguno de los dos — el registro publica fianzas, no la declaración "
+            "— y sólo la Generalitat puede cerrarla publicando el listado.",
+        ),
+    ),
+    Record(
+        id="moncloa-record-cbre-btr",
+        source="Moncloa.com, 2026-11-03 (citing CBRE)",
+        url="https://www.moncloa.com/2026/11/03/precio-alquiler-barcelona-record-3460457/",
+        quote=(
+            "En 2025 se movilizaron 45 millones de euros en toda Catalunya en "
+            "ese segmento, según los datos de CBRE."
+        ),
+        proposition=(
+            "En 2025 se movilizaron 45 millones de euros de capital en built-to-rent en Catalunya."
+        ),
+        unverifiable=(
+            "El capital movilizado en built-to-rent es una serie propietaria de "
+            "CBRE: ninguna serie clavada lo cuenta, ni su nivel ni su ventana. "
+            "El registro de fianzas cuenta contratos, no inversión."
+        ),
+        sources=("incasol",),
+        caveats=(
+            "La lectura causal que la frase transporta —que el tope trasladó "
+            "parque hacia la compraventa y frenó el built-to-rent— es de las que "
+            "el veredicto no toca por construcción (ver docs/explorations/"
+            "zmrt_national.md); el número tampoco es decidible aquí.",
         ),
     ),
 )
