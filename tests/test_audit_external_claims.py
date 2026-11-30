@@ -646,6 +646,48 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert rotacio["checks_passed"] == "3/3"
     assert [c["pinned"] for c in rotacio["checks"]] == [-9.7643, 23503, 2512]
 
+    # The purchase side, decided quarterly: the release's national figures
+    # reproduce, the wire truncates Baleares, and the five-quarter streak is
+    # three quarters of increments plus two of acceleration.
+    nivell = results["ejeprime-tasat-4t2025-nivell"]
+    assert nivell["verdict"] == "SUPPORTED"
+    assert nivell["checks_passed"] == "6/6"
+    assert [c["pinned"] for c in nivell["checks"]] == [
+        2230,
+        2153.4,
+        2101.4,
+        13.0774,
+        3.5572,
+        2230,
+    ]
+
+    protegida = results["ejeprime-tasat-4t2025-protegida"]
+    assert protegida["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in protegida["checks"]] == [1201.1, 2.7108]
+
+    ccaa = results["ejeprime-tasat-4t2025-ccaa"]
+    assert ccaa["verdict"] == "PARTIAL"
+    assert [c["ok"] for c in ccaa["checks"]] == [True, True, False, True, True, True, True, True]
+    assert [c["pinned"] for c in ccaa["checks"]] == [
+        0,
+        3902.3,
+        3809.9,
+        2967.1,
+        -0.3418,
+        4.5492,
+        4.0927,
+        4.1409,
+    ]
+
+    tipologies = results["ejeprime-tasat-tipologies"]
+    assert tipologies["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in tipologies["contrast_checks"]] == [2230]
+
+    ratxa = results["elboletin-tasat-ratxa"]
+    assert ratxa["verdict"] == "REFUTED"
+    assert [c["pinned"] for c in ratxa["checks"]] == [3]
+    assert [c["pinned"] for c in ratxa["contrast_checks"]] == [7.0455, 8.9827]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

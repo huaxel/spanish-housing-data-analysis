@@ -173,6 +173,26 @@ def _lanz_national(column: str, anyo: int, trimestre: int) -> str:
     return f"(select sum({column}) from {LANZ} where anyo = {anyo} and trimestre = {trimestre})"
 
 
+# Quarterly MIVAU bank valuations (scripts/build_marts.py: quarterly_valor).
+TASADO = "valor_tasado_trimestral"
+
+
+def _tasa(key: str, anyo: int, trimestre: int, regimen: str = "Libre") -> str:
+    return (
+        f"(select eur_m2 from {TASADO} where terr_key='{key}' and anyo={anyo}"
+        f" and trimestre={trimestre} and regimen='{regimen}')"
+    )
+
+
+def _tasa_pct(key: str, a0: int, t0: int, a1: int, t1: int, regimen: str = "Libre") -> str:
+    """The change as a bare expression, for use inside a larger SELECT."""
+    return f"100.0 * {_tasa(key, a1, t1, regimen)} / {_tasa(key, a0, t0, regimen)} - 100.0"
+
+
+def _tasa_ratio(key: str, a0: int, t0: int, a1: int, t1: int, regimen: str = "Libre") -> str:
+    return f"select {_tasa_pct(key, a0, t0, a1, t1, regimen)}"
+
+
 @dataclass(frozen=True)
 class Check:
     """One numeric assertion inside a claim, recomputed from pinned data."""
@@ -315,6 +335,20 @@ SOURCES: dict[str, Series] = {
             "rates), or a province of Madrid (the pinned tasacion has no P28 rows)"
         ),
         source="marts.duckdb:valor_tasado_anual",
+    ),
+    "tasado": Series(
+        name="tasado",
+        settles=(
+            "quarterly mean bank-valuation euros per m2 of free and protected "
+            "housing by province, CCAA and nationally (MIVAU VDP006_01), as "
+            "levels, year-on-year and quarter-on-quarter rates, and series maxima"
+        ),
+        cannot=(
+            "transacted prices, the age split of the free regime or municipal "
+            "values (separate VDP006 tables), Madrid as a province (the publisher "
+            "emits no P28 rows), or any quarter the Ministry left unpublished"
+        ),
+        source="marts.duckdb:valor_tasado_trimestral",
     ),
 }
 
@@ -4768,6 +4802,284 @@ RECORDS: tuple[Record, ...] = (
             "frase están ya registrados (publico-saldo-2t-2512; eldiario-saldo-"
             "dos-anys, donde el 23.506 quedó REFUTED contra los 23.503 del "
             "workbook) y no se re-registran.",
+        ),
+    ),
+    Record(
+        id="ejeprime-tasat-4t2025-nivell",
+        source="EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+        url=(
+            "https://www.ejeprime.com/residencial/"
+            "el-precio-de-la-vivienda-libre-fija-un-nuevo-maximo-historico-tras-subir-"
+            "el-131-en-2025"
+        ),
+        quote=(
+            "El precio medio de la vivienda libre subió un 13,1% en el último "
+            "trimestre de 2025 en tasa interanual, hasta alcanzar los 2.230 euros "
+            "por metro cuadrado, nuevo récord de la serie histórica tras el máximo "
+            "alcanzado el trimestre previo."
+        ),
+        proposition=(
+            "4T2025: la vivienda libre marca récord en 2.230 €/m², +13,1% "
+            "interanual sobre los 2.153 €/m² de 3T2025 y +3,6% trimestral."
+        ),
+        checks=(
+            Check("nivel nacional libre 4T2025 (€/m²)", _tasa("NACIONAL", 2025, 4), 2230),
+            Check("nivel 3T2025 (la afirmación: 2.153)", _tasa("NACIONAL", 2025, 3), 2153, 0.5),
+            Check(
+                "el máximo anterior de 2008 (la afirmación: 2.101)",
+                _tasa("NACIONAL", 2008, 1),
+                2101,
+                0.5,
+            ),
+            Check(
+                "interanual 4T2024→4T2025 % (la afirmación: +13,1)",
+                _tasa_ratio("NACIONAL", 2024, 4, 2025, 4),
+                13.1,
+                0.05,
+            ),
+            Check(
+                "trimestral 3T2025→4T2025 % (la afirmación: +3,6)",
+                _tasa_ratio("NACIONAL", 2025, 3, 2025, 4),
+                3.6,
+                0.05,
+            ),
+            Check(
+                "récord: máximo nacional de la serie hasta 4T2025 (la afirmación: 2.230)",
+                f"select max(eur_m2) from {TASADO} where terr_key='NACIONAL'"
+                " and regimen='Libre' and (anyo < 2025 or (anyo = 2025"
+                " and trimestre <= 4))",
+                2230,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Los seis componentes reproducen: el nivel es exacto y las dos tasas "
+            "redondean (13,0774 y 3,5572). El récord se comprueba contra la serie "
+            "publicada hasta la fecha de la pieza: 2026Q1 (2.315,7) y 2026Q2 "
+            "(2.355) son más altos y existen hoy en el mart, pero no en febrero "
+            "de 2026 — el máximo se computa con la ventana, no contra ella.",
+        ),
+    ),
+    Record(
+        id="ejeprime-tasat-4t2025-protegida",
+        source="EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+        url=(
+            "https://www.ejeprime.com/residencial/"
+            "el-precio-de-la-vivienda-libre-fija-un-nuevo-maximo-historico-tras-subir-"
+            "el-131-en-2025"
+        ),
+        quote=(
+            "En relación a la vivienda protegida en España, el precio medio del "
+            "metro cuadrado fue de 1.201 euros, un 2,7% más respecto a 2024."
+        ),
+        proposition="4T2025: la vivienda protegida vale 1.201 €/m², un +2,7% sobre 2024.",
+        checks=(
+            Check(
+                "nivel protegida 4T2025 (la afirmación: 1.201)",
+                _tasa("NACIONAL", 2025, 4, "Protegida"),
+                1201,
+                0.5,
+            ),
+            Check(
+                "interanual protegida 4T2024→4T2025 % (la afirmación: +2,7)",
+                _tasa_ratio("NACIONAL", 2024, 4, 2025, 4, "Protegida"),
+                2.7,
+                0.05,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "«Respecto a 2024» se lee como el mismo trimestre del año anterior "
+            "(2,7108%); contra la media anual de 2024 la tasa sería otra, y la "
+            "frase no elige. Reproduce en la lectura trimestral.",
+        ),
+    ),
+    Record(
+        id="ejeprime-tasat-4t2025-ccaa",
+        source="EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+        url=(
+            "https://www.ejeprime.com/residencial/"
+            "el-precio-de-la-vivienda-libre-fija-un-nuevo-maximo-historico-tras-subir-"
+            "el-131-en-2025"
+        ),
+        quote=(
+            "Por comunidades autónomas, ninguna redujo su precio frente al año "
+            "previo. Sólo se registró un retroceso en Extremadura, con un ligero "
+            "descenso del 0,3%. De esta manera, la Comunidad de Madrid cerró el "
+            "año con el precio del metro cuadrado más elevado, con 3.902 euros. "
+            "Le siguen Islas Baleares, con 3.809 euros por metro cuadrado, y País "
+            "Vasco, con 2.967,1 euros por metro cuadrado."
+        ),
+        proposition=(
+            "4T2025: ninguna CCAA cae interanual; la única caída es la trimestral "
+            "de Extremadura (−0,3%); Madrid (3.902), Baleares (3.809) y País Vasco "
+            "(2.967,1) son los niveles más caros."
+        ),
+        checks=(
+            Check(
+                "CCAA que caen interanual 4T2024→4T2025 (la afirmación: ninguna)",
+                f"select count(*) from {TASADO} a join {TASADO} b"
+                " on a.terr_key = b.terr_key"
+                " where a.anyo=2025 and a.trimestre=4 and b.anyo=2024 and b.trimestre=4"
+                " and a.regimen='Libre' and b.regimen='Libre'"
+                " and (a.terr_key like 'C%' and a.terr_key <> 'C51+52'"
+                " or a.terr_key in ('P07', 'P39', 'P26'))"
+                " and a.eur_m2 < b.eur_m2",
+                0,
+            ),
+            Check(
+                "nivel Madrid CCAA (la afirmación: 3.902)",
+                _tasa("CMADRIDCOMUNIDADDE", 2025, 4),
+                3902,
+                0.5,
+            ),
+            Check("nivel Baleares (la afirmación: 3.809)", _tasa("P07", 2025, 4), 3809, 0.5),
+            Check(
+                "nivel País Vasco (la afirmación: 2.967,1)",
+                _tasa("CPAISVASCO", 2025, 4),
+                2967.1,
+                0.005,
+            ),
+            Check(
+                "la única caída es trimestral: Extremadura 3T→4T2025 % (la afirmación: −0,3)",
+                _tasa_ratio("CEXTREMADURA", 2025, 3, 2025, 4),
+                -0.3,
+                0.05,
+            ),
+            Check(
+                "trimestral Madrid % (la afirmación: +4,5)",
+                _tasa_ratio("CMADRIDCOMUNIDADDE", 2025, 3, 2025, 4),
+                4.5,
+                0.05,
+            ),
+            Check(
+                "trimestral C. Valenciana % (la afirmación: +4,1)",
+                _tasa_ratio("CCOMUNITATVALENCIANA", 2025, 3, 2025, 4),
+                4.1,
+                0.05,
+            ),
+            Check(
+                "trimestral Ceuta y Melilla % (la afirmación: +4,1)",
+                _tasa_ratio("C51+52", 2025, 3, 2025, 4),
+                4.1,
+                0.05,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Siete de ocho reproducen. La frase que parece contradecirse no se "
+            "contradice: el −0,3% de Extremadura es la variación **trimestral** "
+            "(−0,34%) y ninguna CCAA cae interanualmente — el mismo día, en otro "
+            "marco, la serie anual da Extremadura +3,0% y también «ninguna cae». "
+            "La juxtaposición es confusa, no falsa.",
+            "El 3.809 de Baleares no reproduce a su precisión: el valor es "
+            "3.809,9, que redondea a 3.810 — la pieza trunca donde imprime 2.967,1 "
+            "con decimal en la misma frase. Es el modo «866» otra vez, y el único "
+            "componente que falla.",
+            "La comprobación de «ninguna cae» cubre las 14 CCAA con fila propia "
+            "más Baleares, Cantabria y La Rioja, que publican sólo fila "
+            "provincial; Madrid como provincia no existe en la fuente (sin filas "
+            "P28) y Ceuta y Melilla se cuenta aparte.",
+        ),
+    ),
+    Record(
+        id="ejeprime-tasat-tipologies",
+        source="EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+        url=(
+            "https://www.ejeprime.com/residencial/"
+            "el-precio-de-la-vivienda-libre-fija-un-nuevo-maximo-historico-tras-subir-"
+            "el-131-en-2025"
+        ),
+        quote=(
+            "El valor medio del metro cuadrado de la vivienda libre de hasta cinco "
+            "años de antigüedad se situó en los 2.600 euros por metro cuadrado en "
+            "el cuarto trimestre, lo que supone un avance del 12,8% en comparación "
+            "al año anterior. […] Por municipios de más de 25.000 habitantes, el "
+            "más caro fue Santa Eulalia del Río, en Baleares, con 6.233 el metro "
+            "cuadrado, y el más económico es Villarobledo (Albacete), con 634 euros"
+        ),
+        proposition=(
+            "4T2025: la vivienda libre de hasta 5 años vale 2.600 €/m² (+12,8%); "
+            "el municipio más caro es Santa Eulalia del Río (6.233) y el más "
+            "barato Villarrobledo (634)."
+        ),
+        unverifiable=(
+            "El desglose por antigüedad y los valores municipales son tablas "
+            "distintas de la fuente (VDP006, series separadas de la provincial): "
+            "el mart clavado sólo tiene régimen libre/protegida por provincia, CCAA "
+            "y nación. Ni el 2.600, ni su +12,8%, ni los dos municipios son "
+            "decidibles aquí."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que sí clava el mart: la vivienda libre entera 4T2025 (€/m²)",
+                _tasa("NACIONAL", 2025, 4),
+                2230,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "La aritmética de la pieza encaja consigo misma: los 2.600 de hasta "
+            "cinco años y el 2.219 de más de cinco que imprime la misma noticia "
+            "rodean los 2.230 del conjunto —el segmento caro tiene poco peso—, "
+            "pero la tabla que lo decide es otro fichero que el repo no tiene. "
+            "Es el primer claim del audit que pide una tabla VDP006 hermana; el "
+            "ledger lo anota como input descargable.",
+        ),
+    ),
+    Record(
+        id="elboletin-tasat-ratxa",
+        source="El Boletín, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+        url=(
+            "https://www.elboletin.com/"
+            "el-precio-de-la-vivienda-libre-sube-un-131-en-2025-y-marca-record-en-2-230-"
+            "euros-por-metro-cuadrado/"
+        ),
+        quote=(
+            "La aceleración del precio consolida cinco trimestres consecutivos de "
+            "incrementos interanuales por encima del 10%."
+        ),
+        proposition=(
+            "La serie cierra 4T2025 con cinco trimestres consecutivos de "
+            "incrementos interanuales superiores al 10%."
+        ),
+        checks=(
+            Check(
+                "trimestres consecutivos con interanual >10% hasta 4T2025 (la afirmación: 5)",
+                "select case"
+                f" when {_tasa_pct('NACIONAL', 2023, 4, 2024, 4)} > 10 then 5"
+                f" when {_tasa_pct('NACIONAL', 2024, 1, 2025, 1)} > 10 then 4"
+                f" when {_tasa_pct('NACIONAL', 2024, 2, 2025, 2)} > 10 then 3"
+                f" when {_tasa_pct('NACIONAL', 2024, 3, 2025, 3)} > 10 then 2"
+                f" when {_tasa_pct('NACIONAL', 2024, 4, 2025, 4)} > 10 then 1"
+                " else 0 end",
+                5,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "el trimestre que rompe la racha: 4T2023→4T2024 %",
+                _tasa_ratio("NACIONAL", 2023, 4, 2024, 4),
+                7.05,
+                0.05,
+            ),
+            Check(
+                "el otro por debajo del 10%: 1T2024→1T2025 %",
+                _tasa_ratio("NACIONAL", 2024, 1, 2025, 1),
+                8.98,
+                0.05,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "La racha existe, pero es de tres: los interanuales son 4,33% (1T2024), "
+            "5,71% (2T2024), 5,99% (3T2024), 7,05% (4T2024), 8,98% (1T2025), "
+            "10,44% (2T2025), 12,10% (3T2025) y 13,08% (4T2025). «Cinco "
+            "trimestres por encima del 10%» no se sostiene en ningún corte: la "
+            "lectura correcta es «cinco trimestres de aceleración».",
+            "El 8,9% con el que otra salida del mismo día (noticiastrabajo) "
+            "resume 1T2025 trunca el 8,98% — el modo «866» en la misma semana "
+            "estadística, esta vez impreso como aceleración y no como caída.",
         ),
     ),
 )

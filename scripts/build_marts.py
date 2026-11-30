@@ -227,6 +227,26 @@ def flat(s: str) -> str:
     return "".join(c for c in N(s) if c.isalnum())
 
 
+def valor_terr_key(r: dict) -> str:
+    """Territory key for a MIVAU valor-tasado row (provincial, CCAA or national).
+
+    Shared by the annual and quarterly aggregations so the two cannot key the
+    same publisher row differently: P+CPRO for a province, C+name for a CCAA
+    total, NACIONAL for the national total, C51+52 for Ceuta y Melilla.
+    """
+    cpro = (r["CPRO"] or "").strip()
+    prov_f, ccaa_f = flat(r["Provincia"]), flat(r["Comunidad_Autónoma"])
+    if cpro and cpro != "null":
+        return "P" + cpro.zfill(2)
+    if (prov_f, ccaa_f) == ("TOTALCCAA", "TOTALNACIONAL"):
+        return "NACIONAL"
+    if prov_f == "CEUTAYMELILLA":
+        return "C51+52"
+    if prov_f == "TOTALCCAA":
+        return "C" + ccaa_f
+    raise SystemExit(f"valor tasado: unclassifiable row {r}")
+
+
 def annualize_valor(rows: list[dict]) -> dict[tuple[str, int, str], dict]:
     """Mean of published quarters per (territory-key, year, regimen).
 
@@ -237,20 +257,29 @@ def annualize_valor(rows: list[dict]) -> dict[tuple[str, int, str], dict]:
     for r in rows:
         if not (r["Valor"] or "").strip():
             continue
-        cpro = (r["CPRO"] or "").strip()
-        prov_f, ccaa_f = flat(r["Provincia"]), flat(r["Comunidad_Autónoma"])
-        if cpro and cpro != "null":
-            key = "P" + cpro.zfill(2)
-        elif (prov_f, ccaa_f) == ("TOTALCCAA", "TOTALNACIONAL"):
-            key = "NACIONAL"
-        elif prov_f == "CEUTAYMELILLA":
-            key = "C51+52"
-        elif prov_f == "TOTALCCAA":
-            key = "C" + ccaa_f
-        else:
-            raise SystemExit(f"valor tasado: unclassifiable row {r}")
+        key = valor_terr_key(r)
         buckets.setdefault((key, int(r["Año"]), r["Régimen"]), []).append(float(r["Valor"]))
     return {k: {"eur_m2": round(sum(v) / len(v), 1), "n_trim": len(v)} for k, v in buckets.items()}
+
+
+def quarterly_valor(rows: list[dict]) -> list[dict]:
+    """One row per published (territory-key, year, quarter, regimen).
+
+    The annual mart averages quarters away; the release the press reports is
+    published quarterly, so the claim-audit surface needs the quarter itself.
+    Empty Valor = unpublished quarter, kept missing (never zero-filled).
+    """
+    out: dict[tuple[str, int, int, str], float] = {}
+    for r in rows:
+        if not (r["Valor"] or "").strip():
+            continue
+        out[(valor_terr_key(r), int(r["Año"]), int(r["Trimestre"]), r["Régimen"])] = float(
+            r["Valor"]
+        )
+    return [
+        {"terr_key": k, "anyo": a, "trimestre": t, "regimen": reg, "eur_m2": v}
+        for (k, a, t, reg), v in sorted(out.items())
+    ]
 
 
 def census_0111_anchor_rows(census_rows, cpro_by_prov, cpro_ccaa):
@@ -600,6 +629,7 @@ def main() -> None:
         return hog_ccaa_sz.get((N(ccaa), anyo), {}).get("1")
 
     vt = annualize_valor(load_parquet("valor_tasado.parquet"))
+    vt_quarterly = quarterly_valor(load_parquet("valor_tasado.parquet"))
     renta = {
         (N(r["territorio"]), r["renta_anyo"]): r["renta_eur"]
         for r in load_parquet("renta_hogar_ccaa.parquet")
@@ -960,10 +990,12 @@ def main() -> None:
     con.register("ccaa_df", pa.Table.from_pylist(ccaa_rows))
     con.register("dim_df", pa.Table.from_pylist(dim))
     con.register("vt_df", pa.Table.from_pylist(vt_annual))
+    con.register("vtq_df", pa.Table.from_pylist(vt_quarterly))
     con.execute("CREATE OR REPLACE TABLE mart_provincia_anual AS SELECT * FROM prov_df")
     con.execute("CREATE OR REPLACE TABLE mart_ccaa_anual AS SELECT * FROM ccaa_df")
     con.execute("CREATE OR REPLACE TABLE dim_territorio AS SELECT * FROM dim_df")
     con.execute("CREATE OR REPLACE TABLE valor_tasado_anual AS SELECT * FROM vt_df")
+    con.execute("CREATE OR REPLACE TABLE valor_tasado_trimestral AS SELECT * FROM vtq_df")
     con.register("rates_df", pa.Table.from_pylist(rates_rows))
     con.execute("CREATE OR REPLACE TABLE tipos_hipoteca_nacional AS SELECT * FROM rates_df")
     ipc_buckets: dict[tuple[str, int], list[float]] = {}
@@ -1742,6 +1774,7 @@ def main() -> None:
         "mart_ccaa_anual",
         "dim_territorio",
         "valor_tasado_anual",
+        "valor_tasado_trimestral",
         "tipos_hipoteca_nacional",
         "ipc_anual",
         "valor_municipal_madrid",
