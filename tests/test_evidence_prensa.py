@@ -101,10 +101,17 @@ def _mock_artifact() -> dict:
                 "checks_passed": "0/0",
                 "checks": [],
                 "unverifiable_reason": "Un parque no lo publica ningún workbook clavado.",
+                "missing": "stock",
                 "sources": ["incasol_saldos"],
                 "caveats": [],
             },
         ],
+        "missing_inputs": {
+            "stock": {
+                "label": "a stock of tenancies in force",
+                "claims": ["demo-refuses"],
+            },
+        },
         "coverage": {
             "incasol": {
                 "settles": "new-deposit counts and rents",
@@ -123,7 +130,7 @@ def _mock_artifact() -> dict:
 
 
 def test_export_builds_expected_tables():
-    claims, checks, coverage = exporter.build_tables(_mock_artifact())
+    claims, checks, coverage, missing = exporter.build_tables(_mock_artifact())
     rows = {r["id"]: r for r in claims.to_pylist()}
     assert rows["demo-reproduces"]["verdict"] == "SUPPORTED"
     assert rows["demo-reproduces"]["checks_passed"] == "2/2"
@@ -147,6 +154,18 @@ def test_export_builds_expected_tables():
     coverage_rows = {r["series"]: r for r in coverage.to_pylist()}
     assert coverage_rows["incasol"]["n_claims"] == 2
     assert coverage_rows["incasol_saldos"]["cannot"] == "a level of active tenancies"
+
+    missing_rows = {r["input"]: r for r in missing.to_pylist()}
+    assert missing_rows["stock"]["n_claims"] == 1
+    assert missing_rows["stock"]["claims"] == "demo-refuses"
+    assert rows["demo-refuses"]["missing"] == "stock"
+
+
+def test_export_refuses_a_ledger_that_misses_an_unverifiable_claim():
+    artifact = _mock_artifact()
+    artifact["missing_inputs"]["stock"]["claims"] = []
+    with pytest.raises(ValueError, match="refusal ledger covers 0 claims"):
+        exporter.build_tables(artifact)
 
 
 def test_export_refuses_a_verdict_its_counts_contradict():

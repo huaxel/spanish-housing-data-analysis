@@ -90,6 +90,7 @@ def test_unverifiable_needs_a_reason_and_never_claims_a_verdict(con):
         _record(
             (audit.Check("level", "select sum(v) from t", 999),),
             unverifiable="requires the unfetched national register",
+            missing="stock",
         ),
         con,
     )
@@ -131,6 +132,7 @@ def test_context_check_only_guards_the_pinned_data(con):
         _record(
             (),
             unverifiable="needs the national fetch",
+            missing="zmrt_national",
             context_checks=(audit.Check("cells", "select count(*) from t", 2),),
         ),
         con,

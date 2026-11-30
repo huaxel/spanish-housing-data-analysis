@@ -352,6 +352,40 @@ SOURCES: dict[str, Series] = {
     ),
 }
 
+# The refusal ledger's vocabulary: one key per missing input a claim can name.
+# An UNVERIFIABLE record names exactly one, so the ledger's counts are derived
+# from the records (and pinned by test) instead of being prose that can drift.
+MISSING: dict[str, str] = {
+    "unsuppressed": (
+        "the Govern's unsuppressed aggregate (the registers suppress the rents "
+        "of municipios with few contracts)"
+    ),
+    "stock": ("a stock of tenancies in force (the pinned workbooks publish flows, never a level)"),
+    "listings": "portal listings (what a portal advertises, not what is deposited)",
+    "asking_index": "a portal asking-price index",
+    "cgpj_dump": "the 2T2026 CGPJ dump (published, awaiting `make fetch`)",
+    "surface_m2": "the surface of rented floors in square metres",
+    "cpi_quarter": "a quarterly Catalan CPI (the repo pins the annual one)",
+    "mortgage_effort": (
+        "a mortgage-effort rate (prices, mortgage rates and household income over one window)"
+    ),
+    "counterfactual": "the Govern's counterfactual model",
+    "enforcement": "the enforcement statistics (files, inspections, staff)",
+    "zmrt_listado": (
+        "the ZMRT declaration's own listado (the 302 municipios the register does not flag)"
+    ),
+    "cbre_btr": "CBRE's built-to-rent capital series",
+    "vdp006_split": "the VDP006 age split of the free regime",
+    "vdp006_municipal": "VDP006 municipal (capital-level) values",
+    "appraisals": "the appraisal counts behind each tasado quarter",
+    "zmrt_national": (
+        "the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`)"
+    ),
+    "aeat_microdata": "the AEAT microdata behind the Banco de España's tax series",
+    "gov_tx_price": "the Govern's transaction-price series",
+    "ine_ejecuciones": "the INE's statistic of foreclosure proceedings started",
+}
+
 
 @dataclass(frozen=True)
 class ArtifactCheck:
@@ -419,6 +453,10 @@ class Record:
     # input, and these checks pin what the repo *can* say about the claim's
     # building blocks. They must hold, or the register/mart has regressed.
     unverifiable: str | None = None
+    # The one missing input an UNVERIFIABLE claim names, by key in `MISSING`.
+    # Required exactly when the claim is UNVERIFIABLE, so the ledger's counts
+    # are data rather than prose.
+    missing: str | None = None
     context_checks: tuple[Check, ...] = ()
     # Pinned measurements the source does not assert. Printed beside the
     # claim because a nominal asking-price headline is only readable next to
@@ -591,6 +629,7 @@ RECORDS: tuple[Record, ...] = (
             "A abril de 2026: 310 ámbitos municipales en 4 CCAA, de los cuales 271 "
             "en Cataluña, que son el 89% del total nacional."
         ),
+        missing="zmrt_national",
         unverifiable=(
             "Los totales nacionales (310 y 4 CCAA) requieren las 7 resoluciones del "
             "BOE de 2025–2026: `make fetch` en una máquina con red. El registro "
@@ -688,6 +727,7 @@ RECORDS: tuple[Record, ...] = (
             "Entre 2015 y 2022 la renta del alquiler por metro cuadrado subió un 28,5% "
             "nominal y un 10,8% real en el territorio fiscal común."
         ),
+        missing="aeat_microdata",
         unverifiable=(
             "La serie que lo decide son las rentas declaradas en IRPF (AEAT), que este "
             "repo no fija. Se puede contrastar con la serie de rentas de contrato "
@@ -1283,6 +1323,7 @@ RECORDS: tuple[Record, ...] = (
             "El parque de contratos de larga duración activos en Barcelona ciudad pasó "
             "de ~206.400 (finales de 2023) a ~212.400 (septiembre de 2025): +6.000."
         ),
+        missing="stock",
         unverifiable=(
             "Los niveles del parque requieren la serie de contractes vigents de la "
             "Generalitat, que este repo no fija: los saldos del Incasòl son flujos del "
@@ -1534,6 +1575,7 @@ RECORDS: tuple[Record, ...] = (
             "4T2025: el precio medio mensual de los contratos de alquiler habitual en "
             "Cataluña fue de 884,19 €."
         ),
+        missing="unsuppressed",
         unverifiable=(
             "Reproducir el 884,19 requiere el agregado sin supresión que publica la "
             "Generalitat: el registro pinned suprime la renta de los municipios con "
@@ -1585,6 +1627,7 @@ RECORDS: tuple[Record, ...] = (
         proposition=(
             "La inflación acumulada en Cataluña entre 1T2024 y el cierre de 2025 fue del 4,1%."
         ),
+        missing="cpi_quarter",
         unverifiable=(
             "Es una tasa puntual (nivel del IPC en 1T2024 contra nivel en 4T2025) y el "
             "repo sólo fija el IPC anual de Cataluña; la deriva entre medias anuales "
@@ -2053,6 +2096,7 @@ RECORDS: tuple[Record, ...] = (
             "El parque de contratos de alquiler en vigor en Cataluña creció en 3.112 "
             "contratos durante el primer año de regulación."
         ),
+        missing="stock",
         unverifiable=(
             "El incremento del parque en vigor requiere la serie de contractes "
             "vigents de la Generalitat, que este repo no fija: el registro de fianzas "
@@ -2159,6 +2203,7 @@ RECORDS: tuple[Record, ...] = (
             "de Barcelona (en Madrid subieron un 3,9%); cada anuncio barcelonés recibió "
             "462 contactos de media en sus diez primeros días (103 en Madrid)."
         ),
+        missing="listings",
         unverifiable=(
             "Los anuncios de portal y sus contactos no tienen serie clavada en este "
             "repo: son oferta y demanda de portal, no depósitos. Ni el 22,2%, ni el "
@@ -2206,6 +2251,7 @@ RECORDS: tuple[Record, ...] = (
             "Los pisos que se alquilan en Barcelona ciudad miden de media 71,1 m², un "
             "5,2% menos que dos años antes."
         ),
+        missing="surface_m2",
         unverifiable=(
             "El registro de fianzas no publica superficie —no hay columna de m²— así "
             "que ni el 71,1 ni el −5,2% son decidibles aquí. Es la misma carencia que "
@@ -2399,6 +2445,7 @@ RECORDS: tuple[Record, ...] = (
         ),
         quote="todavía por debajo de la inflación, que se sitúa en el 3,2%",
         proposition="La inflación se sitúa en el 3,2% (interanual catalán, 2T2026).",
+        missing="cpi_quarter",
         unverifiable=(
             "Es una tasa puntual del IPC catalán en 2026 y este repo sólo fija el IPC "
             "anual: la deriva entre medias anuales no es la tasa interanual puntual que "
@@ -2521,6 +2568,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2026: el precio medio de los contratos nuevos de alquiler en Cataluña es "
             "de 877 €/mes."
         ),
+        missing="unsuppressed",
         unverifiable=(
             "Reproducir el 877 requiere el agregado sin supresión que publica la "
             "Generalitat: el registro clavado suprime la renta de los municipios con "
@@ -2597,6 +2645,7 @@ RECORDS: tuple[Record, ...] = (
             "El tope ha conseguido que los precios sean entre un 8,9% y un 10,6% menores "
             "de lo que habrían sido sin la ley."
         ),
+        missing="counterfactual",
         unverifiable=(
             "«Habrían sido sin la ley» es un contrafactual: no es aritmética sobre una "
             "serie clavada, sino el modelo de la Generalitat, que este repo no fija. La "
@@ -2658,6 +2707,7 @@ RECORDS: tuple[Record, ...] = (
             "El precio por m² de los contratos nuevos es 11 € menor de lo que habría "
             "sido en Barcelona, 13 en Girona, 9 en Tarragona y 22 en Lleida."
         ),
+        missing="surface_m2",
         unverifiable=(
             "Dos carencias en una: es un contrafactual («de lo que habría sido», el "
             "modelo del Govern, no clavado) y va en euros por metro cuadrado — el "
@@ -2721,6 +2771,7 @@ RECORDS: tuple[Record, ...] = (
             "En los dos años de vigencia del tope, hay unas 2.000 viviendas más en el "
             "mercado de alquiler."
         ),
+        missing="stock",
         unverifiable=(
             "«Viviendas en el mercado» es un parque: los workbooks clavados publican "
             "flujos (altas y bajas), nunca un nivel de contratos vigentes. Es la misma "
@@ -2765,6 +2816,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2026: el precio medio de los contratos nuevos en Cataluña fue 877,81 "
             "€/mes; +2,7% interanual y +8 € sobre 1T2024."
         ),
+        missing="unsuppressed",
         unverifiable=(
             "Los tres números son el agregado sin supresión de la Generalitat: el "
             "registro clavado suprime la renta de los municipios con pocos contratos "
@@ -2921,6 +2973,7 @@ RECORDS: tuple[Record, ...] = (
             "1T2024→2T2026 en los municipios sin tope: la renta media de los "
             "contratos nuevos pasó de 584 a 648,2 €/mes (+11%)."
         ),
+        missing="unsuppressed",
         unverifiable=(
             "Los dos niveles son el agregado sin supresión: las zonas sin tope son "
             "donde más suprime el registro (708 contratos en 2T2026), así que ni 584, "
@@ -3010,6 +3063,7 @@ RECORDS: tuple[Record, ...] = (
         ),
         quote="actualmente el parque de alquiler supera las 800.000 viviendas",
         proposition="El parque de alquiler de Cataluña supera las 800.000 viviendas.",
+        missing="stock",
         unverifiable=(
             "Un parque es un nivel de contratos vigentes: los workbooks clavados "
             "publican flujos (altas y bajas), nunca un nivel. Es la carencia "
@@ -3170,6 +3224,7 @@ RECORDS: tuple[Record, ...] = (
             "por 1,3 millones de euros propuestos, tras 600 inspecciones, con 50 de "
             "los 100 inspectores previstos en activo."
         ),
+        missing="enforcement",
         unverifiable=(
             "Los expedientes, las sanciones propuestas, las inspecciones y la plantilla "
             "de la Disciplina son series administrativas que este repo no clava: el "
@@ -3204,6 +3259,7 @@ RECORDS: tuple[Record, ...] = (
             "El esfuerzo de compra (hipoteca sobre salario) está en ~33% en Cataluña y "
             "en Madrid pasó del 39% al 42,2% en los dos años del tope."
         ),
+        missing="mortgage_effort",
         unverifiable=(
             "El esfuerzo de compra necesita precios, tipos hipotecarios y renta de los "
             "hogares sobre la misma ventana: ninguna de las tres cosas está clavada "
@@ -3236,6 +3292,7 @@ RECORDS: tuple[Record, ...] = (
             "En los dos años del tope, el coste de compra por m² subió un 17,6% en la "
             "provincia de Barcelona y un 34,5% en Madrid."
         ),
+        missing="gov_tx_price",
         unverifiable=(
             "El «coste de compra» que cita el Govern es su serie de precios de "
             "transacción, que este repo no clava: la tasación es una tasación "
@@ -3282,6 +3339,7 @@ RECORDS: tuple[Record, ...] = (
         proposition=(
             "Desde 3T2023, la cantidad de pisos en venta en Cataluña ha aumentado un 18%."
         ),
+        missing="listings",
         unverifiable=(
             "Los pisos en venta son oferta de portal: la misma carencia que los "
             "anuncios de Fedea (xataka-fedea-anuncios), y la tasación clavada mide "
@@ -3418,6 +3476,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2025→2T2026: la renta media subió un 2,62% en las zonas tensionadas y "
             "un 4,14% en las no tensionadas."
         ),
+        missing="unsuppressed",
         unverifiable=(
             "Son los interanuales del agregado sin supresión del Govern (73 y 708 "
             "contratos suprimidos en 2T2026 en zonas tensionadas y sin tope): el "
@@ -3678,6 +3737,7 @@ RECORDS: tuple[Record, ...] = (
             "(+10,3% trimestral, +27,5% interanual) y 7.141 ejecuciones iniciadas "
             "(+8,3% trimestral, +12,2% interanual)."
         ),
+        missing="ine_ejecuciones",
         unverifiable=(
             "Es la estadística de ejecuciones hipotecarias del INE, que este repo "
             "no clava: la columna ej_hipotecarias del mart es del CGPJ y cuenta "
@@ -3763,6 +3823,7 @@ RECORDS: tuple[Record, ...] = (
             "A cierre de 2025, el 64% de la oferta de alquiler en Barcelona era "
             "temporal; en marzo de 2024 era el 34%."
         ),
+        missing="listings",
         unverifiable=(
             "Es la composición del stock anunciado en el portal: oferta publicada, "
             "no depósitos. Ninguna serie clavada cuenta anuncios activos por "
@@ -3813,6 +3874,7 @@ RECORDS: tuple[Record, ...] = (
             "Febrero 2026: el precio de oferta del alquiler en Barcelona es 23,4 "
             "€/m², −2,4% mensual y −1,2% anual."
         ),
+        missing="asking_index",
         unverifiable=(
             "Es el índice de precios de oferta del portal: niveles y tasas "
             "mensuales, sin serie clavada. El registro de fianzas es trimestral y "
@@ -3915,6 +3977,7 @@ RECORDS: tuple[Record, ...] = (
             "+10,8%, Badalona +10,3%, Sant Cugat +7,2%, Lleida +8,5%, Girona +9,6%, "
             "Hospitalet +5,7% y Sabadell +6,7%."
         ),
+        missing="asking_index",
         unverifiable=(
             "Son los dos años del índice de oferta del portal, ciudad a ciudad: "
             "ninguna serie clavada mide lo que se pide en anuncios. Sólo la "
@@ -3983,6 +4046,7 @@ RECORDS: tuple[Record, ...] = (
             "La tasa de esfuerzo de alquiler es el 38% en España (4T2025), el 46% "
             "en Barcelona y Badalona y el 41% en Hospitalet (+6 puntos desde 2024)."
         ),
+        missing="mortgage_effort",
         unverifiable=(
             "La tasa de esfuerzo necesita la renta líquida de los hogares por "
             "ciudad sobre la misma ventana: ninguna serie clavada la publica (la "
@@ -4017,6 +4081,7 @@ RECORDS: tuple[Record, ...] = (
             "años (Girona +97%, Tarragona +68%), con 65 familias por anuncio frente "
             "a los 34 contactos de media nacional."
         ),
+        missing="listings",
         unverifiable=(
             "Los «leads» y contactos por anuncio son demanda de portal: ninguna "
             "serie clavada los cuenta (la misma carencia que los 462 contactos de "
@@ -4046,6 +4111,7 @@ RECORDS: tuple[Record, ...] = (
             "anterior."
         ),
         proposition="2T2026: 4.474 lanzamientos, −35,7% interanual.",
+        missing="cgpj_dump",
         unverifiable=(
             "El mart clava la serie del CGPJ hasta 1T2026: el volcado del 2T2026 "
             "(publicado el 16 de octubre) espera `make fetch` en una máquina con "
@@ -4135,6 +4201,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2026: los lanzamientos por LAU cayeron un 57,7% interanual y los "
             "hipotecarios un 8,9%."
         ),
+        missing="cgpj_dump",
         unverifiable=(
             "Los niveles de 2T2026 no están en el mart (el volcado espera `make "
             "fetch`); sólo las bases interanuales de 2T2025 están clavadas, y una "
@@ -4179,6 +4246,7 @@ RECORDS: tuple[Record, ...] = (
             "Madrid (778), Andalucía (737) y C. Valenciana (629); en LAU, Cataluña "
             "lidera con 456."
         ),
+        missing="cgpj_dump",
         unverifiable=(
             "La superficie de agregación a CCAA existe y ya se ha usado "
             "(europapress-ccaa-totales), pero el trimestre no: 2T2026 espera el "
@@ -4216,6 +4284,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2026: 6.886 ejecuciones hipotecarias presentadas (−28,6% interanual), "
             "con Cataluña a la cabeza (2.270)."
         ),
+        missing="cgpj_dump",
         unverifiable=(
             "Es la serie de ejecuciones hipotecarias del propio CGPJ (la columna "
             "ej_hipotecarias del mart, no la estadística del INE): clavada hasta "
@@ -4411,6 +4480,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2026: la renta por m² de los contratos nuevos de Barcelona marca "
             "récord histórico en 17,13 €/m² al mes."
         ),
+        missing="surface_m2",
         unverifiable=(
             "El registro de fianzas no publica superficie —no hay columna de m²— "
             "así que ni el 17,13 €/m² ni su carácter de récord son decidibles "
@@ -4449,6 +4519,7 @@ RECORDS: tuple[Record, ...] = (
             "La declaración catalana cubrió 302 municipios, con entrada en vigor "
             "el 16 de marzo de 2024."
         ),
+        missing="zmrt_listado",
         unverifiable=(
             "El registro de fianzas marca la oleada de cada municipio, no el "
             "instrumento de declaración: los 302 municipios declarados no son "
@@ -4495,6 +4566,7 @@ RECORDS: tuple[Record, ...] = (
         proposition=(
             "En 2025 se movilizaron 45 millones de euros de capital en built-to-rent en Catalunya."
         ),
+        missing="cbre_btr",
         unverifiable=(
             "El capital movilizado en built-to-rent es una serie propietaria de "
             "CBRE: ninguna serie clavada lo cuenta, ni su nivel ni su ventana. "
@@ -4595,6 +4667,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2026: la renta por m² de Barcelona marca récord histórico en "
             "17,13 €/m² al mes, un +3,4% interanual."
         ),
+        missing="surface_m2",
         unverifiable=(
             "El registro de fianzas no publica superficie —no hay columna de m²—: "
             "ni el 17,13 €/m² ni su +3,4% interanual son decidibles aquí. El nivel "
@@ -4637,6 +4710,7 @@ RECORDS: tuple[Record, ...] = (
             "de Barcelona creció un 58% y la de larga duración cayó un 56% "
             "(anuncios de Idealista)."
         ),
+        missing="listings",
         unverifiable=(
             "Son anuncios de portal, no depósitos: ninguna serie clavada cuenta "
             "listings — la misma carencia del 64% de idealista-dos-anys y de los "
@@ -4685,6 +4759,7 @@ RECORDS: tuple[Record, ...] = (
             "Catalunya, 894,05 € en las zonas tensionadas y 648,22 € en las no "
             "tensionadas."
         ),
+        missing="unsuppressed",
         unverifiable=(
             "Los tres números son el agregado sin supresión de la Generalitat a "
             "una cifra decimal más que en las salidas de Público: el registro "
@@ -5003,6 +5078,7 @@ RECORDS: tuple[Record, ...] = (
             "el municipio más caro es Santa Eulalia del Río (6.233) y el más "
             "barato Villarrobledo (634)."
         ),
+        missing="vdp006_split",
         unverifiable=(
             "El desglose por antigüedad y los valores municipales son tablas "
             "distintas de la fuente (VDP006, series separadas de la provincial): "
@@ -5261,6 +5337,7 @@ RECORDS: tuple[Record, ...] = (
             "2T2026: la vivienda libre de más de cinco años vale 2.342,5 €/m² "
             "(+12,5%); la de hasta cinco años, 2.736,6 €/m² (+12,1%)."
         ),
+        missing="vdp006_split",
         unverifiable=(
             "El desglose por antigüedad es una tabla VDP006 hermana que el repo "
             "no tiene: el mart clavado sólo separa régimen libre/protegida. Los "
@@ -5311,6 +5388,7 @@ RECORDS: tuple[Record, ...] = (
             "Barcelona 6,9%, A Coruña 7,6%, Bilbao 7,9%, San Sebastián 8,5%, "
             "Lleida 9,9%)."
         ),
+        missing="vdp006_municipal",
         unverifiable=(
             "La estadística clavada es provincial y autonómica, no municipal: no "
             "hay filas de capital de provincia en VDP006_01, así que ninguno de "
@@ -5356,6 +5434,7 @@ RECORDS: tuple[Record, ...] = (
             "cálculo de los precios de la vivienda fue de 177.112 viviendas."
         ),
         proposition=("2T2026: el cálculo del valor tasado se apoyó en 177.112 tasaciones."),
+        missing="appraisals",
         unverifiable=(
             "El mart clavado tiene el valor tasado, no el recuento de tasaciones "
             "que lo sostiene: VDP006_01 no publica ese campo. El 177.112 es "
@@ -5487,6 +5566,7 @@ RECORDS: tuple[Record, ...] = (
             "1T2026: la vivienda libre de hasta cinco años sube un 3,4% "
             "trimestral, hasta 2.303,8 €/m² (+13,8% interanual)."
         ),
+        missing="vdp006_split",
         unverifiable=(
             "El desglose por antigüedad sigue siendo la tabla VDP006 hermana que "
             "el repo no tiene: el mart clavado solo separa régimen "
@@ -5723,6 +5803,16 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
             }
         )
 
+    if (record.unverifiable is None) != (record.missing is None):
+        raise SystemExit(
+            f"{record.id}: a claim names a missing input exactly when it is "
+            "UNVERIFIABLE — set `missing=` with `unverifiable=`, or neither"
+        )
+    if record.missing is not None and record.missing not in MISSING:
+        raise SystemExit(
+            f"{record.id}: missing input '{record.missing}' is not declared in MISSING"
+        )
+
     return {
         "id": record.id,
         "source": record.source,
@@ -5735,6 +5825,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         "context_checks": context,
         "contrast_checks": contrasts,
         "unverifiable_reason": record.unverifiable,
+        "missing": record.missing,
         "sources": list(record.sources),
         "caveats": list(record.caveats),
     }
@@ -5801,6 +5892,12 @@ def main() -> int:
     con = duckdb.connect(str(marts), read_only=True)
 
     results = [evaluate(r, con) for r in RECORDS]
+    missing_report: dict[str, dict] = {
+        key: {"label": label, "claims": []} for key, label in MISSING.items()
+    }
+    for result in results:
+        if result["missing"]:
+            missing_report[result["missing"]]["claims"].append(result["id"])
     for result in results:
         _print(result)
 
@@ -5847,11 +5944,14 @@ def main() -> int:
                         "and a contrast that drifts from its artifact is a "
                         "regression in this repo. `coverage` is the declared "
                         "decidable surface: each pinned series, what it settles, "
-                        "what it cannot, and the claims resting on it."
+                        "what it cannot, and the claims resting on it. "
+                        "`missing_inputs` is the refusal ledger: every input an "
+                        "UNVERIFIABLE claim names, with the claims naming it."
                     ),
                 },
                 "records": results,
                 "coverage": report,
+                "missing_inputs": missing_report,
             },
             ensure_ascii=False,
             indent=2,

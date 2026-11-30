@@ -129,7 +129,29 @@ order by n_claims desc, series
   <Column id="Dato fijado" wrap=true />
 </DataTable>
 
-Protocolo, límites y el patrón transversal —qué falla y por qué, once
-revisiones después— en `docs/claim_audits.md`.
+## 4. El libro de lo que falta
+
+Cada afirmación `UNVERIFIABLE` nombra **un** dato que la decidiría, y la lista
+es finita: diecinueve entradas, contadas una vez por afirmación. Es la
+superficie de la negativa, y es también una agenda: cada fila es un fichero
+que alguien —la Generalitat, el CGPJ, el INE, un portal— puede publicar, y el
+día que lo publique el veredicto pasa de la negativa a la aritmética.
+
+```sql faltantes
+select label as "Dato que falta",
+       n_claims as "Afirmaciones",
+       claims as "Cuáles"
+from external_claims.missing_inputs
+order by n_claims desc, input
+```
+
+<DataTable data={faltantes} rows=15 search=true wrapTitles=true>
+  <Column id="Dato que falta" wrap=true />
+  <Column id="Afirmaciones" />
+  <Column id="Cuáles" wrap=true />
+</DataTable>
+
+Protocolo, límites y el patrón transversal —qué falla y por qué, una revisión
+por pieza auditada— en `docs/claim_audits.md`.
 
 <SnapshotFooter coverage="veredictos recalculados por scripts/audit_external_claims.py dentro de make audit; el sidecar se niega a exportar un veredicto que contradiga sus propias cuentas" doc="docs/claim_audits.md" />

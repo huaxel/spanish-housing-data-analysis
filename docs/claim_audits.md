@@ -712,23 +712,37 @@ decimal. The audit's most repeatable lesson is that care, not access,
 decides most verdicts.
 
 **The missing inputs, as named by the records that needed them** — the
-ledger's refusal surface, one record counted once, with a count behind
-each: the unsuppressed aggregate (six claims), portal listings (five), a
-stock of tenancies in force (five), the 2T2026 CGPJ dump — published,
-awaiting `make fetch` (four), the surface of rented floors in m² (four),
-the portal asking-price index (two), the quarterly Catalan CPI (two), the
-mortgage-effort rate (two), the Govern's counterfactual model (one), the
-enforcement statistics (one), the ZMRT declaration's own listado — the 302
-municipios the register does not flag (one), CBRE's built-to-rent
-capital series (one), the VDP006 sibling tables behind the tasado's age
-split and its municipal values (three), and the appraisal counts behind
-each quarter (one). Four more are one-offs the coverage table
-already declares: the national ZMRT totals (also awaiting `make fetch`),
-the AEAT microdata behind the Banco de España's tax series, the Govern's
-transaction-price series behind the purchase paragraph, and the INE's
-statistic of foreclosure proceedings started. Each is publishable or
-fetchable by whoever owns it, and until then each converts a debate into an
-audit finding.
+ledger's refusal surface, one claim counted once. Each `UNVERIFIABLE` claim
+names exactly one input, the input is a key in the script's `MISSING`
+vocabulary, and the counts below are derived from the artifact and pinned by
+test — the same discipline the verdicts get:
+
+| Missing input | Claims |
+| --- | --- |
+| the Govern's unsuppressed aggregate (the registers suppress the rents of municipios with few contracts) | 6 |
+| portal listings (what a portal advertises, not what is deposited) | 5 |
+| the 2T2026 CGPJ dump (published, awaiting `make fetch`) | 4 |
+| a stock of tenancies in force (the pinned workbooks publish flows, never a level) | 4 |
+| the surface of rented floors in square metres | 4 |
+| the VDP006 age split of the free regime | 3 |
+| a portal asking-price index | 2 |
+| a quarterly Catalan CPI (the repo pins the annual one) | 2 |
+| a mortgage-effort rate (prices, mortgage rates and household income over one window) | 2 |
+| the AEAT microdata behind the Banco de España's tax series | 1 |
+| the appraisal counts behind each tasado quarter | 1 |
+| CBRE's built-to-rent capital series | 1 |
+| the Govern's counterfactual model | 1 |
+| the enforcement statistics (files, inspections, staff) | 1 |
+| the Govern's transaction-price series | 1 |
+| the INE's statistic of foreclosure proceedings started | 1 |
+| VDP006 municipal (capital-level) values | 1 |
+| the ZMRT declaration's own listado (the 302 municipios the register does not flag) | 1 |
+| the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`) | 1 |
+
+Each is publishable or fetchable by whoever owns it, and until then each
+converts a debate into an audit finding. The list is also the service's
+agenda: the day a row gets a pinned file, its claims move from refusal to
+arithmetic.
 
 ### The twelfth pass: the fifth outlet of the same release, and the superlative that under-reaches
 
@@ -1123,6 +1137,8 @@ Copy a record in `RECORDS`, quote the sentence, keep URL and access date, and
 add one check per number. Keep `caveats` for what the verdict does not cover.
 Declare the `sources` the record rests on, by key in `SOURCES`; if the series it
 needs is not declared there, the record is auditing data the service never said
-it could read, and the test suite refuses it.
+it could read, and the test suite refuses it. An `UNVERIFIABLE` claim must also
+name its missing input, by key in `MISSING`: the refusal ledger is built from
+those keys, so its counts cannot drift from the records.
 The artifact lands in `artifacts/external_claims.json` (git-ignored, rebuilt by
 `make audit`).

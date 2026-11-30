@@ -93,6 +93,54 @@ def test_the_coverage_report_names_the_claims_resting_on_each_series():
 
 
 @pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
+def test_the_refusal_ledger_is_a_vocabulary_every_unverifiable_claim_names():
+    """Every UNVERIFIABLE claim names exactly one input, by key in `MISSING`.
+
+    The ledger's counts are derived from these keys, so the two things this
+    check stops are the drifts prose always suffers: a refused claim that
+    names no input (an excuse by omission) and an input declared with no
+    claim behind it (a promise).
+    """
+    for record in audit.RECORDS:
+        if record.unverifiable is None:
+            assert record.missing is None, (
+                f"{record.id}: a claim that was decided names a missing input"
+            )
+        else:
+            assert record.missing in audit.MISSING, (
+                f"{record.id}: missing input {record.missing!r} is not in the vocabulary"
+            )
+    unused = set(audit.MISSING) - {r.missing for r in audit.RECORDS if r.missing}
+    assert not unused, f"declared but unused missing inputs: {sorted(unused)}"
+
+
+@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
+def test_the_refusal_ledger_table_matches_the_artifact():
+    """The doc's ledger table is pinned to the counts the artifact derives."""
+    artifact = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+    expected = {
+        entry["label"]: len(entry["claims"]) for entry in artifact["missing_inputs"].values()
+    }
+    unverifiable = [record for record in artifact["records"] if record["verdict"] == "UNVERIFIABLE"]
+    assert sum(expected.values()) == len(unverifiable)
+    named = {record["missing"] for record in unverifiable}
+    assert len(named) == len(expected)
+
+    text = DOC.read_text(encoding="utf-8")
+    start = text.index("**The missing inputs, as named by the records that needed them**")
+    block = text[start:]
+    block = block[: block.index("Each is publishable")]
+    doc_counts: dict[str, int] = {}
+    for line in block.splitlines():
+        if not line.startswith("| "):
+            continue
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        if len(cells) != 2 or not cells[1].isdigit():
+            continue
+        doc_counts[cells[0]] = int(cells[1])
+    assert doc_counts == expected
+
+
 def test_the_docs_report_the_verdict_mix_they_actually_produce():
     """Prose counts drift; the artifact does not.
 

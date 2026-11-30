@@ -9,6 +9,8 @@ standalone presentation sidecar (`data/processed/external_claims.duckdb`):
     matched.
   - `coverage`: the surface the service declares - what each pinned series
     settles and what it refuses - with the claims resting on it.
+  - `missing_inputs`: the refusal ledger - every input an UNVERIFIABLE claim
+    names, with the claims naming it, so the counts are data.
 
 The verdicts are recomputed by the audit on every run; this exporter only
 projects them, and it refuses an artifact whose verdicts disagree with its
@@ -47,6 +49,7 @@ CLAIMS_SCHEMA = pa.schema(
         ("n_passed", pa.int64()),
         ("series", pa.string()),
         ("unverifiable_reason", pa.string()),
+        ("missing", pa.string()),
     ]
 )
 
@@ -69,6 +72,15 @@ COVERAGE_SCHEMA = pa.schema(
         ("cannot", pa.string()),
         ("source", pa.string()),
         ("n_claims", pa.int64()),
+    ]
+)
+
+MISSING_SCHEMA = pa.schema(
+    [
+        ("input", pa.string()),
+        ("label", pa.string()),
+        ("n_claims", pa.int64()),
+        ("claims", pa.string()),
     ]
 )
 
@@ -127,6 +139,7 @@ def build_tables(artifact: dict) -> tuple[pa.Table, pa.Table, pa.Table]:
                 "n_passed": n_passed,
                 "series": ", ".join(record["sources"]),
                 "unverifiable_reason": record.get("unverifiable_reason"),
+                "missing": record.get("missing"),
             }
         )
         for key, kind in _KINDS:
@@ -155,12 +168,39 @@ def build_tables(artifact: dict) -> tuple[pa.Table, pa.Table, pa.Table]:
             }
         )
 
+    missing_rows = []
+    for name, entry in artifact["missing_inputs"].items():
+        missing_rows.append(
+            {
+                "input": name,
+                "label": entry["label"],
+                "n_claims": len(entry["claims"]),
+                "claims": ", ".join(entry["claims"]),
+            }
+        )
+    # The ledger must account for every UNVERIFIABLE claim exactly once: a
+    # claim with a reason but no named input (or the reverse) is a drift the
+    # service must refuse to publish.
+    named = sum(row["n_claims"] for row in missing_rows)
+    unverifiable = sum(1 for row in claims_rows if row["verdict"] == "UNVERIFIABLE")
+    if named != unverifiable:
+        raise ValueError(
+            f"the refusal ledger covers {named} claims, the artifact has {unverifiable} "
+            "UNVERIFIABLE ones; rebuild the artifact with make audit"
+        )
+
     claims = pa.Table.from_pylist(claims_rows, schema=CLAIMS_SCHEMA)
     checks = pa.Table.from_pylist(checks_rows, schema=CHECKS_SCHEMA)
     coverage = pa.Table.from_pylist(coverage_rows, schema=COVERAGE_SCHEMA)
-    if claims.num_rows == 0 or checks.num_rows == 0 or coverage.num_rows == 0:
+    missing = pa.Table.from_pylist(missing_rows, schema=MISSING_SCHEMA)
+    if (
+        claims.num_rows == 0
+        or checks.num_rows == 0
+        or coverage.num_rows == 0
+        or missing.num_rows == 0
+    ):
         raise ValueError("empty external-claim tables; rebuild the artifact with make audit")
-    return claims, checks, coverage
+    return claims, checks, coverage, missing
 
 
 def source_tables() -> tuple[pa.Table, pa.Table, pa.Table, dict[str, str]]:
@@ -170,18 +210,19 @@ def source_tables() -> tuple[pa.Table, pa.Table, pa.Table, dict[str, str]]:
             "(scripts/audit_external_claims.py writes it)"
         )
     artifact = json.loads(ARTIFACT.read_text())
-    claims, checks, coverage = build_tables(artifact)
+    claims, checks, coverage, missing = build_tables(artifact)
     metadata = {
         "artifact_sha": ols.sha_file(ARTIFACT),
         "export_script_sha": ols.sha_file(__file__),
     }
-    return claims, checks, coverage, metadata
+    return claims, checks, coverage, missing, metadata
 
 
 def verify(
     claims: pa.Table,
     checks: pa.Table,
     coverage: pa.Table,
+    missing: pa.Table,
     metadata: dict[str, str],
 ) -> None:
     if not DATABASE.is_file():
@@ -192,22 +233,27 @@ def verify(
             "select * from checks order by claim_id, kind, label"
         ).to_arrow_table()
         actual_coverage = con.execute("select * from coverage order by series").to_arrow_table()
+        actual_missing = con.execute(
+            "select * from missing_inputs order by input desc"
+        ).to_arrow_table()
         actual_meta = dict(con.execute("select key, value from export_meta").fetchall())
     ordered = (
         claims.sort_by("id"),
         checks.sort_by([("claim_id", "ascending"), ("kind", "ascending"), ("label", "ascending")]),
         coverage.sort_by("series"),
+        missing.sort_by([("input", "descending")]),
     )
     if (
         not actual_claims.cast(CLAIMS_SCHEMA).equals(ordered[0])
         or not actual_checks.cast(CHECKS_SCHEMA).equals(ordered[1])
         or not actual_coverage.cast(COVERAGE_SCHEMA).equals(ordered[2])
+        or not actual_missing.cast(MISSING_SCHEMA).equals(ordered[3])
         or actual_meta != metadata
     ):
         raise ValueError("external_claims.duckdb stale or changed; run make external-claims")
     print(
         f"external claims: {claims.num_rows} audited claims, {checks.num_rows} checks, "
-        f"{coverage.num_rows} declared series verified"
+        f"{coverage.num_rows} declared series, {missing.num_rows} missing inputs verified"
     )
 
 
@@ -215,7 +261,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    claims, checks, coverage, metadata = source_tables()
+    claims, checks, coverage, missing, metadata = source_tables()
     if not args.check:
         DATABASE.parent.mkdir(parents=True, exist_ok=True)
         tmp = DATABASE.with_suffix(".tmp.duckdb")
@@ -225,13 +271,15 @@ def main() -> None:
             con.register("claims_derived", claims)
             con.register("checks_derived", checks)
             con.register("coverage_derived", coverage)
+            con.register("missing_derived", missing)
             con.execute("create or replace table claims as select * from claims_derived")
             con.execute("create or replace table checks as select * from checks_derived")
             con.execute("create or replace table coverage as select * from coverage_derived")
+            con.execute("create or replace table missing_inputs as select * from missing_derived")
             con.execute("create table export_meta(key varchar, value varchar)")
             con.executemany("insert into export_meta values (?, ?)", list(metadata.items()))
         tmp.replace(DATABASE)
-    verify(claims, checks, coverage, metadata)
+    verify(claims, checks, coverage, missing, metadata)
 
 
 if __name__ == "__main__":
