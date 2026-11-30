@@ -1,12 +1,29 @@
 ---
-title: Vivienda en España
+title: Vivienda en España y Europa
 ---
 
 <script>
   import { ajusteGrafico } from '../components/chartOptions.js';
 </script>
 
-# Precios, stock y población (2007–2025)
+# Vivienda en España y Europa
+
+¿Sube más el precio de compra en España que en otros países? ¿Dónde pesa más
+el coste del alquiler? ¿Coincide el crecimiento de los hogares con el del parque?
+Empieza por la pregunta. Europa permite comparar países con la misma definición;
+España permite bajar a comunidades y municipios con fuentes más detalladas.
+
+## Por dónde empezar
+
+| Si quieres saber… | Empieza aquí |
+| --- | --- |
+| **¿En qué se distingue España?** | [Compara vivienda en la UE](/europa/): precios de compra, autorizaciones, hogares y sobrecarga. |
+| **¿Crece el parque al ritmo de los hogares?** | [Qué significa déficit](/deficit/) · [La historia de España](/reportaje/). |
+| **¿A quién le cuesta más acceder a una vivienda?** | [Acceso y sobrecarga](/acceso/) · [Escenarios de compra](/compra/). |
+| **¿Qué pasa en mi municipio?** | [Busca tu municipio](/perfil/) · [Compara dos municipios](/comparar-municipios/). |
+| **¿Cuadran las cifras del debate?** | [Registro de afirmaciones públicas](/afirmaciones/) · [Prensa auditada](/prensa/). |
+
+## España: precios, stock y población (2007–2025)
 
 ```sql nacional_ultimo
 select anyo,
@@ -28,14 +45,6 @@ limit 1
 Último año publicado en la serie nacional: <Value data={nacional_ultimo} column=anyo fmt="0"/>. Las
 tres tarjetas sin año usan ese mismo año; el rango completo y la fuente de cada
 indicador están en la tabla de abajo.
-
-## Por dónde empezar
-
-| Si buscas… | Empieza aquí | Qué encontrarás |
-| --- | --- | --- |
-| **La historia completa** | [Reportaje: Más viviendas; más hogares todavía →](/reportaje/) | Auge, caída y brecha territorial (2007–2025), con fuentes y límites a la vista. |
-| **Contrastar el debate público** | [Registro de afirmaciones públicas →](/afirmaciones/) | Ocho cifras habituales contrastadas contra series oficiales y puentes metodológicos. |
-| **Datos de tu localidad** | [Busca tu municipio →](/perfil/) | Población, parque, alquiler e ingresos sin imputar ausencias (o [compara dos](/comparar-municipios/)). |
 
 ## Mapa del explorador
 

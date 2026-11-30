@@ -14,12 +14,16 @@
   export let files;
   export let definition;
   export let coverage;
+  export let isTable = false;
+  $: subject = isTable ? "esta tabla" : "este gráfico";
+  $: source = isTable ? "de la tabla" : "del gráfico";
 
   const methods = {
     reportaje: 'docs/methods.md',
     perfil: 'docs/municipal_profile.md',
     deficit: 'docs/deficit_explainer.md',
     alquiler: 'docs/occupancy_catalonia_deposit_balances.md',
+    europa: 'docs/sources.md#european-country-comparisons-eurostat',
     'comparar-municipios': 'docs/municipal_profile.md#matched-municipality-comparison',
     acceso: 'docs/housing_access.md',
     politica: 'docs/explorations/catalonia_rent_control.md',
@@ -67,7 +71,7 @@
 </script>
 
 <details class="evidence-panel" data-evidence-chart={chart}>
-  <summary aria-label={"¿De dónde sale este gráfico? " + definition}>¿De dónde sale este gráfico?</summary>
+  <summary aria-label={`¿De dónde sale ${subject}? ${definition}`}>¿De dónde sale {subject}?</summary>
   <div class="evidence-content">
     <p><strong>Definición.</strong> {definition}</p>
     <p><strong>Cobertura y límites.</strong> {coverage}</p>
@@ -95,11 +99,11 @@
       <p class="note">Celdas nulas por columna: {missing.map(item => `${item.column}: ${item.count}`).join(' · ')}. No se sustituyen por ceros.</p>
     {/if}
     <div class="downloads">
-      <button type="button" disabled={loading || !!error} on:click={() => download('csv')}>Descargar CSV del gráfico</button>
-      <button type="button" disabled={loading || !!error} on:click={() => download('json')}>Descargar JSON del gráfico</button>
+      <button type="button" disabled={loading || !!error} on:click={() => download('csv')}>Descargar CSV {source}</button>
+      <button type="button" disabled={loading || !!error} on:click={() => download('json')}>Descargar JSON {source}</button>
     </div>
     <p class="note">Se descargan las columnas indicadas, con su precisión original, sin formato visual ni filas de otras selecciones. CSV deja vacíos los nulos; JSON conserva <code>null</code>. CSV protege textos que podrían ejecutarse como fórmulas; JSON conserva el texto original.</p>
-    <h4>Consulta resuelta del gráfico</h4>
+    <h4>Consulta resuelta {source}</h4>
     <p class="note">Es la consulta de la página con la selección actual, no una copia mantenida aparte. Las tablas <code>housing</code>, <code>access</code> y los demás espacios de fuentes corresponden a las exportaciones SQL del repositorio.</p>
     <pre><code>{sql}</code></pre>
     <p><a href={"https://github.com/huaxel/spanish-housing-data-analysis/blob/main/" + method}>Método e implementación</a> · <a href="https://github.com/huaxel/spanish-housing-data-analysis/tree/main/evidence/sources">Exportaciones SQL de las fuentes</a> · <a href="https://github.com/huaxel/spanish-housing-data-analysis/blob/main/data/input_manifest.json">Manifiesto de entradas</a></p>

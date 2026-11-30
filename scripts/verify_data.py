@@ -18,7 +18,7 @@ from spanish_housing.data_paths import MANIFEST, MARTS_DB, PROCESSED  # noqa: E4
 
 # Routes whose meta description states the national span, not a narrower window.
 FRONT_DOOR_META = ("index.html", "ccaa/index.html", "reportaje/index.html")
-# Pages whose H1/footer state the national span derived from mart_ccaa_anual.
+# Pages whose footers state the national span derived from mart_ccaa_anual.
 FRONT_DOOR_FOOTERS = ("index.md", "ccaa.md", "comparar.md")
 
 
@@ -26,14 +26,13 @@ def front_door_span(span: str) -> list[str]:
     """Front-door prose states the national coverage span; the marts decide it.
 
     The last published year already renders from the query, so a new year needs
-    no edit there — but the H1, the footers and the meta descriptions are prose,
+    no edit there — but the Spain heading, the footers and the meta descriptions are prose,
     and they drifted silently the last time a year landed.
     """
     problems = []
     index = (ROOT / "evidence/pages/index.md").read_text(encoding="utf-8")
     for needle in (
-        f"# Precios, stock y población ({span})",
-        f"brecha territorial ({span})",
+        f"## España: precios, stock y población ({span})",
         f'coverage="cobertura nacional {span}"',
     ):
         if needle not in index:

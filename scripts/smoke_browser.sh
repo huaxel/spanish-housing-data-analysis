@@ -92,7 +92,8 @@ for _ in 1 2 3; do
 done
 
 fail=0
-check_page "/"           8 "Precios, stock" "Datos y cobertura" "Sigue la historia" "El dato de 2021 cambia a ECP" || fail=1
+check_page "/"           8 "precios, stock y población" "Datos y cobertura" "Sigue la historia" "El dato de 2021 cambia a ECP" || fail=1
+check_page "/europa/" 8 "España en el tiempo" "Países de referencia" "Año de comparación" "Grecia" || fail=1
 check_page "/ccaa/"      7 "Comunidades autónomas" "Madrid, Comunidad de" || fail=1
 # NOTE: dev renders query-inspector chrome ('N records ...') that static
 # builds omit — assert shipped content only, valid against both.

@@ -17,8 +17,12 @@ DEFAULT_CARD = "default.png"
 
 DESCRIPTIONS = {
     "index.html": (
-        "Precios, stock de vivienda y población en España 2007–2025: "
-        "IPV, valor tasado, viviendas por 1.000 habitantes, esfuerzo de renta y crédito."
+        "Vivienda en España y Europa: compara países con Eurostat y explora en España "
+        "los precios, el parque y los hogares por territorio (2007–2025)."
+    ),
+    "europa/index.html": (
+        "Compara vivienda en la UE con Eurostat: precios de compra, autorizaciones, "
+        "hogares y sobrecarga de costes en el alquiler de mercado."
     ),
     "alquiler/index.html": (
         "Registro del alquiler en España: contratos declarados en el IRPF (SERPAVI "

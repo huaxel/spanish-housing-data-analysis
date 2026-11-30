@@ -55,6 +55,7 @@ COVERED_DOCS = [
     # Component config attributes are stripped by strip_component_config(),
     # which is what had left INE codes and chart sizes looking like results.
     "evidence/pages/index.md",
+    "evidence/pages/europa.md",
     "evidence/pages/ccaa.md",
     "evidence/pages/comparar.md",
     "evidence/pages/comparar-municipios.md",
@@ -163,6 +164,9 @@ COVERED_DOCS = [
 # parameters, census anchors quoted for provenance rather than as findings.
 # Each entry: (value, reason). Years 1990-2030 are skipped globally.
 ALLOW = {
+    "evidence/pages/europa.md": (
+        (40.0, "definition: EU-SILC overburden threshold, not an observed rate"),
+    ),
     # Construction-era labels sit below the audit's 1990 year window, and that
     # window cannot be widened: claims legitimately pin pre-1990 years
     # (province-db rest median year = 1986), which
@@ -1384,6 +1388,9 @@ def claim_groups() -> list[tuple[float, float, str]]:
 # Narrow docs list them; wide ones are ANY, which is a visible exemption
 # rather than a check that cannot fail.
 ORIGINS: dict[str, tuple[str, ...]] = {
+    # Empty tuple is the strictest entry: no claim group may be quoted, so every
+    # non-year number on the page has to be allowlisted.
+    "evidence/pages/europa.md": (),
     "docs/synthesis.md": (ANY,),
     "docs/housing_access.md": (
         "CLAIMS:synthesis",

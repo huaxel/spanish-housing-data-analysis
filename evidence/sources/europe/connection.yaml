@@ -1,0 +1,4 @@
+name: europe
+type: duckdb
+options:
+  filename: '../../../data/processed/europe.duckdb'

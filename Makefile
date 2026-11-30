@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers external-claims proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
+.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers europe europe-refresh external-claims proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
 
 sync:
 	uv sync --group dev
@@ -59,6 +59,7 @@ fetch:
 	uv run python scripts/fetch_censo_secciones.py
 	uv run python scripts/fetch_rmdvp.py
 	uv run python scripts/fetch_mivau_terminadas.py
+	uv run python scripts/build_europe.py --refresh
 	uv run python scripts/fetch_adrh.py
 	uv run python scripts/fetch_sevilla_income.py
 	uv run python scripts/build_sevilla_2021.py
@@ -101,6 +102,7 @@ build:
 	uv run python scripts/export_chart_provenance.py
 
 verify:
+	uv run python scripts/build_europe.py --check
 	uv run python scripts/verify_data.py
 	uv run python scripts/verify_housing_overburden.py
 	uv run python scripts/verify_housing_conditions.py
@@ -141,7 +143,15 @@ verify:
 	uv run python scripts/build_claim_ledger.py --check
 	uv run python scripts/export_chart_provenance.py --check
 
+europe:
+	uv run python scripts/build_europe.py
+
+europe-refresh:
+	uv run python scripts/build_europe.py --refresh
+	uv run python scripts/export_chart_provenance.py
+
 audit: audit-docs
+	uv run python scripts/build_europe.py --check
 	uv run python scripts/audit_claims.py
 	uv run python scripts/audit_external_claims.py
 	uv run python scripts/export_external_claims.py
@@ -252,7 +262,7 @@ evidence-dev:
 	  fi; \
 	  exit $$rc
 
-_evidence-dev: evidence-dev-scaffold
+_evidence-dev: evidence-dev-scaffold europe
 	uv run python scripts/export_deficit.py
 	uv run python scripts/export_profile_income.py
 	uv run python scripts/export_rental_registers.py
@@ -273,7 +283,7 @@ evidence-build:
 	  fi; \
 	  exit $$rc
 
-_evidence-build:
+_evidence-build: europe
 	uv run python scripts/invert_tourist.py --check
 	uv run python scripts/export_inference.py
 	uv run python scripts/fetch_cadastre_stock.py --check

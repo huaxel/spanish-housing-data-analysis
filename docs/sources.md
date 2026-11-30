@@ -81,6 +81,72 @@ Table IDs were resolved via `OPERACIONES_DISPONIBLES` + `TABLAS_OPERACION`
 (see `scripts/ine_discover.py`), not copied from search snippets — two
 snippet-suggested IDs (67202/67232) turned out to be unrelated tables.
 
+## European country comparisons (Eurostat)
+
+`/europa/` compares current EU members during 2015–2025. `make europe-refresh`
+records the exact requests and input hashes; `make europe` builds the sidecar
+offline. The annual snapshot uses indicator-specific, unweighted medians of other
+countries with data. The selected country's history ignores the year picker and
+labels source breaks rather than interpreting differences across them.
+
+- `prc_hpi_a`: nominal changes in transaction prices relative to each country's 2015 index. Real growth divides the purchase-price growth factor by annual all-items HICP (`prc_hicp_ainr`, `TOTAL`, `INX_A_AVG`). This does not compare price levels or purchasing affordability.
+- Price-to-income divides the nominal price growth factor by growth in household gross disposable income per resident: `nasa_10_nf_tr` (`B6G`, `RECV`, `S14`, `CP_MNAC`) over `nama_10_pe` (`POP_NC`, `THS_PER`). The denominator is annual-average national-accounts population, not January population.
+- `prc_hicp_ainr` (`CP0411`): main-residence rents actually paid, including existing tenancies, not asking rents or new leases alone. Real rent growth divides by the national all-items HICP growth factor.
+- `ilc_lvho07c`: EU-SILC overburden for all residents and market renters separately. `ilc_lvho07b` compares national income quintiles with a common set of complete peers within each year. Multiplying market-renter overburden by the market-renter population share (`ilc_lvho02`) and dividing by 100 estimates joint exposure. The endpoint decomposition weights each component change by the mean of the other component, not a causal effect.
+- `ilc_lvho02` also provides the full person-level tenure mix (`OWN`, `RENT_MKT`, `RENT_FR`, all income groups and household types). `RENT_FR` includes reduced-rent and rent-free households, not just social rentals. Complete shares must sum to 100 within rounding tolerance; incomplete observations are kept blank. The reference for the market share uses other countries with all three shares available.
+- `ilc_lvho05a` and `ilc_lvho05c`: shares living below Eurostat's room standard for the whole population and among market renters. These are not joint estimates of cost and space problems. `yth_demo_030` estimates leaving-home age from EU-LFS co-residence profiles, not observed individual departures; the total is published separately from the sex breakdown.
+- `sts_cobp_a`: authorised dwellings in residential buildings excluding residences for communities. Permits and net household additions (`lfst_hhnhtych`) are scaled by January 1 population (`demo_pjan`). Neither approvals nor their difference from net household additions measure a housing deficit.
+
+The tenure contribution table splits ownership into with and without a loan
+and pairs each of the four shares with its matching conditional overburden
+rate. Their product divided by 100 estimates the contribution in percentage
+points. The sum is shown only when all four terms and the published total are
+present. The difference is shown, not allocated or assumed to be rounding.
+This is not a causal or counterfactual decomposition.
+
+Missing endpoints and post-base breaks suppress cumulative changes. Rate snapshots
+retain source observations and flags. The fixed historical buy-price/renter-burden
+and price-to-income cohorts have separate eligibility rules, requiring all years,
+applying the same rules to Spain and excluding it from their peer medians.
+
+### Standardized mortgage scenario
+
+`ecb_mir_mortgages.csv` pins monthly ECB MIR new-business housing-loan AAR/NDER
+(`B.A2C.A.R.A.2250.EUR.N`, including renegotiations) for euro-area members in 2015.
+Use the mean of all twelve monthly rates. Convert annual percent `r` to monthly
+`i = (1 + r/100)^(1/12) − 1`; the payment factor over `n` months is
+`i / (1 − (1+i)^(-n))`, or `1/n` at zero. Multiply the price-to-income growth
+factor by the current-to-base payment-factor ratio and subtract one. The financed
+share is constant. The primary term is 25 years; Spain's 15/25/35-year sensitivity
+compares 2023 and 2025 against the corresponding 2015 baseline. This is not observed
+burden, a loan offer, or total interest. Taxes, fees, insurance and credit constraints
+are excluded.
+
+### National completions pilot
+
+The 2021–2025 pilot is separate from permits and is not a harmonized ranking.
+Germany uses Destatis completions in new buildings; Spain uses MIVAU free-market
+completions and protected final approvals with complete province-months; Ireland
+uses CSO NDQ01 all-types unadjusted totals for four complete quarters; Portugal
+uses INE 0000076 annual family dwellings in new buildings. All are scaled by
+Eurostat January 1 population. These sources cannot identify permit conversion.
+
+### Reuse and attribution
+
+Every publisher keeps its own terms; none of them licenses the rest of this
+repository. Eurostat data are reused with the source acknowledged under the
+Commission reuse decision (2011/833/EU). ECB statistical data are reused with
+the source quoted; the twelve-month mean of the MIR series is a modification,
+as the price-to-income ratios and population scaling are, and the pages state
+the calculation instead of presenting the published series. Destatis
+completions fall under Datenlizenz Deutschland – Namensnennung 2.0
+(`dl-de/by-2-0`). The CSO permits reuse of its statistics with acknowledgement,
+and datasets it publishes on data.gov.ie carry the Irish CC BY 4.0 open-data
+licence. INE Portugal publishes under CC BY 4.0 with the credit line
+"Fonte: Instituto Nacional de Estatística, IP – Portugal". Derived figures here
+should be credited to the publisher of the underlying series; re-check each
+licence before redistributing the pinned raw payloads.
+
 ## EU-SILC housing-cost overburden (Eurostat, national Spain)
 
 Added 2026-10-08. `ilc_lvho07a` (age, total sex/poverty status),

@@ -10,6 +10,8 @@ limitations. Causal estimation and price forecasting are extensions, not v1.
 
 ## Start here
 
+- [Vivienda en Europa](evidence/pages/europa.md) — EU comparisons of purchase prices, income, rent, living conditions and supply. `make europe-refresh` fetches and pins the inputs; `make europe` rebuilds offline.
+
 - [Project plan](docs/project_plan.md)
 - [Roadmap: causal, comparative, parcel-level](docs/roadmap.md) — three ambitious directions with first proofs and kill criteria (fetchers scaffolded: `fetch_zmrt_national.py`, `fetch_eurostat_nuts2.py`, `fetch_cadastre_all_capitals.py`)
 - [Auditing other people's housing claims](docs/claim_audits.md) — quote verbatim, restate, recompute from pinned data; every "al día" figure and one national headline, checked (`make audit`)
@@ -137,6 +139,7 @@ All municipal €/m² are nominal unless stated; Madrid in 2025 euros: capital
 
 ## License
 
-Code license TBD — ask before reusing. Data © their publishers (INE,
-MIVAU, Diputació de Barcelona, datos.comunidad.madrid); see
-[Sources](docs/sources.md) for terms and attribution.
+Code license TBD — ask before reusing. Data © their publishers (INE, INE
+Portugal, MIVAU, Diputació de Barcelona, datos.comunidad.madrid, Eurostat,
+ECB, Destatis, CSO Ireland); see [Sources](docs/sources.md) for terms and
+attribution.

@@ -199,6 +199,24 @@
     "data/raw/ecv_access_79643.csv": "42cb8188c344dede3f2ac289b8c6218f41ec335d851917e0c6b421c9dec6a36a",
     "data/raw/ecv_access_79644.csv": "b339697fad32470ca2dd0005322337644106954770bdbe1e5b26ac5b94b8d607",
     "data/raw/ecv_access_79645.csv": "bc7996391966e8ad06cd7c8f4d566e4c82a82149a9e4bf410e7e3329136bfc68",
+    "data/raw/europe/completions_de.html": "bcb2ed1e401a11f284712cdeb2b070358757741c9f2ea1309013a503f7fa443a",
+    "data/raw/europe/completions_ie.json": "d702e0387800c040d3c02deacc4954410e31fc3855de97572b6c5cc1d0b294b4",
+    "data/raw/europe/completions_pt.json": "ba97550a91b7a7436e03bfb241b83b3173d1d21f225cee4eddb94c76571d95b8",
+    "data/raw/europe/demo_pjan.json": "3a786765e9bf32faea8d150ee325f653bb7f8cfbd121267b515e0f643cecccde",
+    "data/raw/europe/ecb_mir_mortgages.csv": "0d8ac2cc421a0e98fe35233d3087b8388d7bbcf18e39a2d2a765aa923c618bb2",
+    "data/raw/europe/ilc_lvho02.json": "04a4a050264b4babc56715040491f5c63165a9ea2208a3566cfa022194f2620e",
+    "data/raw/europe/ilc_lvho05a.json": "5d7c8b19ee0f1af7af8b1dfbeb42c1629a6aef3942117a3bef95c2c09b9d4e0a",
+    "data/raw/europe/ilc_lvho05c.json": "c15d4db3eaf018c2ac315e927025c8d667e5d48a1ac873d518ffc2b494781364",
+    "data/raw/europe/ilc_lvho07b.json": "7d67386e90f3eeb9217410e0f5ad29a36af3f3f5e62768e51208e3f7b87086d3",
+    "data/raw/europe/ilc_lvho07c.json": "16109f673803a7c2c60ef0ff9d33ba2b255cd4cabf119f8912897db442ac73bd",
+    "data/raw/europe/lfst_hhnhtych.json": "25ae67c29a09026d66dcdad1516d649e3f54a43314c51252b24cb1b233e79a2c",
+    "data/raw/europe/nama_10_pe.json": "5bf003343745305097e248997c03dc848645900d7401a47d353078cdcfb02cf8",
+    "data/raw/europe/nasa_10_nf_tr.json": "cc1f37990b659a9e8e6a1fa0281a90168a862f3da429959d530ec83864668fe9",
+    "data/raw/europe/prc_hicp_ainr.json": "69162fb8a230db9195b7c1911ef2c8dca3bd0f25d2a91bb765afd57f8f16d7fd",
+    "data/raw/europe/prc_hicp_ainr_cp0411.json": "3a72ad1bc2b597fd8345f0b1362e06f1aff0f6e0dd3bab30beac320160c41b2a",
+    "data/raw/europe/prc_hpi_a.json": "e0c639149959d8a1fc4a8bc867f28d061f32d4b8e7436e006b39defb132f9e91",
+    "data/raw/europe/sts_cobp_a.json": "afc5a5d9fa9a122cd8e3117e37d298abcc3ab99a816ac54f36c253a8b75e9245",
+    "data/raw/europe/yth_demo_030.json": "47a9748fecbdcb67a7a18d94a2d458ed7810cadf9bb3e5add3db78f7f2c2774e",
     "data/raw/eurostat_ilc_lvho05a_ES.json": "724d02c14b96e9a89a20bba715097699e51d19af9013cd70f9389750b346d3eb",
     "data/raw/eurostat_ilc_lvho05c_ES.json": "843b6a3ad252650651c260a9815705cb3075d4c3ea315b3eea04016ef41ecbfb",
     "data/raw/eurostat_ilc_lvho05d_ES.json": "2e3534ae20ba4bfcc8a741a9e66b3cb05d02c53777af62fca1c6b83adf4453c1",
@@ -563,7 +581,7 @@
     "data/raw/vut_municipal_39366.json": "3525a09bcb4b55f8f2eb59dc47c89b8b44cc41930a4136020bd51bd40e7bd299",
     "evidence/static/geo/sevilla_barrios.geojson": "bef1b37033d41b4c9a7aa35fe98a4245a73623dc789e8ac538ee5a6f7906c396"
   },
-  "snapshot_date": "2026-11-29",
+  "snapshot_date": "2026-11-30",
   "sources": {
     "data/processed/ecv_joint_burden.duckdb": {
       "accessed": "2026-11-29",
@@ -1750,6 +1768,96 @@
       "note": "JAXI tpx=79645; national grain plus CCAA cut in 79637 only",
       "publisher": "INE, ECV 2025 housing-access module",
       "url": "https://www.ine.es/jaxi/files/tpx/csv_bd/79645.csv"
+    },
+    "data/raw/europe/completions_de.html": {
+      "accessed": "2026-11-30",
+      "publisher": "Destatis",
+      "url": "https://www.destatis.de/EN/Themes/Economic-Sectors-Enterprises/Construction/Tables/construction-work.html"
+    },
+    "data/raw/europe/completions_ie.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Central Statistics Office (Ireland)",
+      "url": "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/NDQ01/JSON-stat/2.0/en"
+    },
+    "data/raw/europe/completions_pt.json": {
+      "accessed": "2026-11-30",
+      "publisher": "INE Portugal",
+      "url": "https://www.ine.pt/ine/json_indicador/pindica.jsp?op=2&varcd=0000076&lang=PT&Dim1=S7A2021,S7A2022,S7A2023,S7A2024,S7A2025&Dim2=PT&Dim3=T"
+    },
+    "data/raw/europe/demo_pjan.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjan?lang=EN&freq=A&age=TOTAL&sex=T&unit=NR&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/ecb_mir_mortgages.csv": {
+      "accessed": "2026-11-30",
+      "publisher": "European Central Bank",
+      "url": "https://data-api.ecb.europa.eu/service/data/MIR/M.AT+BE+CY+DE+EE+ES+FI+FR+GR+IE+IT+LT+LU+LV+MT+NL+PT+SI+SK.B.A2C.A.R.A.2250.EUR.N?startPeriod=2015-01&endPeriod=2025-12&format=csvdata"
+    },
+    "data/raw/europe/ilc_lvho02.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho02?lang=EN&freq=A&rskpovth=TOTAL&hhcomp=TOTAL&tenure=OWN&tenure=OWN_L&tenure=OWN_NL&tenure=RENT_MKT&tenure=RENT_FR&unit=PC&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/ilc_lvho05a.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho05a?lang=EN&freq=A&unit=PC&rskpovth=TOTAL&age=TOTAL&sex=T&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/ilc_lvho05c.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho05c?lang=EN&freq=A&unit=PC&tenure=RENT_MKT&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/ilc_lvho07b.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho07b?lang=EN&freq=A&unit=PC&quant_inc=QU1&quant_inc=QU2&quant_inc=QU3&quant_inc=QU4&quant_inc=QU5&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/ilc_lvho07c.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ilc_lvho07c?lang=EN&freq=A&unit=PC&tenure=TOTAL&tenure=OWN_L&tenure=OWN_NL&tenure=RENT_MKT&tenure=RENT_FR&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/lfst_hhnhtych.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/lfst_hhnhtych?lang=EN&freq=A&agechild=TOTAL&n_child=TOTAL&phhcomp=TOTAL&unit=THS_HH&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/nama_10_pe.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10_pe?lang=EN&freq=A&unit=THS_PER&na_item=POP_NC&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/nasa_10_nf_tr.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nasa_10_nf_tr?lang=EN&freq=A&unit=CP_MNAC&direct=RECV&na_item=B6G&sector=S14&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/prc_hicp_ainr.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_ainr?lang=EN&freq=A&unit=INX_A_AVG&coicop18=TOTAL&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/prc_hicp_ainr_cp0411.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hicp_ainr?lang=EN&freq=A&unit=INX_A_AVG&coicop18=CP0411&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/prc_hpi_a.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/prc_hpi_a?lang=EN&freq=A&purchase=TOTAL&unit=I25_A_AVG&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/sts_cobp_a.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_cobp_a?lang=EN&freq=A&indic_bt=BPRM_DW&cpa2_1=CPA_F41001_X_410014&s_adj=NSA&unit=THS&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
+    },
+    "data/raw/europe/yth_demo_030.json": {
+      "accessed": "2026-11-30",
+      "publisher": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/yth_demo_030?lang=EN&freq=A&unit=AVG&sex=T&sex=M&sex=F&geo=AT&geo=BE&geo=BG&geo=HR&geo=CY&geo=CZ&geo=DK&geo=EE&geo=FI&geo=FR&geo=DE&geo=EL&geo=HU&geo=IE&geo=IT&geo=LV&geo=LT&geo=LU&geo=MT&geo=NL&geo=PL&geo=PT&geo=RO&geo=SK&geo=SI&geo=ES&geo=SE&sinceTimePeriod=2015&untilTimePeriod=2025"
     },
     "data/raw/eurostat_ilc_lvho05a_ES.json": {
       "accessed": "2026-11-28",

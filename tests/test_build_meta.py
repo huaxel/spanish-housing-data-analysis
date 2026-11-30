@@ -31,16 +31,16 @@ def test_card_for_routes_to_existing_assets():
 
 
 def test_front_door_states_one_year_span_everywhere():
-    """The H1, the three footers and the meta descriptions carry the same span.
+    """The Spain section heading, the three footers and the meta descriptions carry the same span.
 
     `make verify` pins that span to the marts; this pins the prose copies to each
     other so a partial edit fails without needing built data.
     """
     index = (ROOT / "evidence/pages/index.md").read_text(encoding="utf-8")
-    match = re.search(r"^# Precios, stock y población \((\d{4}–\d{4})\)$", index, re.M)
-    assert match, "index H1 no longer states a year span"
+    match = re.search(r"^## España: precios, stock y población \((\d{4}–\d{4})\)$", index, re.M)
+    assert match, "Spain section no longer states a year span"
     span = match[1]
-    assert f'coverage="cobertura nacional {span}"' in index, "footer coverage drifts from the H1"
+    assert f'coverage="cobertura nacional {span}"' in index, "footer and Spain section drift"
     for name in ("index.md", "ccaa.md", "comparar.md"):
         text = (ROOT / "evidence/pages" / name).read_text(encoding="utf-8")
         footers = [line for line in text.splitlines() if line.startswith("<SnapshotFooter")]
@@ -58,7 +58,7 @@ def test_every_year_bearing_description_is_classified():
     in prose; without this, adding one silently opts out of the window check.
     """
     index = (ROOT / "evidence/pages/index.md").read_text(encoding="utf-8")
-    span = re.search(r"^# Precios, stock y población \((\d{4}–\d{4})\)$", index, re.M)[1]
+    span = re.search(r"^## España: precios, stock y población \((\d{4}–\d{4})\)$", index, re.M)[1]
     year_range = re.compile(r"\d{4}[–-]\d{4}")
     unclassified = {
         route: desc

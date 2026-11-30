@@ -54,7 +54,7 @@ alive "dev prensa"       "$LOCAL/prensa/"
 alive "dev microsimulacion" "$LOCAL/microsimulacion/"
 alive "tailnet comparar"  "http://$TAILNET_IP:3000/comparar/"
 
-content evidence/build/index.html          "build nacional"     "Precios, stock"
+content evidence/build/index.html          "build nacional"     "precios, stock y población"
 content evidence/build/ccaa/index.html     "build comunidades"  "Comunidades aut"
 content evidence/build/comparar/index.html "build comparar"     "Resumen del periodo"
 content evidence/build/municipios/index.html "build municipios" "la capital se despega"
