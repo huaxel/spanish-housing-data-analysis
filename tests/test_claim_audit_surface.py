@@ -1425,3 +1425,21 @@ def test_the_doc_states_the_quote_measure():
     for key, value in counts.items():
         assert words[value] in prose, f"the document does not state {key} ({value})"
     assert "How much of a verdict is on the page" in prose
+
+
+def test_a_fall_the_quote_states_in_words_is_still_quoted():
+    """«descendió un 45,4%» prints 45,4; the record asserts −45,4.
+
+    The sign lives in the verb, not in the characters, so the comparison is on
+    magnitudes. Without that, every fall the corpus audits would report as
+    unquoted while the sentence sat in front of the reader.
+    """
+    record = audit.Record(
+        id="synthetic",
+        source="synthetic",
+        url="https://example.invalid",
+        quote="La cifra ha descendido un 45,4% respecto al año anterior.",
+        proposition="p",
+        checks=(audit.Check("variación %", "select 1", -45.4),),
+    )
+    assert audit.evaluate(record, con=None)["checks"][0]["quoted"] is True
