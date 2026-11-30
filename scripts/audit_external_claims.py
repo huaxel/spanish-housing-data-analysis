@@ -791,6 +791,13 @@ class Record:
     # makes the decision reviewable, and a test refuses a reprint that also
     # owns a record.
     reprints: tuple[str, ...] = ()
+    # How the quote was obtained, because "care, not access, decides most
+    # verdicts" is a claim about this corpus that cannot be measured while the
+    # mode is prose: "direct" is a page read by an automated fetch, "indexed"
+    # is text pinned from a search index because the site refused. Empty is
+    # unrecorded, which is every record mined before this field; the ratchet is
+    # that new ones cannot be.
+    access: str = ""
 
 
 RECORDS: tuple[Record, ...] = (
@@ -7102,6 +7109,134 @@ RECORDS: tuple[Record, ...] = (
             "cuándo se escribió.",
         ),
     ),
+    Record(
+        id="alquigest-irav-tabla-2026",
+        accessed="2026-11-30",
+        source="Alquigest, guía del IRAV actualizada 2026-11-15 (tabla del INE)",
+        url="https://alquigest.com/noticias/actualizacion-renta-alquiler-irav-ipc/",
+        quote=(
+            "Estos son los valores del IRAV publicados en 2026, junto al IPC "
+            "general del mismo mes, para que veas la diferencia entre ambos "
+            "índices: […] Fuente: INE. Datos definitivos de octubre publicados el "
+            "13/11/2026."
+        ),
+        proposition=(
+            "Tabla del IRAV mensual de 2026, con el IPC general del mismo mes a un "
+            "decimal: enero 2,14 / 2,3; febrero 2,16 / 2,3; marzo 2,47 / 3,4; "
+            "abril 2,40 / 3,2; mayo 2,48 / 3,2; junio 2,44 / 3,2; julio 2,49 / 3,6; "
+            "agosto 2,47 / 4,3; septiembre 2,54 / 4,9; octubre 2,57 / 4,9."
+        ),
+        checks=(
+            Check("IRAV enero % (la tabla: 2,14)", _irav(2026, 1), 2.14, 0.005),
+            Check("IRAV febrero % (la tabla: 2,16)", _irav(2026, 2), 2.16, 0.005),
+            Check("IRAV marzo % (la tabla: 2,47)", _irav(2026, 3), 2.47, 0.005),
+            Check("IRAV abril % (la tabla: 2,40)", _irav(2026, 4), 2.40, 0.005),
+            Check("IRAV mayo % (la tabla: 2,48)", _irav(2026, 5), 2.48, 0.005),
+            Check("IRAV junio % (la tabla: 2,44)", _irav(2026, 6), 2.44, 0.005),
+            Check("IRAV julio % (la tabla: 2,49)", _irav(2026, 7), 2.49, 0.005),
+            Check("IRAV agosto % (la tabla: 2,47)", _irav(2026, 8), 2.47, 0.005),
+            Check("IRAV septiembre % (la tabla: 2,54)", _irav(2026, 9), 2.54, 0.005),
+            Check("IRAV octubre % (la tabla: 2,57)", _irav(2026, 10), 2.57, 0.005),
+            Check(
+                "IPC enero % (la tabla: 2,3)",
+                f"select {_ipc_rate('Nacional', 2026, 1)}",
+                2.3,
+                0.055,
+            ),
+            Check(
+                "IPC febrero % (la tabla: 2,3)",
+                f"select {_ipc_rate('Nacional', 2026, 2)}",
+                2.3,
+                0.055,
+            ),
+            Check(
+                "IPC marzo % (la tabla: 3,4)",
+                f"select {_ipc_rate('Nacional', 2026, 3)}",
+                3.4,
+                0.055,
+            ),
+            Check(
+                "IPC abril % (la tabla: 3,2)",
+                f"select {_ipc_rate('Nacional', 2026, 4)}",
+                3.2,
+                0.055,
+            ),
+            Check(
+                "IPC mayo % (la tabla: 3,2)", f"select {_ipc_rate('Nacional', 2026, 5)}", 3.2, 0.055
+            ),
+            Check(
+                "IPC junio % (la tabla: 3,2)",
+                f"select {_ipc_rate('Nacional', 2026, 6)}",
+                3.2,
+                0.055,
+            ),
+            Check(
+                "IPC julio % (la tabla: 3,6)",
+                f"select {_ipc_rate('Nacional', 2026, 7)}",
+                3.6,
+                0.055,
+            ),
+            Check(
+                "IPC agosto % (la tabla: 4,3)",
+                f"select {_ipc_rate('Nacional', 2026, 8)}",
+                4.3,
+                0.055,
+            ),
+            Check(
+                "IPC septiembre % (la tabla: 4,9)",
+                f"select {_ipc_rate('Nacional', 2026, 9)}",
+                4.9,
+                0.055,
+            ),
+            Check(
+                "IPC octubre % (la tabla: 4,9)",
+                f"select {_ipc_rate('Nacional', 2026, 10)}",
+                4.9,
+                0.055,
+            ),
+        ),
+        context_checks=(
+            Check(
+                "filas del IPC cuyo valor impreso no es el redondeo a un decimal de "
+                "la serie clavada (la tabla imprime lo que redondea)",
+                "select count(*) from ("
+                "  values (1, 2.3), (2, 2.3), (3, 3.4), (4, 3.2), (5, 3.2),"
+                "         (6, 3.2), (7, 3.6), (8, 4.3), (9, 4.9), (10, 4.9)"
+                ") as printed(mes, valor)"
+                f" join (select mes, ipc_pct from ({_irav_vs_ipc(2026)}) as q) as s"
+                "  on s.mes = printed.mes"
+                " where abs(printed.valor - round(s.ipc_pct, 1)) > 1e-9",
+                0,
+                0,
+            ),
+        ),
+        sources=("irav", "ipc_mensual"),
+        access="direct",
+        caveats=(
+            "La columna del IRAV reproduce los diez valores al céntimo, y la del IPC "
+            "es la serie clavada impresa a un decimal: el audit compara con una banda "
+            "de ±0,055, que es lo que un número con un decimal puede sostener, y "
+            "ninguna fila la usa entera — la mayor distancia es 0,033 en octubre.",
+            "Las diez filas del IPC son el redondeo ordinario de la serie: 3,4497 se "
+            "imprime 3,4 y 3,2475 se imprime 3,2, que es lo que da redondear al "
+            "decimal más cercano sin ninguna regla especial. Es una tabla bien "
+            "construida, y es el primer registro del corpus cuya afirmación es una "
+            "tabla entera decidida fila a fila: veinte comprobaciones, una por celda "
+            "de las dos columnas.",
+            "La pieza tiene otro registro —`alquigest-irav-bajo-ipc-2026`, sobre la "
+            "frase «en 2026 se ha mantenido siempre por debajo»— así que Alquigest no "
+            "es un reprint: es una fuente con dos afirmaciones propias. El nivel de "
+            "octubre (2,57) y el recuento de 17 meses que la guía también repite ya "
+            "están decididos en los registros de idealista, y por eso no se cuentan "
+            "aquí.",
+            "Lo que la tabla no decide es lo que la ley decide: el 2% del RDL 29/2026 "
+            "y el techo del IRAV con acuerdo son texto legal, no serie, y el audit los "
+            "lee como contexto. La guía fecha la entrada en vigor de la Ley de "
+            "Vivienda el 26 de mayo de 2023 y Europapress la fechó el 25; esa "
+            "discrepancia es sobre el BOE, no sobre los índices, y el audit no la "
+            "califica.",
+        ),
+    ),
 )
 
 
@@ -7185,6 +7320,10 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
             f"{record.id}: a claim names a missing input exactly when it is "
             "UNVERIFIABLE — set `missing=` with `unverifiable=`, or neither"
         )
+    if record.access not in ("", "direct", "indexed"):
+        raise SystemExit(
+            f"{record.id}: access {record.access!r} is not one of '', 'direct', 'indexed'"
+        )
     if record.missing is not None and record.missing not in MISSING:
         raise SystemExit(
             f"{record.id}: missing input '{record.missing}' is not declared in MISSING"
@@ -7210,6 +7349,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         "sources": list(record.sources),
         "caveats": list(record.caveats),
         "reprints": list(record.reprints),
+        "access": record.access,
     }
 
 
@@ -7697,6 +7837,11 @@ def _write_summary(
         ],
         "fractions": [list(item) for item in sorted(fractions.items())],
         "tolerance": tolerance_margins(results),
+        "access": {
+            "direct": sum(1 for r in results if r["access"] == "direct"),
+            "indexed": sum(1 for r in results if r["access"] == "indexed"),
+            "unrecorded": sum(1 for r in results if r["access"] == ""),
+        },
         "prose": prose_coverage(results),
         "coverage": sorted([key, len(entry["claims"])] for key, entry in coverage_report.items()),
         # The tallies above say how many; this says which. Without it a reader

@@ -3,25 +3,25 @@
     "script": "scripts/audit_external_claims.py",
     "note": "Committed so the docs' pinned tables can be checked without a built pipeline. Regenerate with `make audit`; the surface tests compare it against both the docs and, when the marts are present, the artifact."
   },
-  "n_claims": 118,
-  "n_required_checks": 207,
+  "n_claims": 119,
+  "n_required_checks": 227,
   "verdicts": {
     "PARTIAL": 16,
     "REFUTED": 11,
-    "SUPPORTED": 49,
+    "SUPPORTED": 50,
     "UNVERIFIABLE": 42
   },
   "accessed": {
     "2026-11-29": 108,
-    "2026-11-30": 10
+    "2026-11-30": 11
   },
   "pieces": [
     [
-      1,
+      2,
       [
         [
           "SUPPORTED",
-          1
+          2
         ]
       ]
     ],
@@ -525,6 +525,10 @@
       1
     ],
     [
+      "20/20",
+      1
+    ],
+    [
       "3/3",
       10
     ],
@@ -550,28 +554,28 @@
     ]
   ],
   "tolerance": {
-    "passed": 173,
+    "passed": 193,
     "exact": 57,
     "buckets": [
       [
         "[0.9,1]",
-        4
+        5
       ],
       [
         "[0.5,0.9)",
-        24
+        27
       ],
       [
         "[0.2,0.5)",
-        20
+        24
       ],
       [
         "<0.2",
-        68
+        80
       ]
     ],
-    "would_fail_at_half": 28,
-    "claims_would_drop_at_half": 19,
+    "would_fail_at_half": 32,
+    "claims_would_drop_at_half": 20,
     "failed_exact": 11,
     "misses": [
       [
@@ -595,6 +599,11 @@
         3
       ]
     ]
+  },
+  "access": {
+    "direct": 1,
+    "indexed": 0,
+    "unrecorded": 118
   },
   "prose": {
     "records": 32,
@@ -856,11 +865,11 @@
     ],
     [
       "ipc_mensual",
-      9
+      10
     ],
     [
       "irav",
-      8
+      9
     ],
     [
       "renta_hogar",
@@ -905,6 +914,12 @@
     [
       "alquigest-irav-bajo-ipc-2026",
       "Alquigest, noticia fechada 2026-09-28, consultada 2026-11 (cifras de octubre)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "alquigest-irav-tabla-2026",
+      "Alquigest, guía del IRAV actualizada 2026-11-15 (tabla del INE)",
       "SUPPORTED",
       ""
     ],

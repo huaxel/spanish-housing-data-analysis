@@ -479,6 +479,10 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
         117: "one hundred and seventeen",
         118: "one hundred and eighteen",
     }
+    # The corpus grows; spelling out to two hundred keeps the check from having
+    # to be edited every time a pass adds a claim.
+    for number in range(119, 200):
+        words[number] = f"one hundred and {words[number - 100]}"
     roadmap = " ".join(ROADMAP.read_text(encoding="utf-8").split())
     assert f"audits {words[facts['n_claims']]} published claims" in roadmap
     for verdict, count in counts.items():
@@ -1243,3 +1247,42 @@ def test_the_gap_command_follows_the_ledger():
     )
     assert bare.returncode == 2
     assert "needs a missing input key" in bare.stderr
+
+
+def test_access_is_a_declared_vocabulary():
+    """The mode is a field with three values, not a sentence in a pass.
+
+    "Care, not access, decides most verdicts" cannot be measured while the mode
+    is prose: the field is what makes it countable.
+    """
+    for record in audit.RECORDS:
+        assert record.access in ("", "direct", "indexed"), (
+            f"{record.id}: access {record.access!r} is outside the vocabulary"
+        )
+
+
+def test_the_access_counts_are_pinned_and_the_section_states_them():
+    """The summary counts the modes; the document quotes the counts."""
+    facts = json.loads(SUMMARY.read_text(encoding="utf-8"))["access"]
+    assert sum(facts.values()) == json.loads(SUMMARY.read_text(encoding="utf-8"))["n_claims"]
+    prose = re.sub(r"\s+", " ", DOC.read_text(encoding="utf-8"))
+    assert "Today the count is one `direct` and the rest unrecorded" in prose, (
+        "the access count in the tolerance section is stale"
+    )
+    assert facts["direct"] >= 1, "the pass that introduced the field recorded none"
+    assert "`access`" in prose, "the field is undocumented"
+
+
+def test_an_unknown_access_mode_fails_the_run():
+    """A fourth value would be a fourth story; the vocabulary refuses it."""
+    record = audit.Record(
+        id="synthetic",
+        source="synthetic",
+        url="https://example.invalid",
+        quote="q",
+        proposition="p",
+        access="guessed",
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        audit.evaluate(record, con=None)
+    assert "'direct', 'indexed'" in str(excinfo.value)

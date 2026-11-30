@@ -13,7 +13,10 @@ someone can check, not a matter of emphasis.
 ## Protocol
 
 1. **Quote verbatim.** The sentence, not a paraphrase, with source, URL and
-   access date. A claim you cannot quote is a claim you cannot audit.
+   access date — and how the text was obtained, in `access`: `direct` if the
+   page answered an automated fetch, `indexed` if it was pinned from a search
+   index because the site refused one. A claim you cannot quote is a claim you
+   cannot audit, and the record says which way it was quoted.
 2. **Restate as a proposition.** One sentence, in the source's own terms,
    listing every number it asserts. Ambiguity that survives the restatement
    goes in the caveats rather than being resolved in the auditor's favour.
@@ -186,6 +189,7 @@ Two rules keep it a service rather than an opinion column:
 | "IRAV de octubre de 2026: 2,57% interanual, más que el 2,54% de septiembre y máximo de la serie" | idealista/news | `SUPPORTED` (4/4) |
 | "el IRAV acumula 17 meses consecutivos por encima del 2%" | idealista/news | `SUPPORTED` (1/1) |
 | "en 2026 [el IRAV] se ha mantenido siempre por debajo del IPC, y es más estable que él" | Alquigest | `SUPPORTED` (6/6) |
+| "Estos son los valores del IRAV publicados en 2026, junto al IPC general del mismo mes" — las dos columnas, diez filas | Alquigest | `SUPPORTED` (20/20) |
 | "el IPC de octubre se situó en el 4,9% … a dos decimales, 4,90%" | OCU | `PARTIAL` (1/2) |
 | "el IRAV de octubre se fijó en el 2,57%" | OCU | `SUPPORTED` (1/1) |
 | "el inquilino medio dedica el 50% de su sueldo al alquiler; en Barcelona, el 76%" | La Vanguardia (Fotocasa) | `UNVERIFIABLE` |
@@ -738,7 +742,7 @@ here:
 | ISTAC, 2026-05 (MIVAU valor tasado 1T2026) | 1 | `SUPPORTED` |
 | Aquí Mi Casa, 2026-06 (el mismo release) | 1 | `PARTIAL` |
 | idealista/news, 2026-11-13 (el IRAV de octubre) | 3 | `SUPPORTED` ×3 |
-| Alquigest, 2026-11 (el IRAV contra el IPC) | 1 | `SUPPORTED` |
+| Alquigest, 2026-11 (el IRAV contra el IPC) | 2 | `SUPPORTED` ×2 |
 | OCU, 2026-11-13 (el gráfico del IRAV contra el IPC) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
 | gibobs, 2026-11 (la aritmética del recibo) | 1 | `SUPPORTED` |
 | calculalo.net, consultada 2026-11-30 | 1 | `SUPPORTED` |
@@ -1528,6 +1532,46 @@ The refusal is the finding.
   dispute is causal (does rent control reduce supply?), the audit is silent by
   construction; that question belongs to `docs/explorations/zmrt_national.md`.
 
+### The thirty-second pass: a whole table, decided cell by cell
+
+The October IRAV release this session had already been decided, so the guide
+Alquigest keeps updated for landlords offered the one thing the release does
+not: **a table**. Ten months of 2026, the IRAV beside the general CPI of the
+same month, both printed to one or two decimals, with a line under it saying
+where the numbers come from. That is a different shape of claim from
+everything in this corpus so far — not a sentence with a figure to recompute,
+but a series of twenty cells — and it is the first record here where the unit
+of the claim is a table.
+
+All twenty reproduce. The IRAV column matches the pinned index to the
+hundredth for every month, and the CPI column is that series printed at one
+decimal, which the record now verifies as a *rule* rather than a coincidence:
+a contrast checks that no printed value differs from the pinned series rounded
+to one decimal, which is what a well-built table does and what a shifted one
+would fail. The comparison uses a ±0,055 band because one decimal cannot carry
+more, and no row uses the whole of it — the widest gap is October's 0,033.
+
+**The first reading of this table was wrong, and the pinned series said so.**
+Comparing it against the OCU chart this corpus already holds — whose bars the
+audit found shifted by two months — made three rows look as though they sat
+exactly on a rounding boundary that had been resolved downwards, and a story
+about half-to-even rounding wrote itself. The series says otherwise: 3,4497 is
+printed 3,4 and 3,2475 is printed 3,2, which is ordinary rounding to the
+nearest tenth and nothing else. The manoeuvre the audit exists to prevent —
+finding a pattern in a table and publishing it — was caught here by the same
+pinned data the section is about, before it reached the prose. What survives is
+duller and true: the table is right.
+
+Two things the table does not settle, and the record says so. The legal layer —
+the 2% of RDL 29/2026, the IRAV as a ceiling when the parties agree — is text,
+not a series, and the audit reads it as context; and the guide dates the
+Ley de Vivienda's entry into force at 26 May 2023 where Europapress printed
+25, a disagreement about the BOE that no pinned series decides.
+
+It is also the first record mined with its **access** recorded: the page was
+read directly, `access="direct"`, which is the field the tolerance section
+below says the corpus cannot measure itself without.
+
 ## How much of the green rests on the tolerance
 
 Every verdict above is decided by a comparison with a tolerance the record
@@ -1538,19 +1582,19 @@ readers to trust the verdicts. So the margin is measured rather than assumed —
 `tolerance_margins()` computes it, `data/external_claims_summary.json` carries
 it, and the table below is checked against that file by test.
 
-Of the 173 required checks that pass, 57 are exact-match (tolerance 0, so there
+Of the 193 required checks that pass, 57 are exact-match (tolerance 0, so there
 is no margin to speak of: they pass because the two numbers are equal). The
-other 116, ordered by how close they came to failing:
+other 136, ordered by how close they came to failing:
 
 | Margin | Passing checks |
 | --- | --- |
-| within 10% of failing | 4 |
-| 50–90% of the tolerance used | 24 |
-| 20–50% of the tolerance used | 20 |
-| under 20% of the tolerance used | 68 |
+| within 10% of failing | 5 |
+| 50–90% of the tolerance used | 27 |
+| 20–50% of the tolerance used | 24 |
+| under 20% of the tolerance used | 80 |
 
-28 of those 116 would fail if their tolerance were halved, and 19 claims would
-lose at least one check at that width — which is 29% of the 65 `SUPPORTED` and
+32 of those 136 would fail if their tolerance were halved, and 20 claims would
+lose at least one check at that width — which is 30% of the 66 `SUPPORTED` and
 `PARTIAL` verdicts in this document. The nearest miss of all is EjePrime's
 +4,5% quarterly Madrid figure at 0,984 of its tolerance; the Eldiario seasonal
 headline and Europapress's mortgage share sit at 0,957 and 0,940.
@@ -1567,14 +1611,20 @@ of the 23 with a tolerance, 4 miss by less than 1,5× and 3 more by less than
 are a number printed where another number was true, which is the Forbes
 25.540-for-24.540 shape. This is the care half of the document's «care, not
 access, decides most verdicts», and it is the half that can be measured here:
-most passes are comfortable (68 of 116 under a fifth of the tolerance) and the
+most passes are comfortable (80 of 136 under a fifth of the tolerance) and the
 misses that matter are different numbers rather than last-decimal quibbles. The
 access half cannot be measured from the corpus as it stands — whether a quote
 was fetched directly or pinned from indexed text is prose in a pass section,
 not a field on a record — so «not access» is the part of that sentence this
-document still asserts rather than shows. Recording the access mode per piece
-is what would turn it into a measurement, and it is the next thing this
-section would need.
+document still asserts rather than shows. Recording the access mode per
+piece is what would turn it into a measurement, and the field now exists:
+`Record.access` is `direct` (the page was read by an automated fetch),
+`indexed` (the text was pinned from a search index because the site refused) or
+empty for the records mined before the field did. The committed summary counts
+the three, the counting is pinned by test, and every new record has to declare
+one — so the next passes accumulate a measurement of the access half that this
+one can only assert. Today the count is one `direct` and the rest unrecorded,
+which is the honest opening state of a ratchet rather than a claim.
 
 ## What the restatement asserts and the checks do not decide
 
@@ -1696,7 +1746,7 @@ made wrong. It is the command to run when a `make fetch` lands and before
 `make audit` rewrites the summary: what it reports is what the next commit is
 about to change in the prose.
 
-118 records, one row each, ordered by id. `Refused for` names the key
+119 records, one row each, ordered by id. `Refused for` names the key
 in the script's `MISSING` vocabulary that an `UNVERIFIABLE` claim is waiting
 on — the same key `--ledger` groups by, and the reason a refusal is a
 statement about the data rather than about the outlet.
@@ -1707,6 +1757,7 @@ statement about the data rather than about the outlet.
 | `abc-saldo-88` | ABC, 2026-11-02 (citing Incasòl deposit data) | PARTIAL | — |
 | `abc-tercers-negatius` | ABC, 2026-11-02 (citing Incasòl deposit data) | SUPPORTED | — |
 | `alquigest-irav-bajo-ipc-2026` | Alquigest, noticia fechada 2026-09-28, consultada 2026-11 (cifras de octubre) | SUPPORTED | — |
+| `alquigest-irav-tabla-2026` | Alquigest, guía del IRAV actualizada 2026-11-15 (tabla del INE) | SUPPORTED | — |
 | `aquimicasa-tasat-1t2026-ccaa` | Aquí Mi Casa, 2026-06 (citing MIVAU valor tasado, 1T2026) | PARTIAL | — |
 | `bde-rentas-2015-2022` | Banco de España, Documento Ocasional 2432 (2024) | UNVERIFIABLE | `aeat_microdata` |
 | `calculalo-datos-septiembre` | calculalo.net, calculadora consultada 2026-11-30 | SUPPORTED | — |
