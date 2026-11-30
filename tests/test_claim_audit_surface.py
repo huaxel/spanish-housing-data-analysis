@@ -1342,7 +1342,10 @@ def test_every_printed_string_appears_in_the_transcript():
     its own — and the reader has no way to tell which.
     """
     record = next(r for r in audit.RECORDS if r.id == "alquigest-irav-tabla-2026")
-    absent = [c.printed for c in record.checks if c.printed not in record.proposition]
+    # Whole tokens, not substrings: "2,4" occurs inside "2,40", and a page that
+    # printed 2,40 cannot be reported as having printed 2,4.
+    tokens = set(re.findall(r"\d+,\d+", record.proposition))
+    absent = [c.printed for c in record.checks if c.printed not in tokens]
     assert not absent, f"printed values the transcript does not contain: {absent}"
     assert len(record.checks) == 20
     assert all(c.printed for c in record.checks)
