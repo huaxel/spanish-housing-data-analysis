@@ -7262,6 +7262,14 @@ def _write_summary(
         ],
         "fractions": [list(item) for item in sorted(fractions.items())],
         "coverage": sorted([key, len(entry["claims"])] for key, entry in coverage_report.items()),
+        # The tallies above say how many; this says which. Without it a reader
+        # holding a verdict in the document cannot find the row behind it
+        # without a built pipeline, which is the one thing a committed summary
+        # exists to avoid.
+        "records": [
+            [r["id"], r["source"], r["verdict"], r["missing"] or ""]
+            for r in sorted(results, key=lambda r: r["id"])
+        ],
         "missing_inputs": sorted(
             [[entry["label"], len(entry["claims"])] for entry in missing_report.values()],
             key=lambda row: (-row[1], row[0]),

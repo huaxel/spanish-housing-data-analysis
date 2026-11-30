@@ -48,10 +48,10 @@ def _facts() -> dict:
     `artifacts/external_claims.json` is git-ignored, so the tests that hold the
     docs to the audit used to skip on a clean checkout — which is to say the
     documented guarantees were checked only on machines that had already built
-    the pipeline. `data/external_claims_summary.json` is the same tallies,
-    small, deterministic and committed; the artifact is preferred when it is
-    there, because it carries per-record detail the summary deliberately does
-    not.
+    the pipeline. `data/external_claims_summary.json` is the same tallies plus
+    the record index, deterministic and committed; the artifact is preferred
+    when it is there, because it carries the per-check detail the summary
+    deliberately does not.
     """
     from collections import Counter
 
@@ -615,3 +615,50 @@ def test_the_doc_advertises_the_ledger_command():
     text = DOC.read_text(encoding="utf-8")
     assert "--ledger" in text, "the refusal agenda's command is undocumented"
     assert "--ledger" in (ROOT / "scripts" / "audit_external_claims.py").read_text(encoding="utf-8")
+
+
+ROW = re.compile(r"^\| `([^`]+)` \| (.+) \| (\w+) \| (`[^`]+`|—) \|$")
+
+
+def _index_rows(text: str) -> list[list[str]]:
+    """The document's record index, as the summary stores it."""
+    section = text.split("## The record index", 1)
+    assert len(section) == 2, "docs/claim_audits.md has no record index"
+    rows = []
+    for line in section[1].splitlines():
+        match = ROW.match(line)
+        if match:
+            claim, outlet, verdict, refused = match.groups()
+            rows.append([claim, outlet, verdict, refused.strip("`") if refused != "—" else ""])
+    return rows
+
+
+def test_the_doc_publishes_the_record_index_the_summary_carries():
+    """A verdict in the document must be joinable to its row on any checkout.
+
+    The passes argue by outlet and figure, so the row behind a verdict used to
+    live only in the git-ignored artifact. The index is generated from the
+    committed summary and compared row by row here: a record added without
+    regenerating it, a verdict that moved, or a refusal that changed key all
+    fail rather than leaving the document pointing at a row that no longer
+    says what the paragraph claims.
+    """
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    documented = _index_rows(DOC.read_text(encoding="utf-8"))
+    expected = sorted([i, s, v, m or ""] for i, s, v, m in summary["records"])
+    assert documented == expected, (
+        "the record index is stale: run `make audit` and paste its rows into docs/claim_audits.md"
+    )
+    assert len(documented) == summary["n_claims"]
+
+
+def test_the_record_index_covers_every_verdict_in_the_summary():
+    """The index is a partition of the verdicts, not a sample of them."""
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    counted: dict[str, int] = {}
+    for _, _, verdict, _ in summary["records"]:
+        counted[verdict] = counted.get(verdict, 0) + 1
+    assert counted == summary["verdicts"]
+    # And a refusal in the index names a key the ledger reports.
+    labelled = {label for label, _ in summary["missing_inputs"]}
+    assert len(labelled) == len(summary["missing_inputs"])

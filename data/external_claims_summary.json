@@ -599,6 +599,716 @@
       10
     ]
   ],
+  "records": [
+    [
+      "abc-interanual-govern",
+      "ABC, 2026-11-02 (citing the Departament de Territorio's 2T2026 presentation)",
+      "UNVERIFIABLE",
+      "unsuppressed"
+    ],
+    [
+      "abc-saldo-88",
+      "ABC, 2026-11-02 (citing Incasòl deposit data)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "abc-tercers-negatius",
+      "ABC, 2026-11-02 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "alquigest-irav-bajo-ipc-2026",
+      "Alquigest, noticia fechada 2026-09-28, consultada 2026-11 (cifras de octubre)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "aquimicasa-tasat-1t2026-ccaa",
+      "Aquí Mi Casa, 2026-06 (citing MIVAU valor tasado, 1T2026)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "bde-rentas-2015-2022",
+      "Banco de España, Documento Ocasional 2432 (2024)",
+      "UNVERIFIABLE",
+      "aeat_microdata"
+    ],
+    [
+      "calculalo-datos-septiembre",
+      "calculalo.net, calculadora consultada 2026-11-30",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "catalunyapress-nivells-extracte",
+      "Catalunya Press, 2026-11-02 (quoting the consellera Paneque)",
+      "UNVERIFIABLE",
+      "unsuppressed"
+    ],
+    [
+      "cgpj-2025-breakdown",
+      "Antena 3 Noticias, 2026-09-24",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "cgpj-2025-per-day",
+      "Electomanía, 2026",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "cgpj-2026q1-per-day",
+      "Antena 3 Noticias, 2026-09-24",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "deia-tasat-1t2026",
+      "Deia, 2026-05-28 (citing MIVAU valor tasado, 1T2026)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "deia-tasat-1t2026-antiguitat",
+      "Deia, 2026-05-28 (citing MIVAU valor tasado, 1T2026)",
+      "UNVERIFIABLE",
+      "vdp006_split"
+    ],
+    [
+      "deia-tasat-1t2026-ratxa",
+      "Deia, 2026-05-28 (citing MIVAU valor tasado, 1T2026)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "economista-inflacio-41",
+      "El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "economista-nivel-884",
+      "El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+      "UNVERIFIABLE",
+      "unsuppressed"
+    ],
+    [
+      "economista-preus-27-16-94",
+      "El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "economista-saldo-habitual-tensio",
+      "El Economista, 2026-04 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "economista-senda-continguda",
+      "El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "economista-temporada-primer-descenso",
+      "El Economista, 2026-04 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "efe-precios-contratos-1t2025",
+      "EFE, 2025-06-17 (citing Incasòl deposits and the Generalitat)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "ejeprime-tasat-4t2025-ccaa",
+      "EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "ejeprime-tasat-4t2025-nivell",
+      "EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "ejeprime-tasat-4t2025-protegida",
+      "EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "ejeprime-tasat-tipologies",
+      "EjePrime, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+      "UNVERIFIABLE",
+      "vdp006_split"
+    ],
+    [
+      "elboletin-tasat-ratxa",
+      "El Boletín, 2026-02 (citing MIVAU valor tasado, 4T2025)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "eldiario-bcn-interanual",
+      "eldiario.es, 2026-11-02 (citing the Govern's 2T2026 analysis of Incasòl deposits)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "eldiario-contrafactual-89-106",
+      "eldiario.es, 2026-11-02 (quoting the Govern's counterfactual estimate)",
+      "UNVERIFIABLE",
+      "counterfactual"
+    ],
+    [
+      "eldiario-inflacio-32",
+      "eldiario.es, 2026-11-02 (citing the Govern's 2T2026 analysis of Incasòl deposits)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "eldiario-metro-quadrat",
+      "eldiario.es, 2026-11-02 (quoting the Govern's counterfactual estimate)",
+      "UNVERIFIABLE",
+      "surface_m2"
+    ],
+    [
+      "eldiario-nivel-bcn-1140",
+      "eldiario.es, 2026-11-02 (citing the Govern's 2T2026 analysis of Incasòl deposits)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "eldiario-nivel-cat-877",
+      "eldiario.es, 2026-11-02 (citing the Govern's 2T2026 analysis of Incasòl deposits)",
+      "UNVERIFIABLE",
+      "unsuppressed"
+    ],
+    [
+      "eldiario-saldo-dos-anys",
+      "eldiario.es, 2026-11-02 (quoting Sílvia Paneque on the cap's second anniversary)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "eldiario-sin-tope-11",
+      "eldiario.es, 2026-11-02 (citing the Govern's 2T2026 analysis of Incasòl deposits)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "eldiario-temporada-caiguda",
+      "eldiario.es, 2026-11-02 (citing Incasòl deposit data)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "eldiario-temporada-saldo-963",
+      "eldiario.es, 2026-11-02 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "eldiario-temporada-titol",
+      "eldiario.es, 2026-11-02 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "eldiario-tensio-interanual",
+      "eldiario.es, 2026-11-02 (citing the Govern's 2T2026 analysis of Incasòl deposits)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "eldiario-vivendes-2000",
+      "eldiario.es, 2026-11-02 (quoting Sílvia Paneque on the cap's second anniversary)",
+      "UNVERIFIABLE",
+      "stock"
+    ],
+    [
+      "elindependiente-tasat-2t2026",
+      "El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "elindependiente-tasat-2t2026-antiguitat",
+      "El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+      "UNVERIFIABLE",
+      "vdp006_split"
+    ],
+    [
+      "elindependiente-tasat-2t2026-ratxa",
+      "El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "elindependiente-tasat-2t2026-semestre",
+      "El Independiente, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "elliberal-contratos-36-2026",
+      "El Liberal, 2026-10-01 (citing Generalitat / Incasòl, compiled by ON Economía)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "elliberal-repunte-1t2026",
+      "El Liberal, 2026-10-01 (citing Generalitat / Incasòl)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "elmundo-euros-m2-interanual",
+      "El Mundo, 2026-11-02 (citing Incasòl deposit data)",
+      "UNVERIFIABLE",
+      "surface_m2"
+    ],
+    [
+      "elmundo-idealista-preexistencia",
+      "El Mundo, 2026-11-02 (quoting Idealista data)",
+      "UNVERIFIABLE",
+      "listings"
+    ],
+    [
+      "elmundo-temporada-interanual",
+      "El Mundo, 2026-11-02 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "elpais-3112-vigents",
+      "El País, 2025-06-17 (quoting Sílvia Paneque)",
+      "UNVERIFIABLE",
+      "stock"
+    ],
+    [
+      "elpais-bcn-casi-1100",
+      "El País, 2026-03-16 (citing the Generalitat's 3T2025 data)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "elpais-bcn-detall",
+      "El País, 2025-06-17 (citing the Generalitat's one-year balance)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "elpais-cuota-temporada-3-281",
+      "El País, 2026-03-16 (citing Incasòl deposits)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "elpais-temporada-56",
+      "El País, 2025-06-17 (quoting Sílvia Paneque)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "elpais-temporada-cuota",
+      "El País, 2025-06-17 (citing Incasòl deposits)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "elpais-tensionats-140",
+      "El País, 2025-06-17 (citing the Generalitat's one-year balance)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "elpais-topes-08",
+      "El País, 2026-03-16 (citing Incasòl deposits)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "europapress-causas-1t2026",
+      "Europa Press, 2026-09-24 (citing CGPJ 1T2026 lanzamientos)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "europapress-ccaa-lau",
+      "Europa Press, 2026-09-24 (citing CGPJ 1T2026 lanzamientos)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "europapress-ccaa-totales",
+      "Europa Press, 2026-09-24 (citing CGPJ 1T2026 lanzamientos)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "europapress-ine-ejecuciones",
+      "Europa Press, 2026-09-24 (citing INE 2T2026 ejecuciones hipotecarias)",
+      "UNVERIFIABLE",
+      "ine_ejecuciones"
+    ],
+    [
+      "expansion-tasat-2t2026-capitals",
+      "Expansión, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+      "UNVERIFIABLE",
+      "vdp006_municipal"
+    ],
+    [
+      "expansion-tasat-2t2026-protegida",
+      "Expansión, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "expansion-tasat-2t2026-tasacions",
+      "Expansión, 2026-09-17 (citing MIVAU valor tasado, 2T2026)",
+      "UNVERIFIABLE",
+      "appraisals"
+    ],
+    [
+      "forbes-2025-headline",
+      "Forbes España, titular 2026",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "fotocasa-94pct",
+      "Fotocasa, análisis acumulativo del alquiler (febrero 2025)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "fotocasa-esforc-50",
+      "La Vanguardia, 2026-06-01 (citing Fotocasa's salary report for 2025)",
+      "UNVERIFIABLE",
+      "wage_gross"
+    ],
+    [
+      "generalitat-2025-rent-balance",
+      "Ministerio de Vivienda + Generalitat, balance of 2025-03-14, reported by idealista/news (2025-03-19)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "gibobs-ejemplo-900-euros",
+      "gibobs, 2026-11 (calculadora de actualización, consultada 2026-11-30)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "idealista-contratos-1t2025",
+      "idealista/news, 2025-06-19, citing Generalitat (Incasòl)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "idealista-demanda",
+      "idealista/news, 2026-03-16 (citing idealista/data demand metrics)",
+      "UNVERIFIABLE",
+      "listings"
+    ],
+    [
+      "idealista-dos-anys-ciutats",
+      "idealista/news, 2026-03-16 (citing idealista's asking-price index)",
+      "UNVERIFIABLE",
+      "asking_index"
+    ],
+    [
+      "idealista-esforc",
+      "idealista/news, 2026-03-16 (citing idealista's effort-rate study)",
+      "UNVERIFIABLE",
+      "asking_index"
+    ],
+    [
+      "idealista-ipc-octubre-4-9",
+      "idealista/news, 2026-11-13 (citing the INE CPI)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "idealista-irav-octubre-2026",
+      "idealista/news, 2026-11-13 (citing the INE IRAV)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "idealista-irav-ratxa",
+      "idealista/news, 2026-11-13 (citing the INE IRAV)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "idealista-oferta-temporal",
+      "idealista/news, 2026-03-16 (citing idealista/data portal listings)",
+      "UNVERIFIABLE",
+      "listings"
+    ],
+    [
+      "idealista-preu-bcn-febrer",
+      "idealista/news, 2026-03-16 (citing idealista's asking-price index)",
+      "UNVERIFIABLE",
+      "asking_index"
+    ],
+    [
+      "idealista-tarragona-159",
+      "idealista/news, 2026-03-16 (citing idealista's asking-price index)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "idealista261-municipis",
+      "idealista/news, 2026-03-16 (on the ZMRT's second anniversary)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "istac-canarias-1t2026",
+      "ISTAC (Gobierno de Canarias), 2026-05 (citing MIVAU valor tasado, 1T2026)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "lavanguardia-esforc-30",
+      "La Vanguardia, 2026-06-09 (citing the Cofidis observatory, 6.185 interviews)",
+      "UNVERIFIABLE",
+      "survey_microdata"
+    ],
+    [
+      "metropoli-rotacio",
+      "Metrópoli Abierta, 2026-11-02 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "moncloa-caa-2t2026",
+      "Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+      "UNVERIFIABLE",
+      "cgpj_dump"
+    ],
+    [
+      "moncloa-composicio-2t2026",
+      "Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "moncloa-ejecucions-2t2026",
+      "Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+      "UNVERIFIABLE",
+      "cgpj_dump"
+    ],
+    [
+      "moncloa-interanuals-2t2026",
+      "Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+      "UNVERIFIABLE",
+      "cgpj_dump"
+    ],
+    [
+      "moncloa-lanzaments-2t2026",
+      "Moncloa.com, 2026-10-16 (citing CGPJ 2T2026 statistics)",
+      "UNVERIFIABLE",
+      "cgpj_dump"
+    ],
+    [
+      "moncloa-record-bcn-interanual",
+      "Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "moncloa-record-cbre-btr",
+      "Moncloa.com, 2026-11-03 (citing CBRE)",
+      "UNVERIFIABLE",
+      "cbre_btr"
+    ],
+    [
+      "moncloa-record-descomposicio",
+      "Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "moncloa-record-euros-m2",
+      "Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+      "UNVERIFIABLE",
+      "surface_m2"
+    ],
+    [
+      "moncloa-record-volum-cat",
+      "Moncloa.com, 2026-11-03 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "moncloa-record-zmrt-escala",
+      "Moncloa.com, 2026-11-03",
+      "UNVERIFIABLE",
+      "zmrt_listado"
+    ],
+    [
+      "ocu-grafico-dos-meses",
+      "OCU (fincas y casas), 2026-11-13 (the IRAV/IPC chart)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "ocu-ipc-octubre-4-9",
+      "OCU (fincas y casas), 2026-11-13 (citing the INE CPI, IRAV of October)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "ocu-irav-octubre-2-57",
+      "OCU (fincas y casas), 2026-11-13 (citing the INE IRAV)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "publico-bcn-44-11409",
+      "Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "publico-compraventa-m2",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "UNVERIFIABLE",
+      "gov_tx_price"
+    ],
+    [
+      "publico-esforc-hipoteca",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "UNVERIFIABLE",
+      "mortgage_effort"
+    ],
+    [
+      "publico-esforc-hipoteca-estable",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "publico-expedients",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "UNVERIFIABLE",
+      "enforcement"
+    ],
+    [
+      "publico-nivel-cat-877-81",
+      "Público, 2026-11-02 (citing the Departament de Territori on Incasòl deposits)",
+      "UNVERIFIABLE",
+      "unsuppressed"
+    ],
+    [
+      "publico-parque-800",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "UNVERIFIABLE",
+      "stock"
+    ],
+    [
+      "publico-pisos-venda-18",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "UNVERIFIABLE",
+      "listings"
+    ],
+    [
+      "publico-saldo-23512",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "publico-saldo-2t-2512",
+      "Público, 2026-11-02 (quoting the Departament de Territorio)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "publico-sin-tope-584-648",
+      "Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+      "UNVERIFIABLE",
+      "unsuppressed"
+    ],
+    [
+      "publico-temporada-963-tercer",
+      "Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "publico-temporada-semestre-405",
+      "Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "publico-tensio-07-894",
+      "Público, 2026-11-02 (citing the Departament de Territorio on Incasòl deposits)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "xataka-bcn-parque-activo",
+      "Xataka Magnet, 2026-11",
+      "UNVERIFIABLE",
+      "stock"
+    ],
+    [
+      "xataka-bcn-renta-44",
+      "Xataka Magnet, 2026-11 (citing Incasòl deposit data)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "xataka-cigna-temporada",
+      "Xataka Magnet, 2026-11 (quoting Cigna)",
+      "REFUTED",
+      ""
+    ],
+    [
+      "xataka-fedea-anuncios",
+      "Xataka Magnet, 2026-11 (quoting the Fedea study by Fernando Pinto)",
+      "UNVERIFIABLE",
+      "listings"
+    ],
+    [
+      "xataka-govern-saldo",
+      "Xataka Magnet, 2026-11 (quoting the Generalitat's counter-argument)",
+      "SUPPORTED",
+      ""
+    ],
+    [
+      "xataka-superficie-711",
+      "Xataka Magnet, 2026-11 (quoting Crónica Global, citing the Ayuntamiento)",
+      "UNVERIFIABLE",
+      "surface_m2"
+    ],
+    [
+      "xataka-zones-tensionades",
+      "Xataka Magnet, 2026-11 (citing the Generalitat's balance of the cap)",
+      "PARTIAL",
+      ""
+    ],
+    [
+      "zmrt-national-scale",
+      "Filtrent, 2026 (citando BOE-A-2026-9175)",
+      "UNVERIFIABLE",
+      "zmrt_national"
+    ]
+  ],
   "missing_inputs": [
     [
       "the Govern's unsuppressed aggregate (the registers suppress the rents of municipios with few contracts)",
