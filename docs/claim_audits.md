@@ -1695,6 +1695,19 @@ regenerates it from the artifact and fails if the committed copy differs. The
 tables above are therefore checked twice: against the artifact where the marts
 exist, against the committed summary anywhere.
 
+That pair leaves one way to be wrong. The summary is regenerated from the
+artifact rather than from the marts, and the tests above that evaluate records
+name a handful of them, so a record whose checks had been edited to match a
+mistake would keep both green: the artifact would still hold the old verdict
+until someone re-ran the audit, and no test re-ran it. `test_every_record_
+still_reaches_the_verdict_the_artifact_pins` closes that by evaluating the whole
+corpus against the marts and comparing four things per record — the verdict, the
+fraction of required checks that passed, the labels of the ones that failed, and
+the recorded access mode — with the artifact. It was confirmed the hard way:
+flipping the October CPI cell of the Alquigest table from 4,9 to 9,9, or
+recording that page as `indexed` instead of `direct`, passes every other test in
+the suite and fails only this one, naming the record.
+
 A helper that combines pinned files — a weight, a threshold, a deflator —
 needs more than a pinned value. `tests/test_effort_invariants.py` exists
 because a stored expectation is computed by the same expression it checks: a

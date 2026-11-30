@@ -1065,3 +1065,43 @@ def test_a_readable_required_check_still_produces_a_verdict(con):
     assert audit.evaluate(supported, con)["verdict"] == "SUPPORTED"
     refuted = _record((audit.Check("a", "select v from t where k = 'a'", 11.0, 0.0),))
     assert audit.evaluate(refuted, con)["verdict"] == "REFUTED"
+
+
+@pytest.mark.skipif(
+    not MARTS.exists() or not (ROOT / "artifacts" / "external_claims.json").exists(),
+    reason="marts or artifact not built (run make build && make audit)",
+)
+def test_every_record_still_reaches_the_verdict_the_artifact_pins():
+    """The corpus is only as good as the re-run that checks it.
+
+    Editing one expected cell in one record is invisible to the summary, which
+    is regenerated from the artifact rather than from the marts, and to the
+    tests above, which name a handful of records. A whole-corpus comparison is
+    the only thing that keeps a verdict from moving quietly: the mix, the
+    deciding component and the recorded access mode all have to survive it.
+    """
+    import duckdb
+
+    pinned = json.loads((ROOT / "artifacts" / "external_claims.json").read_text(encoding="utf-8"))
+    con = duckdb.connect(str(MARTS), read_only=True)
+    try:
+        fresh = {rec.id: audit.evaluate(rec, con) for rec in audit.RECORDS}
+    finally:
+        con.close()
+
+    def signature(result):
+        return (
+            result["verdict"],
+            result["checks_passed"],
+            result["access"],
+            tuple(sorted(c["label"] for c in result["checks"] if c["ok"] is False)),
+        )
+
+    recorded = {r["id"]: r for r in pinned["records"]}
+    assert set(fresh) == set(recorded), "the artifact and the record list disagree on ids"
+    drift = {
+        record_id: (signature(recorded[record_id]), signature(fresh[record_id]))
+        for record_id in recorded
+        if signature(recorded[record_id]) != signature(fresh[record_id])
+    }
+    assert not drift, f"records no longer reach their pinned verdict: {drift}"
