@@ -1615,12 +1615,16 @@ those keys, so its counts cannot drift from the records; naming one on a
 decidable record and omitting one on a refusal are both refused.
 
 One claim keeps one record however many outlets print it. A second outlet's
-identical sentence belongs in the first record's `caveats` — «and Público
-printed it shorter» — not in a row of its own, because two rows for one
-sentence double its weight in every tally in this document. The suite holds
-that rule: quotes and propositions are compared after normalising case,
-quotation marks, whitespace and closing punctuation, and a collision fails
-with both ids.
+identical sentence belongs in the first record's `reprints` and `caveats` —
+«Europapress, 2026-11-13», and the sentence it printed — not in a row of its
+own, because two rows for one sentence double its weight in every tally in this
+document. `reprints` is the field rather than a convention because the rule
+needs somewhere to put the witnesses: each entry carries its outlet and the day
+it printed the claim, no entry may postdate the quote it belongs to, and a test
+refuses a reprint that also owns a record — which is the double count the rule
+exists to prevent. The suite holds the other half too: quotes and propositions
+are compared after normalising case, quotation marks, whitespace and closing
+punctuation, and a collision fails with both ids.
 The artifact lands in `artifacts/external_claims.json` (git-ignored, rebuilt by
 `make audit`).
 

@@ -690,6 +690,13 @@ class Record:
     # age is a per-record fact rather than one global constant the docs point
     # at on the reader's behalf.
     accessed: str = ACCESSED
+    # The other outlets that printed this same claim, as "Outfit, YYYY-MM-DD".
+    # The rule is one claim per record however many outlets carry it, and the
+    # rule is only usable if the witnesses have somewhere to go: a reprint
+    # belongs here and in the caveats, never in a row of its own. Listing them
+    # makes the decision reviewable, and a test refuses a reprint that also
+    # owns a record.
+    reprints: tuple[str, ...] = ()
 
 
 RECORDS: tuple[Record, ...] = (
@@ -6343,7 +6350,18 @@ RECORDS: tuple[Record, ...] = (
             ),
         ),
         sources=("irav",),
+        reprints=("Europapress, 2026-11-13",),
         caveats=(
+            "Europapress imprimió las mismas tres cifras ese mismo viernes: «se "
+            "situó en el 2,57% interanual en octubre, tasa superior al 2,54% de "
+            "septiembre y la más elevada desde que comenzó a publicarse este "
+            "indicador, en noviembre de 2024». Es la misma afirmación, así que no "
+            "gana registro propio: la regla es una afirmación y un registro, y sus "
+            "tres cifras ya están decididas aquí. El mismo cable apareció en "
+            "informacion.es con el mismo titular. Una tercera pieza, de "
+            "eldiariodemadrid.es, no se pudo abrir —el sitio bloquea el acceso "
+            "automatizado— y por tanto no se audita: una afirmación que no se puede "
+            "citar no se puede auditar.",
             "Los cuatro reproducen exactamente: 2,57 y 2,54 son los dos últimos "
             "publicados, el máximo de la serie de 24 meses es el 2,57 de octubre, "
             "y la serie arranca en el 2,20 de noviembre de 2024. Es la primera vez "
@@ -6413,7 +6431,11 @@ RECORDS: tuple[Record, ...] = (
             ),
         ),
         sources=("irav",),
+        reprints=("Europapress, 2026-11-13",),
         caveats=(
+            "Europapress contó lo mismo: «Con el dato de octubre, este índice "
+            "acumula 17 meses consecutivos por encima del 2%». Misma afirmación y "
+            "mismo recuento, así que el registro es este y no un segundo.",
             "Diecisiete exactos: la racha empieza en junio de 2025 (2,10) y el "
             "mayo anterior se quedó en 1,99; marzo de 2025 fue el otro mes por "
             "debajo del 2%. Es el mismo tipo de conteo que el audit usa para las "
@@ -7093,6 +7115,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         "missing": record.missing,
         "sources": list(record.sources),
         "caveats": list(record.caveats),
+        "reprints": list(record.reprints),
     }
 
 
@@ -7199,6 +7222,8 @@ def explain(result: dict, missing_report: dict[str, dict]) -> str:
         lines.append(f"  why refused: {result['unverifiable_reason']}")
     for row in result.get("unreadable_checks", []):
         lines.append(f"  could not read: {row['label']}: {row['error']}")
+    if result.get("reprints"):
+        lines.append(f"  also printed: {', '.join(result['reprints'])}")
     undecided = unchecked_percentages(result)
     if undecided:
         shown = ", ".join(f"{v:g} %" for v in sorted(set(undecided)))

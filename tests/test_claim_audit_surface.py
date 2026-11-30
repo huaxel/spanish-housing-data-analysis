@@ -1084,3 +1084,54 @@ def test_no_quote_is_accessed_before_its_piece_was_published():
             if published > record.accessed:
                 late.append((record.id, published, record.accessed))
     assert not late, f"quotes dated before their piece: {late}"
+
+
+def test_a_reprint_is_named_with_its_outlet_and_date():
+    """A witness without a date cannot be checked, so it is not a witness."""
+    prose = re.sub(r"\s+", " ", DOC.read_text(encoding="utf-8"))
+    assert "`reprints` is the field rather than a convention" in prose, (
+        "the field is not documented where a record is written"
+    )
+    for record in audit.RECORDS:
+        for witness in record.reprints:
+            outlet, _, published = witness.partition(",")
+            assert outlet.strip(), f"{record.id}: a reprint with no outlet"
+            stamp = published.strip()
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", stamp), (
+                f"{record.id}: reprint {witness!r} carries no ISO date"
+            )
+            assert stamp <= record.accessed, (
+                f"{record.id}: reprint {witness!r} postdates the quote it belongs to"
+            )
+
+
+def test_a_reprint_never_also_owns_a_record():
+    """The rule with teeth: one claim, one record — so the witness cannot be a row.
+
+    If the same outlet and day appear both as a reprint here and as a record's
+    own source, the claim is counted twice and every table in the document
+    weights it twice.
+    """
+    owned = [(r.id, r.source) for r in audit.RECORDS]
+    for record in audit.RECORDS:
+        for witness in record.reprints:
+            outlet, _, published = witness.partition(",")
+            outlet = outlet.strip()
+            day = published.strip()
+            clashes = [
+                claim for claim, source in owned if source.startswith(outlet) and day in source
+            ]
+            assert not clashes, (
+                f"{record.id} lists {witness!r} as a reprint, but {clashes} already own that piece"
+            )
+            assert not record.source.startswith(outlet), (
+                f"{record.id}: a record cannot reprint its own piece"
+            )
+
+
+def test_explain_names_the_other_outlets():
+    """A reader should see who else carried the sentence they are reading."""
+    result = _result(reprints=["Europapress, 2026-11-13", "Información, 2026-11-13"])
+    text = audit.explain(result, audit.ledger([]))
+    assert "also printed: Europapress, 2026-11-13, Información, 2026-11-13" in text
+    assert "also printed" not in audit.explain(_result(), audit.ledger([]))
