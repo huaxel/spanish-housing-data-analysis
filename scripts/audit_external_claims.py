@@ -7095,6 +7095,32 @@ def _print(result: dict) -> None:
         print(f"    note: {note}")
 
 
+def changes(results: list[dict], previous: list[list[str]]) -> list[str]:
+    """What moved since the committed summary, as a reviewer would read it.
+
+    The summary is a checkpoint: the document quotes its counts, and its
+    per-piece table is checked against them. A verdict that flips under a
+    refreshed pin therefore rewrites prose nobody edited, and the aggregate
+    counts alone cannot say which paragraph is now wrong. Comparing against
+    the checkpoint names the claims, including the ones that appeared or
+    disappeared since it was written.
+    """
+    before = {row[0]: row[2] for row in previous}
+    after = {result["id"]: result["verdict"] for result in results}
+    lines = []
+    for claim in sorted(set(before) | set(after)):
+        was, now = before.get(claim), after.get(claim)
+        if was == now:
+            continue
+        if was is None:
+            lines.append(f"  new       {claim}: {now}")
+        elif now is None:
+            lines.append(f"  dropped   {claim}: was {was}")
+        else:
+            lines.append(f"  moved     {claim}: {was} -> {now}")
+    return lines
+
+
 def explain(result: dict, missing_report: dict[str, dict]) -> str:
     """One claim's whole case, in the order a reader asks the questions.
 
@@ -7218,6 +7244,20 @@ def main() -> int:
     missing_report = ledger(results)
 
     # A query, not a gate: it answers for one record and prints nothing else.
+    if "--changes" in sys.argv[1:]:
+        previous: list[list[str]] = []
+        if SUMMARY.exists():
+            previous = json.loads(SUMMARY.read_text(encoding="utf-8")).get("records", [])
+        moved = changes(results, previous)
+        if not previous:
+            print("no committed summary to compare against: `make audit` writes one")
+        elif not moved:
+            print(f"no verdict moved since the committed summary ({len(results)} claims)")
+        else:
+            print(f"{len(moved)} verdicts moved since the committed summary:")
+            print("\n".join(moved))
+        return 0
+
     if "--explain" in sys.argv[1:]:
         flag = sys.argv.index("--explain")
         if flag + 1 >= len(sys.argv):

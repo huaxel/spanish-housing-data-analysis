@@ -1575,6 +1575,14 @@ refusal waits on and the notes the verdict does not cover. It is a query, not
 a gate: it answers for one record, prints nothing else, and exits 2 on an id
 it cannot find, with the nearest ids when it has them.
 
+The index also makes the checkpoint meaningful. `--changes` compares the run
+against the committed summary and names every claim whose verdict moved, plus
+the ones mined or dropped since it was written — the counts in this document
+can say that something changed, but not which paragraph a refreshed pin just
+made wrong. It is the command to run when a `make fetch` lands and before
+`make audit` rewrites the summary: what it reports is what the next commit is
+about to change in the prose.
+
 118 records, one row each, ordered by id. `Refused for` names the key
 in the script's `MISSING` vocabulary that an `UNVERIFIABLE` claim is waiting
 on — the same key `--ledger` groups by, and the reason a refusal is a

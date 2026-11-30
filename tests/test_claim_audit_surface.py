@@ -751,6 +751,7 @@ def test_explain_keeps_the_contrasts_out_of_the_verdict():
 def test_the_doc_advertises_the_explain_command():
     text = DOC.read_text(encoding="utf-8")
     assert "--explain" in text, "the single-claim query is undocumented"
+    assert "--changes" in text, "the checkpoint comparison is undocumented"
     assert "--explain" in (ROOT / "scripts" / "audit_external_claims.py").read_text(
         encoding="utf-8"
     )
@@ -812,3 +813,51 @@ def test_explain_refuses_an_unknown_id_and_suggests_the_nearest():
     assert headers == ["cgpj-2025-per-day — SUPPORTED"]
     assert "claims audited:" not in one.stdout, "the query fell through to the full run"
     assert "rests on: desahucios" in one.stdout
+
+
+def test_changes_names_the_claims_whose_verdict_moved():
+    """The counts alone cannot say which paragraph a refreshed pin just broke.
+
+    The committed summary is the checkpoint the document quotes, so a run that
+    departs from it has to name the claims: moved, newly mined, or gone.
+    """
+    previous = [
+        ["stable", "Outlet A", "SUPPORTED", ""],
+        ["flipped", "Outlet B", "SUPPORTED", ""],
+        ["retired", "Outlet C", "PARTIAL", ""],
+    ]
+    results = [
+        {"id": "stable", "verdict": "SUPPORTED"},
+        {"id": "flipped", "verdict": "REFUTED"},
+        {"id": "fresh", "verdict": "UNVERIFIABLE"},
+    ]
+    assert audit.changes(results, previous) == [
+        "  moved     flipped: SUPPORTED -> REFUTED",
+        "  new       fresh: UNVERIFIABLE",
+        "  dropped   retired: was PARTIAL",
+    ]
+
+
+def test_changes_is_silent_when_the_run_matches_the_checkpoint():
+    """A clean run says nothing, so a noisy line always means a real movement."""
+    previous = [["a", "Outlet", "SUPPORTED", ""], ["b", "Outlet", "REFUTED", ""]]
+    results = [{"id": "a", "verdict": "SUPPORTED"}, {"id": "b", "verdict": "REFUTED"}]
+    assert audit.changes(results, previous) == []
+
+
+@pytest.mark.skipif(not MARTS.exists(), reason="no marts to audit against")
+def test_the_changes_flag_reports_against_the_committed_summary(tmp_path, monkeypatch, capsys):
+    """The flag is wired to the checkpoint, not to a second copy of the run."""
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    claim, _, verdict, _ = summary["records"][0]
+    flipped = "REFUTED" if verdict != "REFUTED" else "SUPPORTED"
+    summary["records"][0][2] = flipped
+    checkpoint = tmp_path / "summary.json"
+    checkpoint.write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(audit, "SUMMARY", checkpoint)
+    monkeypatch.setattr(sys, "argv", ["audit_external_claims.py", "--changes"])
+
+    assert audit.main() == 0
+    printed = capsys.readouterr().out
+    assert "verdicts moved since the committed summary" in printed
+    assert f"moved     {claim}: {flipped} -> {verdict}" in printed
