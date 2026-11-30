@@ -195,7 +195,7 @@ def _mock_connection() -> duckdb.DuckDBPyConnection:
         "create table external_claims.claims("
         "id varchar, outlet varchar, url varchar, quote varchar, proposition varchar, "
         "verdict varchar, checks_passed varchar, n_checks bigint, n_passed bigint, "
-        "series varchar, unverifiable_reason varchar)"
+        "series varchar, unverifiable_reason varchar, accessed varchar)"
     )
     con.execute(
         "create table external_claims.checks("
@@ -219,7 +219,7 @@ def _mock_connection() -> duckdb.DuckDBPyConnection:
         f"select * from ({(SOURCES / 'coverage.sql').read_text()})"
     )
     con.executemany(
-        "insert into external_claims.claims values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "insert into external_claims.claims values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [
             (
                 "a",
@@ -233,6 +233,7 @@ def _mock_connection() -> duckdb.DuckDBPyConnection:
                 2,
                 "incasol",
                 None,
+                "2026-11-29",
             ),
             (
                 "b",
@@ -246,6 +247,7 @@ def _mock_connection() -> duckdb.DuckDBPyConnection:
                 0,
                 "incasol",
                 None,
+                "2026-11-29",
             ),
             (
                 "c",
@@ -259,6 +261,7 @@ def _mock_connection() -> duckdb.DuckDBPyConnection:
                 0,
                 "incasol_saldos",
                 "no stock series",
+                "2026-11-29",
             ),
         ],
     )

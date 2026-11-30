@@ -76,6 +76,7 @@ def _facts() -> dict:
             "ledger": {
                 entry["label"]: len(entry["claims"]) for entry in payload["missing_inputs"].values()
             },
+            "accessed": dict(Counter(r["accessed"] for r in payload["records"])),
         }
 
     summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
@@ -90,6 +91,7 @@ def _facts() -> dict:
         "fractions": Counter({name: times for name, times in summary["fractions"]}),
         "coverage": dict(summary["coverage"]),
         "ledger": dict(summary["missing_inputs"]),
+        "accessed": dict(summary["accessed"]),
     }
 
 
@@ -153,6 +155,27 @@ def test_the_committed_summary_is_what_the_audit_writes(tmp_path, monkeypatch):
     assert regenerated == committed, (
         "data/external_claims_summary.json is stale: run `make audit` and commit it"
     )
+
+
+def test_every_record_carries_the_day_its_quote_was_taken():
+    """The Limits section promises a per-record access date, so it must exist.
+
+    Before this field the audit had one global constant for the whole pass and
+    the document still said "each record carries its access date" — a promise
+    the code did not keep. A quote taken on a different day, or re-read a year
+    later, is exactly what a reader needs to judge whether a verdict still
+    applies.
+    """
+    for record in audit.RECORDS:
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", record.accessed), (
+            f"{record.id}: access date {record.accessed!r} is not an ISO day"
+        )
+
+
+def test_the_summary_counts_every_record_by_access_date():
+    """The dates are data, so the committed summary counts them like a verdict."""
+    facts = _facts()
+    assert sum(facts["accessed"].values()) == facts["n_claims"]
 
 
 def test_the_coverage_report_names_the_claims_resting_on_each_series():

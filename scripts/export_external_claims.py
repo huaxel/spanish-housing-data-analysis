@@ -50,6 +50,7 @@ CLAIMS_SCHEMA = pa.schema(
         ("series", pa.string()),
         ("unverifiable_reason", pa.string()),
         ("missing", pa.string()),
+        ("accessed", pa.string()),
     ]
 )
 
@@ -140,6 +141,7 @@ def build_tables(artifact: dict) -> tuple[pa.Table, pa.Table, pa.Table]:
                 "series": ", ".join(record["sources"]),
                 "unverifiable_reason": record.get("unverifiable_reason"),
                 "missing": record.get("missing"),
+                "accessed": record.get("accessed"),
             }
         )
         for key, kind in _KINDS:

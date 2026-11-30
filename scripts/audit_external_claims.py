@@ -683,6 +683,11 @@ class Record:
     # report can name who uses what.
     sources: tuple[str, ...] = ()
     caveats: tuple[str, ...] = field(default_factory=tuple)
+    # The day the quote was taken. Defaults to the pass's own date; a record
+    # mined later carries its own, because "quotes age" is only true if the
+    # age is a per-record fact rather than one global constant the docs point
+    # at on the reader's behalf.
+    accessed: str = ACCESSED
 
 
 RECORDS: tuple[Record, ...] = (
@@ -1889,6 +1894,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="economista-senda-continguda",
+        accessed="2026-11-30",
         source="El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
         url=(
             "https://www.eleconomista.es/vivienda-inmobiliario/noticias/13877902/04/26/"
@@ -3593,6 +3599,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="publico-esforc-hipoteca-estable",
+        accessed="2026-11-30",
         source="Público, 2026-11-02 (quoting the Departament de Territorio)",
         url=(
             "https://www.publico.es/economia/"
@@ -6468,6 +6475,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="alquigest-irav-bajo-ipc-2026",
+        accessed="2026-11-30",
         source="Alquigest, noticia fechada 2026-09-28, consultada 2026-11 (cifras de octubre)",
         url="https://alquigest.com/noticias/actualizacion-renta-alquiler-irav-ipc/",
         quote=(
@@ -6549,6 +6557,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="ocu-ipc-octubre-4-9",
+        accessed="2026-11-30",
         source="OCU (fincas y casas), 2026-11-13 (citing the INE CPI, IRAV of October)",
         url=(
             "https://www.ocu.org/fincas-y-casas/gestion/alquiler/analisis/2025/12/"
@@ -6603,6 +6612,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="ocu-irav-octubre-2-57",
+        accessed="2026-11-30",
         source="OCU (fincas y casas), 2026-11-13 (citing the INE IRAV)",
         url=(
             "https://www.ocu.org/fincas-y-casas/gestion/alquiler/analisis/2025/12/"
@@ -6636,6 +6646,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="ocu-grafico-dos-meses",
+        accessed="2026-11-30",
         source="OCU (fincas y casas), 2026-11-13 (the IRAV/IPC chart)",
         url=(
             "https://www.ocu.org/fincas-y-casas/gestion/alquiler/analisis/2025/12/"
@@ -6700,6 +6711,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="lavanguardia-esforc-30",
+        accessed="2026-11-30",
         source="La Vanguardia, 2026-06-09 (citing the Cofidis observatory, 6.185 interviews)",
         url=(
             "https://www.lavanguardia.com/economia/20260609/11560116/"
@@ -6779,6 +6791,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="fotocasa-esforc-50",
+        accessed="2026-11-30",
         source="La Vanguardia, 2026-06-01 (citing Fotocasa's salary report for 2025)",
         url=(
             "https://www.lavanguardia.com/economia/20260601/11552649/"
@@ -6857,6 +6870,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="gibobs-ejemplo-900-euros",
+        accessed="2026-11-30",
         source="gibobs, 2026-11 (calculadora de actualización, consultada 2026-11-30)",
         url="https://www.gibobs.com/blog/cuanto-puede-subir-alquiler/",
         quote=(
@@ -6918,6 +6932,7 @@ RECORDS: tuple[Record, ...] = (
     ),
     Record(
         id="calculalo-datos-septiembre",
+        accessed="2026-11-30",
         source="calculalo.net, calculadora consultada 2026-11-30",
         url="https://calculalo.net/vivienda/calculadora-actualizacion-alquiler",
         quote=(
@@ -7038,6 +7053,7 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
 
     return {
         "id": record.id,
+        "accessed": record.accessed,
         "source": record.source,
         "url": record.url,
         "quote": record.quote,
@@ -7215,6 +7231,7 @@ def _write_summary(
         "n_claims": len(results),
         "n_required_checks": sum(len(result["checks"]) for result in results),
         "verdicts": dict(sorted(verdicts.items())),
+        "accessed": dict(sorted(Counter(r["accessed"] for r in results).items())),
         "pieces": [
             [sum(counts.values()), [list(item) for item in sorted(counts.items())]]
             for _, counts in sorted(pieces.items())

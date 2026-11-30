@@ -54,6 +54,7 @@ select outlet as "Medio",
        verdict as "Veredicto",
        checks_passed as "Números que reproducen",
        proposition as "Lo que dice, reformulado",
+       accessed as "Consultada",
        url as "Fuente"
 from external_claims.claims
 where '${inputs.veredicto_prensa.value}' = 'Todos'
@@ -67,6 +68,7 @@ order by outlet, id
   <Column id="Veredicto" />
   <Column id="Números que reproducen" />
   <Column id="Lo que dice, reformulado" wrap=true />
+  <Column id="Consultada" />
   <Column id="Fuente" link=true />
 </DataTable>
 

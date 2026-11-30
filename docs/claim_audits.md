@@ -1486,8 +1486,11 @@ The refusal is the finding.
 - Only claims the pinned data can decide. This is not a general fact-checking
   service, and it will not adjudicate a claim whose source data is not pinned
   — it will say so and name what would decide it.
-- Quotes age. Each record carries its access date, and a claim superseded by a
-  later publication is a new record, not an edit.
+- Quotes age. Each record carries its own access date — the day the quote was
+  taken, shown as «Consultada» on the `/prensa/` table and counted in the
+  committed summary — and a claim superseded by a later publication is a new
+  record, not an edit. A record from an earlier pass keeps that earlier date
+  until it is re-read.
 - The repo's rent marts measure contract rents; portal asking prices have no
   pinned series here, so a claim about *asking* prices can be checked for
   internal arithmetic but not reproduced.
