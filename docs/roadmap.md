@@ -73,7 +73,7 @@ advance. Concretely:
    regression does.
 
    **Eleven passes in, the cross-outlet pattern is itself a finding**
-   (`docs/claim_audits.md`, "What eleven passes establish", its per-piece
+   (`docs/claim_audits.md`, "What the passes establish", its per-piece
    table pinned by test to the artifact): where the pinned register speaks,
    both sides of the Catalan rent argument are arithmetically right — the
    argument lives entirely on the numbers nobody publishes (the tenancy

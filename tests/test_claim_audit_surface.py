@@ -157,6 +157,107 @@ def test_the_committed_summary_is_what_the_audit_writes(tmp_path, monkeypatch):
     )
 
 
+def _pass_numbers(text: str) -> list[int]:
+    """The ordinal of each pass section, in file order, as integers."""
+    words = {
+        "first": 1,
+        "second": 2,
+        "third": 3,
+        "fourth": 4,
+        "fifth": 5,
+        "sixth": 6,
+        "seventh": 7,
+        "eighth": 8,
+        "ninth": 9,
+        "tenth": 10,
+        "eleventh": 11,
+        "twelfth": 12,
+        "thirteenth": 13,
+        "fourteenth": 14,
+        "fifteenth": 15,
+        "sixteenth": 16,
+        "seventeenth": 17,
+        "eighteenth": 18,
+        "nineteenth": 19,
+        "twentieth": 20,
+        "thirtieth": 30,
+        "fortieth": 40,
+        "fiftieth": 50,
+    }
+    tens = {
+        "twenty": 20,
+        "thirty": 30,
+        "forty": 40,
+        "fifty": 50,
+        "sixty": 60,
+        "seventy": 70,
+        "eighty": 80,
+        "ninety": 90,
+    }
+    # The compound's tail is ordinal: "twenty-first", not "twenty-one".
+    units = {
+        "first": 1,
+        "second": 2,
+        "third": 3,
+        "fourth": 4,
+        "fifth": 5,
+        "sixth": 6,
+        "seventh": 7,
+        "eighth": 8,
+        "ninth": 9,
+    }
+
+    def ordinal(token: str) -> int | None:
+        token = token.lower()
+        if token in words:
+            return words[token]
+        if "-" in token:
+            head, _, tail = token.partition("-")
+            if head in tens and tail in units:
+                return tens[head] + units[tail]
+        return None
+
+    numbers = []
+    for line in text.splitlines():
+        if line.startswith("## First pass"):
+            numbers.append(1)
+            continue
+        if not line.startswith("### The "):
+            continue
+        match = re.match(r"### The ([\w-]+) pass", line)
+        if not match:
+            continue
+        number = ordinal(match.group(1))
+        assert number is not None, f"unreadable pass ordinal: {line!r}"
+        numbers.append(number)
+    return numbers
+
+
+def test_the_pass_sections_are_numbered_without_gaps_or_repeats():
+    """The doc's own structure is a fact about the file, so it is checked.
+
+    Thirty-one passes accumulate across a month, and the cheap failure is a
+    section inserted out of order, written twice, or numbered from the wrong
+    place. The capstone heading used to carry the count ("What eleven passes
+    establish") and kept saying eleven for twenty passes; the number now lives
+    in the headings, where a test can read it.
+    """
+    numbers = _pass_numbers(DOC.read_text(encoding="utf-8"))
+    assert numbers, "no pass sections found"
+    assert numbers == list(range(1, len(numbers) + 1)), (
+        f"pass sections are not 1..{len(numbers)} in file order: {numbers}"
+    )
+
+
+def test_the_capstone_heading_does_not_name_a_count():
+    """A count in a title drifts silently; the sections carry the count instead."""
+    text = DOC.read_text(encoding="utf-8")
+    assert "## What the passes establish" in text
+    assert not re.search(r"^## What (?!the )\w+ passes establish", text, re.MULTILINE)
+    roadmap = ROADMAP.read_text(encoding="utf-8")
+    assert '"What the passes establish"' in roadmap, "the roadmap points at a stale heading name"
+
+
 def test_every_record_carries_the_day_its_quote_was_taken():
     """The Limits section promises a per-record access date, so it must exist.
 
@@ -382,7 +483,7 @@ def test_the_capstone_piece_table_matches_the_audit():
     artifact_rows = _facts()["pieces"]
 
     text = DOC.read_text(encoding="utf-8")
-    section = text[text.index("## What eleven passes establish") : text.index("## Limits")]
+    section = text[text.index("## What the passes establish") : text.index("## Limits")]
     doc_rows = Counter()
     for line in section.splitlines():
         if not line.startswith("| ") or "---" in line:

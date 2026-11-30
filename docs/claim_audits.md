@@ -620,7 +620,12 @@ only at CCAA level) — and listings are the same carencia the Fedea record
 already named. That series (`tasaciones`) is now declared in the surface,
 so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
-## What eleven passes establish
+## What the passes establish
+
+The heading counts nothing on purpose: it said «eleven» for twenty
+passes, and a number in a title is a claim the prose cannot keep. The number
+of passes is a fact about the file, so a test reads the section headings and
+refuses a gap or a repeat — and a title that names a count again.
 
 One hundred and eight claims from thirty-two pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
