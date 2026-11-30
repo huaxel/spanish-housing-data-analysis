@@ -1507,6 +1507,17 @@ those keys, so its counts cannot drift from the records.
 The artifact lands in `artifacts/external_claims.json` (git-ignored, rebuilt by
 `make audit`).
 
+The audit writes `data/external_claims_summary.json` beside its artifact. The
+artifact is git-ignored, so before this file existed the tests that hold these
+tables to the audit skipped on a clean checkout: the guarantees in this
+document were verified only on a machine that had already built the pipeline.
+The summary is the same tallies — verdicts, per-piece mixes, fractions, ledger
+and coverage counts — sorted and timestamp-free, so two runs over one dataset
+produce identical bytes. It is committed, `make audit` rewrites it, and a test
+regenerates it from the artifact and fails if the committed copy differs. The
+tables above are therefore checked twice: against the artifact where the marts
+exist, against the committed summary anywhere.
+
 A helper that combines pinned files — a weight, a threshold, a deflator —
 needs more than a pinned value. `tests/test_effort_invariants.py` exists
 because a stored expectation is computed by the same expression it checks: a

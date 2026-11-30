@@ -890,6 +890,7 @@ def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_pat
     # A published error must not fail the build; only pinned-data regressions
     # do. Point the artifact at tmp so the test leaves no trace.
     monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+    monkeypatch.setattr(audit, "SUMMARY", tmp_path / "summary.json")
     assert audit.main() == 0
     assert (tmp_path / "external_claims.json").exists()
 
@@ -904,6 +905,7 @@ def test_an_artifact_contrast_reads_its_artifact_and_refuses_to_guess(tmp_path, 
     payload = {"register_quarterly": {"att_pct": -6.83, "balanced": {"att": -0.0756}}}
     (tmp_path / "zmrt_national.json").write_text(json.dumps(payload))
     monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+    monkeypatch.setattr(audit, "SUMMARY", tmp_path / "summary.json")
 
     def check(path: tuple[str, ...]) -> tuple[float | None, bool, str | None]:
         return audit.ArtifactCheck("probe", "zmrt_national.json", path, -6.83, 0.005).run(None)
@@ -956,6 +958,7 @@ def test_a_drifted_artifact_key_fails_the_gate(monkeypatch, tmp_path):
     """
     (tmp_path / "zmrt_national.json").write_text(json.dumps({"register": {}}))
     monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+    monkeypatch.setattr(audit, "SUMMARY", tmp_path / "summary.json")
     probe = audit.Record(
         id="probe",
         source="probe",
@@ -976,6 +979,7 @@ def test_a_drifted_artifact_key_fails_the_gate(monkeypatch, tmp_path):
 def test_an_unbuilt_artifact_does_not_fail_the_gate(monkeypatch, tmp_path):
     """No artifact is not a regression: nothing was measured to drift."""
     monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+    monkeypatch.setattr(audit, "SUMMARY", tmp_path / "summary.json")
     probe = audit.Record(
         id="probe",
         source="probe",

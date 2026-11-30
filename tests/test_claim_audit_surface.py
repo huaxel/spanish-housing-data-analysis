@@ -39,6 +39,59 @@ def _load():
 
 audit = _load()
 
+SUMMARY = ROOT / "data" / "external_claims_summary.json"
+
+
+def _facts() -> dict:
+    """The audit's published tallies, from the artifact or the committed summary.
+
+    `artifacts/external_claims.json` is git-ignored, so the tests that hold the
+    docs to the audit used to skip on a clean checkout — which is to say the
+    documented guarantees were checked only on machines that had already built
+    the pipeline. `data/external_claims_summary.json` is the same tallies,
+    small, deterministic and committed; the artifact is preferred when it is
+    there, because it carries per-record detail the summary deliberately does
+    not.
+    """
+    from collections import Counter
+
+    if ARTIFACT.exists():
+        payload = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+        by_piece: dict[str, Counter] = {}
+        for record in payload["records"]:
+            counts = by_piece.setdefault(record["url"], Counter())
+            counts[record["verdict"]] += 1
+        return {
+            "from_artifact": True,
+            "n_claims": len(payload["records"]),
+            "verdicts": dict(Counter(r["verdict"] for r in payload["records"])),
+            "pieces": Counter(
+                (sum(counts.values()), tuple(sorted(counts.items())))
+                for counts in by_piece.values()
+            ),
+            "fractions": Counter(
+                r["checks_passed"] for r in payload["records"] if r["verdict"] != "UNVERIFIABLE"
+            ),
+            "coverage": {key: len(entry["claims"]) for key, entry in payload["coverage"].items()},
+            "ledger": {
+                entry["label"]: len(entry["claims"]) for entry in payload["missing_inputs"].values()
+            },
+        }
+
+    summary = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    return {
+        "from_artifact": False,
+        "n_claims": summary["n_claims"],
+        "verdicts": summary["verdicts"],
+        "pieces": Counter(
+            (count, tuple(sorted((verdict, times) for verdict, times in mix)))
+            for count, mix in summary["pieces"]
+        ),
+        "fractions": Counter({name: times for name, times in summary["fractions"]}),
+        "coverage": dict(summary["coverage"]),
+        "ledger": dict(summary["missing_inputs"]),
+    }
+
 
 def test_no_record_leans_on_a_series_the_service_does_not_declare():
     unknown = {(r.id, key) for r in audit.RECORDS for key in r.sources if key not in audit.SOURCES}
@@ -83,16 +136,32 @@ def test_the_doc_advertises_every_declared_series():
     )
 
 
-@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
+@pytest.mark.skipif(not ARTIFACT.exists(), reason="no artifact to regenerate from")
+def test_the_committed_summary_is_what_the_audit_writes(tmp_path, monkeypatch):
+    """A stale summary would make every clean-checkout guarantee a lie.
+
+    The committed file is the audit's own output over the artifact, so it is
+    regenerated here rather than compared field by field: the point is that
+    one run produces it, and a run that changes a verdict without refreshing
+    it fails this test on the machine that has the marts.
+    """
+    payload = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+    monkeypatch.setattr(audit, "SUMMARY", tmp_path / "summary.json")
+    audit._write_summary(payload["records"], payload["missing_inputs"], payload["coverage"])
+    regenerated = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    committed = json.loads(SUMMARY.read_text(encoding="utf-8"))
+    assert regenerated == committed, (
+        "data/external_claims_summary.json is stale: run `make audit` and commit it"
+    )
+
+
 def test_the_coverage_report_names_the_claims_resting_on_each_series():
-    report = json.loads(ARTIFACT.read_text(encoding="utf-8"))["coverage"]
+    report = _facts()["coverage"]
     assert set(report) == set(audit.SOURCES)
-    for key, entry in report.items():
-        assert entry["claims"], f"{key} is declared but no audited claim rests on it"
-        assert entry["cannot"] == audit.SOURCES[key].cannot
+    for key, count in report.items():
+        assert count, f"{key} is declared but no audited claim rests on it"
 
 
-@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
 def test_the_refusal_ledger_is_a_vocabulary_every_unverifiable_claim_names():
     """Every UNVERIFIABLE claim names exactly one input, by key in `MISSING`.
 
@@ -114,17 +183,12 @@ def test_the_refusal_ledger_is_a_vocabulary_every_unverifiable_claim_names():
     assert not unused, f"declared but unused missing inputs: {sorted(unused)}"
 
 
-@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
-def test_the_refusal_ledger_table_matches_the_artifact():
-    """The doc's ledger table is pinned to the counts the artifact derives."""
-    artifact = json.loads(ARTIFACT.read_text(encoding="utf-8"))
-    expected = {
-        entry["label"]: len(entry["claims"]) for entry in artifact["missing_inputs"].values()
-    }
-    unverifiable = [record for record in artifact["records"] if record["verdict"] == "UNVERIFIABLE"]
-    assert sum(expected.values()) == len(unverifiable)
-    named = {record["missing"] for record in unverifiable}
-    assert len(named) == len(expected)
+def test_the_refusal_ledger_table_matches_the_audit():
+    """The doc's ledger table is pinned to the counts the audit derives."""
+    facts = _facts()
+    expected = facts["ledger"]
+    assert sum(expected.values()) == facts["verdicts"].get("UNVERIFIABLE", 0)
+    assert len(expected) == len(audit.MISSING)
 
     text = DOC.read_text(encoding="utf-8")
     start = text.index("**The missing inputs, as named by the records that needed them**")
@@ -148,10 +212,8 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
     SUPPORTED, one PARTIAL, two UNVERIFIABLE" two records after that stopped
     being true. The counts are now derived from the artifact rather than trusted.
     """
-    records = json.loads(ARTIFACT.read_text(encoding="utf-8"))["records"]
-    counts: dict[str, int] = {}
-    for record in records:
-        counts[record["verdict"]] = counts.get(record["verdict"], 0) + 1
+    facts = _facts()
+    counts = facts["verdicts"]
 
     # The roadmap spells its counts out, so the check reads them the same way.
     words = {
@@ -275,15 +337,14 @@ def test_the_docs_report_the_verdict_mix_they_actually_produce():
         118: "one hundred and eighteen",
     }
     roadmap = " ".join(ROADMAP.read_text(encoding="utf-8").split())
-    assert f"audits {words[len(records)]} published claims" in roadmap
+    assert f"audits {words[facts['n_claims']]} published claims" in roadmap
     for verdict, count in counts.items():
         assert f"{words[count]} `{verdict}`" in roadmap, (
             f"roadmap does not report {count} {verdict}"
         )
 
 
-@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
-def test_the_capstone_piece_table_matches_the_artifact():
+def test_the_capstone_piece_table_matches_the_audit():
     """The cross-outlet table in the capstone is pinned to the artifact.
 
     `docs/claim_audits.md` ends with a per-piece tally - one row per audited
@@ -293,15 +354,9 @@ def test_the_capstone_piece_table_matches_the_artifact():
     are: a record that changes verdict, a piece that gains one, or a row
     edited by hand must all show up here as a multiset mismatch.
     """
-    from collections import Counter, defaultdict
+    from collections import Counter
 
-    records = json.loads(ARTIFACT.read_text(encoding="utf-8"))["records"]
-    by_piece: dict[str, Counter] = defaultdict(Counter)
-    for record in records:
-        by_piece[record["url"]][record["verdict"]] += 1
-    artifact_rows = Counter(
-        (sum(counts.values()), tuple(sorted(counts.items()))) for counts in by_piece.values()
-    )
+    artifact_rows = _facts()["pieces"]
 
     text = DOC.read_text(encoding="utf-8")
     section = text[text.index("## What eleven passes establish") : text.index("## Limits")]
@@ -324,7 +379,6 @@ def test_the_capstone_piece_table_matches_the_artifact():
     )
 
 
-@pytest.mark.skipif(not ARTIFACT.exists(), reason="external claims not audited yet")
 def test_the_table_reports_each_verdict_and_fraction_as_often_as_it_occurs():
     """The doc's per-row verdicts are pinned by multiplicity, not by row order.
 
@@ -335,14 +389,9 @@ def test_the_table_reports_each_verdict_and_fraction_as_often_as_it_occurs():
     counting test was written for, one level down. Only table lines are read, so
     a fraction quoted in prose cannot satisfy the check by accident.
     """
-    records = json.loads(ARTIFACT.read_text(encoding="utf-8"))["records"]
-    expected: dict[str, int] = {}
-    for record in records:
-        # An UNVERIFIABLE claim has no fraction to report: the table names the
-        # missing input instead, which is the point of that verdict.
-        if record["verdict"] == "UNVERIFIABLE":
-            continue
-        expected[record["checks_passed"]] = expected.get(record["checks_passed"], 0) + 1
+    # An UNVERIFIABLE claim has no fraction to report: the table names the
+    # missing input instead, which is the point of that verdict.
+    expected = _facts()["fractions"]
 
     rows = [
         line

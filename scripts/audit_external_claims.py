@@ -53,6 +53,12 @@ from spanish_housing.data_paths import PROCESSED  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACT = ROOT / "artifacts" / "external_claims.json"
+# The artifact is git-ignored and rebuilt from the marts, so the tests that
+# hold the docs to the audit skip on a clean checkout. This summary is small,
+# deterministic and committed for exactly that reason: the doc's per-piece
+# table, ledger and verdict counts can be checked anywhere, and a machine
+# with the marts regenerates both in one run.
+SUMMARY = ROOT / "data" / "external_claims_summary.json"
 ACCESSED = "2026-11-29"
 
 LANZ = "desahucios_provincia"
@@ -7175,7 +7181,53 @@ def main() -> int:
         )
         + "\n"
     )
+    _write_summary(results, missing_report, report)
     return 1 if regressions else 0
+
+
+def _write_summary(
+    results: list[dict], missing_report: dict, coverage_report: dict[str, dict]
+) -> None:
+    """Write the committed, data-free summary the doc tests read.
+
+    Everything here is derived from `results` and sorted, so two runs over the
+    same data produce byte-identical files: no timestamps, no ordering that
+    depends on dictionary insertion.
+    """
+    from collections import Counter, defaultdict
+
+    verdicts: Counter = Counter(result["verdict"] for result in results)
+    pieces: defaultdict[str, Counter] = defaultdict(Counter)
+    for result in results:
+        pieces[result["url"]][result["verdict"]] += 1
+    fractions: Counter = Counter(
+        result["checks_passed"] for result in results if result["verdict"] != "UNVERIFIABLE"
+    )
+    summary = {
+        "_meta": {
+            "script": "scripts/audit_external_claims.py",
+            "note": (
+                "Committed so the docs' pinned tables can be checked without a built "
+                "pipeline. Regenerate with `make audit`; the surface tests compare it "
+                "against both the docs and, when the marts are present, the artifact."
+            ),
+        },
+        "n_claims": len(results),
+        "n_required_checks": sum(len(result["checks"]) for result in results),
+        "verdicts": dict(sorted(verdicts.items())),
+        "pieces": [
+            [sum(counts.values()), [list(item) for item in sorted(counts.items())]]
+            for _, counts in sorted(pieces.items())
+        ],
+        "fractions": [list(item) for item in sorted(fractions.items())],
+        "coverage": sorted([key, len(entry["claims"])] for key, entry in coverage_report.items()),
+        "missing_inputs": sorted(
+            [[entry["label"], len(entry["claims"])] for entry in missing_report.values()],
+            key=lambda row: (-row[1], row[0]),
+        ),
+    }
+    SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+    SUMMARY.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
