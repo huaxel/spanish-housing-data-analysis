@@ -7338,6 +7338,83 @@ def main() -> int:
     return 1 if regressions else 0
 
 
+def tolerance_margins(results: list[dict]) -> dict:
+    """How much of the green rests on the tolerance, not on the data.
+
+    A pass at `|claimed - pinned| / tol = 0,95` is a pass because the tolerance
+    was chosen there, and the document tells readers to trust these verdicts.
+    So measure the margin instead of asserting it: how many passing checks sit
+    within 10% of failing, how many would fail at half their tolerance, and how
+    many passes have no margin to speak of because the check is exact-match.
+    Tightening a tolerance is a stress test, not a better standard — the
+    tolerance was set from the source's own precision — which is why the answer
+    is reported rather than enforced.
+    """
+    exact = 0
+    buckets = {"[0.9,1]": 0, "[0.5,0.9)": 0, "[0.2,0.5)": 0, "<0.2": 0}
+    half = 0
+    for result in results:
+        for check in result["checks"]:
+            if check["ok"] is not True:
+                continue
+            if check["tol"] <= 0:
+                exact += 1
+                continue
+            margin = abs(check["pinned"] - check["expected"]) / check["tol"]
+            if margin >= 0.9:
+                buckets["[0.9,1]"] += 1
+            elif margin >= 0.5:
+                buckets["[0.5,0.9)"] += 1
+            elif margin >= 0.2:
+                buckets["[0.2,0.5)"] += 1
+            else:
+                buckets["<0.2"] += 1
+            if margin > 0.5:
+                half += 1
+    claims = 0
+    for result in results:
+        if result["verdict"] not in ("SUPPORTED", "PARTIAL"):
+            continue
+        if any(
+            c["ok"] is True and c["tol"] > 0 and abs(c["pinned"] - c["expected"]) > c["tol"] / 2
+            for c in result["checks"]
+        ):
+            claims += 1
+    # The other side of the same boundary: how far the wrong ones missed by.
+    # A miss at 1,1x its tolerance is a rounding disagreement; a miss at 500x
+    # is a different number. Both are REFUTED, which is why the size is
+    # reported beside the count.
+    missed_exact = 0
+    missed = {"(1,1.5]": 0, "(1.5,2]": 0, "(2,5]": 0, "(5,50]": 0, "(50,inf)": 0}
+    for result in results:
+        for check in result["checks"]:
+            if check["ok"] is not False:
+                continue
+            if check["tol"] <= 0:
+                missed_exact += 1
+                continue
+            miss = abs(check["pinned"] - check["expected"]) / check["tol"]
+            if miss <= 1.5:
+                missed["(1,1.5]"] += 1
+            elif miss <= 2:
+                missed["(1.5,2]"] += 1
+            elif miss <= 5:
+                missed["(2,5]"] += 1
+            elif miss <= 50:
+                missed["(5,50]"] += 1
+            else:
+                missed["(50,inf)"] += 1
+    return {
+        "passed": exact + sum(buckets.values()),
+        "exact": exact,
+        "buckets": [[name, buckets[name]] for name in buckets],
+        "would_fail_at_half": half,
+        "claims_would_drop_at_half": claims,
+        "failed_exact": missed_exact,
+        "misses": [[name, missed[name]] for name in missed],
+    }
+
+
 def _write_summary(
     results: list[dict], missing_report: dict, coverage_report: dict[str, dict]
 ) -> None:
@@ -7374,6 +7451,7 @@ def _write_summary(
             for _, counts in sorted(pieces.items())
         ],
         "fractions": [list(item) for item in sorted(fractions.items())],
+        "tolerance": tolerance_margins(results),
         "coverage": sorted([key, len(entry["claims"])] for key, entry in coverage_report.items()),
         # The tallies above say how many; this says which. Without it a reader
         # holding a verdict in the document cannot find the row behind it

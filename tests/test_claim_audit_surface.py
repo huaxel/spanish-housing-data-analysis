@@ -861,3 +861,87 @@ def test_the_changes_flag_reports_against_the_committed_summary(tmp_path, monkey
     printed = capsys.readouterr().out
     assert "verdicts moved since the committed summary" in printed
     assert f"moved     {claim}: {flipped} -> {verdict}" in printed
+
+
+def test_tolerance_margins_measure_both_sides_of_the_boundary():
+    """A pass near its tolerance and a miss just past it are different news.
+
+    The measurement is only useful if it separates "used most of the
+    tolerance" from "printed a different number", so both sides are bucketed
+    and exact-match checks are counted apart from them.
+    """
+
+    def check(expected, tol, pinned, ok):
+        return {"expected": expected, "tol": tol, "pinned": pinned, "ok": ok}
+
+    results = [
+        {
+            "verdict": "SUPPORTED",
+            "checks": [
+                check(100.0, 1.0, 100.95, True),  # 0,95 of its tolerance
+                check(100.0, 10.0, 103.0, True),  # 0,3
+                check(100.0, 0.0, 100.0, True),  # exact pass, no margin
+                check(100.0, 1.0, 101.2, False),  # missed by 1,2x
+                check(100.0, 0.5, 110.0, False),  # 20x
+                check(100.0, 0.0, 99.0, False),  # exact-match miss
+            ],
+        },
+        {"verdict": "UNVERIFIABLE", "checks": []},
+    ]
+    margins = audit.tolerance_margins(results)
+    assert margins["passed"] == 3
+    assert margins["exact"] == 1
+    assert dict(margins["buckets"]) == {"[0.9,1]": 1, "[0.5,0.9)": 0, "[0.2,0.5)": 1, "<0.2": 0}
+    assert margins["would_fail_at_half"] == 1
+    assert margins["claims_would_drop_at_half"] == 1
+    assert margins["failed_exact"] == 1
+    assert dict(margins["misses"]) == {
+        "(1,1.5]": 1,
+        "(1.5,2]": 0,
+        "(2,5]": 0,
+        "(5,50]": 1,
+        "(50,inf)": 0,
+    }
+
+
+def _tolerance_facts() -> dict:
+    return json.loads(SUMMARY.read_text(encoding="utf-8"))["tolerance"]
+
+
+def test_the_tolerance_table_matches_the_summary():
+    """The section's table is a measurement of this corpus, so it is pinned."""
+    facts = _tolerance_facts()
+    text = DOC.read_text(encoding="utf-8")
+    section = text.split("## How much of the green rests on the tolerance", 1)
+    assert len(section) == 2, "the tolerance section is gone"
+    labels = {
+        "[0.9,1]": "within 10% of failing",
+        "[0.5,0.9)": "50–90% of the tolerance used",
+        "[0.2,0.5)": "20–50% of the tolerance used",
+        "<0.2": "under 20% of the tolerance used",
+    }
+    for key, count in facts["buckets"]:
+        assert f"| {labels[key]} | {count} |" in section[1], f"{labels[key]} row is stale"
+
+
+def test_the_tolerance_prose_quotes_the_numbers_it_measured():
+    """The sentences around the table are numbers too, and they drift first."""
+    facts = _tolerance_facts()
+    with_tolerance = facts["passed"] - facts["exact"]
+    failed = sum(count for _, count in facts["misses"]) + facts["failed_exact"]
+    near = dict((key, count) for key, count in facts["misses"])
+    # Prose wraps; the sentences do not.
+    text = re.sub(r"\s+", " ", DOC.read_text(encoding="utf-8"))
+    assert (
+        f"Of the {facts['passed']} required checks that pass, {facts['exact']} are exact-match"
+        in text
+    )
+    assert f"other {with_tolerance}, ordered by how close" in text
+    assert f"{facts['would_fail_at_half']} of those {with_tolerance} would fail" in text
+    assert f"{facts['claims_would_drop_at_half']} claims would" in text
+    assert (
+        f"of the {failed} required checks that fail, {facts['failed_exact']} are exact-match"
+        in text
+    )
+    assert f"{near['(1,1.5]']} miss by less than 1,5×" in text
+    assert f"{near['(1.5,2]']} more by less than 2×" in text

@@ -1510,6 +1510,54 @@ The refusal is the finding.
   dispute is causal (does rent control reduce supply?), the audit is silent by
   construction; that question belongs to `docs/explorations/zmrt_national.md`.
 
+## How much of the green rests on the tolerance
+
+Every verdict above is decided by a comparison with a tolerance the record
+sets from its source's own precision. That is the right way to set one and an
+uncomfortable way to trust one: a check that passes at |claimed − pinned| / tol
+= 0,95 passes because the tolerance was chosen there, and this document asks
+readers to trust the verdicts. So the margin is measured rather than assumed —
+`tolerance_margins()` computes it, `data/external_claims_summary.json` carries
+it, and the table below is checked against that file by test.
+
+Of the 173 required checks that pass, 57 are exact-match (tolerance 0, so there
+is no margin to speak of: they pass because the two numbers are equal). The
+other 116, ordered by how close they came to failing:
+
+| Margin | Passing checks |
+| --- | --- |
+| within 10% of failing | 4 |
+| 50–90% of the tolerance used | 24 |
+| 20–50% of the tolerance used | 20 |
+| under 20% of the tolerance used | 68 |
+
+28 of those 116 would fail if their tolerance were halved, and 19 claims would
+lose at least one check at that width — which is 29% of the 65 `SUPPORTED` and
+`PARTIAL` verdicts in this document. The nearest miss of all is EjePrime's
++4,5% quarterly Madrid figure at 0,984 of its tolerance; the Eldiario seasonal
+headline and Europapress's mortgage share sit at 0,957 and 0,940.
+
+Two things follow, and the second is why this section exists. First, halving a
+tolerance is a stress test, not a stricter standard: the tolerance is set from
+what the source publishes, so a claim that uses most of it is not wrong — it
+means the outlet printed the number at the precision the comparison was
+written for and no further. Second, the same measurement was taken on the other
+side of the boundary, where it is less flattering to the outlet: of the 34
+required checks that fail, 11 are exact-match (a different number outright) and
+of the 23 with a tolerance, 4 miss by less than 1,5× and 3 more by less than
+2×. So the errors are not all carelessness at the last decimal — 11 of the 34
+are a number printed where another number was true, which is the Forbes
+25.540-for-24.540 shape. This is the care half of the document's «care, not
+access, decides most verdicts», and it is the half that can be measured here:
+most passes are comfortable (68 of 116 under a fifth of the tolerance) and the
+misses that matter are different numbers rather than last-decimal quibbles. The
+access half cannot be measured from the corpus as it stands — whether a quote
+was fetched directly or pinned from indexed text is prose in a pass section,
+not a field on a record — so «not access» is the part of that sentence this
+document still asserts rather than shows. Recording the access mode per piece
+is what would turn it into a measurement, and it is the next thing this
+section would need.
+
 ## Adding a claim
 
 Copy a record in `RECORDS`, quote the sentence, keep URL and access date, and
