@@ -726,6 +726,34 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
 
     assert results["expansion-tasat-2t2026-tasacions"]["verdict"] == "UNVERIFIABLE"
 
+    # The 1T2026 release completes the stat's 2026 arc: the record exists but is
+    # dated (2T2026 supersedes it), and a blog glues the national level to
+    # Andalucía.
+    deia = results["deia-tasat-1t2026"]
+    assert deia["verdict"] == "SUPPORTED"
+    assert deia["checks_passed"] == "4/4"
+    assert [c["pinned"] for c in deia["checks"]] == [2315.7, 13.8832, 3.843, 2315.7]
+    assert [c["pinned"] for c in deia["contrast_checks"]] == [2230]
+
+    assert results["deia-tasat-1t2026-ratxa"]["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in results["deia-tasat-1t2026-ratxa"]["checks"]] == [5]
+
+    antiguitat_1t = results["deia-tasat-1t2026-antiguitat"]
+    assert antiguitat_1t["verdict"] == "UNVERIFIABLE"
+    assert [c["pinned"] for c in antiguitat_1t["contrast_checks"]] == [2315.7]
+
+    istac = results["istac-canarias-1t2026"]
+    assert istac["verdict"] == "SUPPORTED"
+    assert istac["checks_passed"] == "4/4"
+    assert [c["pinned"] for c in istac["checks"]] == [2233.7, 13.6338, 2315.7, 13.8832]
+
+    ccaa_1t = results["aquimicasa-tasat-1t2026-ccaa"]
+    assert ccaa_1t["verdict"] == "PARTIAL"
+    assert ccaa_1t["checks_passed"] == "10/11"
+    failed_1t = [c for c in ccaa_1t["checks"] if c["ok"] is False]
+    assert [c["label"] for c in failed_1t] == ["nivel Andalucía (la afirmación: 2.315,7)"]
+    assert [c["pinned"] for c in failed_1t] == [1924.9]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

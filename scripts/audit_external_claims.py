@@ -5368,6 +5368,304 @@ RECORDS: tuple[Record, ...] = (
             "precisión tiene el resto de la pieza, impreso sin poder comprobarse.",
         ),
     ),
+    Record(
+        id="deia-tasat-1t2026",
+        source="Deia, 2026-05-28 (citing MIVAU valor tasado, 1T2026)",
+        url=(
+            "https://www.deia.eus/economia/2026/05/28/"
+            "vivienda-sube-14-marzo-bate-record-11127994.amp.html"
+        ),
+        quote=(
+            "entre enero y marzo, el valor medio se disparó un 13,9 % interanual "
+            "hasta alcanzar los 2.315,7 euros por metro cuadrado, un nuevo máximo "
+            "histórico en la serie […] En comparación con el último trimestre de "
+            "2025, los precios subieron un 3,8 %"
+        ),
+        proposition=(
+            "1T2026: la vivienda libre marca récord en 2.315,7 €/m², +13,9% "
+            "interanual y +3,8% trimestral."
+        ),
+        checks=(
+            Check(
+                "nivel nacional libre 1T2026 (la afirmación: 2.315,7)",
+                _tasa("NACIONAL", 2026, 1),
+                2315.7,
+                0.005,
+            ),
+            Check(
+                "interanual 1T2025→1T2026 % (la afirmación: +13,9)",
+                _tasa_ratio("NACIONAL", 2025, 1, 2026, 1),
+                13.9,
+                0.05,
+            ),
+            Check(
+                "trimestral 4T2025→1T2026 % (la afirmación: +3,8)",
+                _tasa_ratio("NACIONAL", 2025, 4, 2026, 1),
+                3.8,
+                0.05,
+            ),
+            Check(
+                "récord: máximo nacional de la serie hasta 1T2026 (la afirmación: 2.315,7)",
+                f"select max(eur_m2) from {TASADO} where terr_key='NACIONAL'"
+                " and regimen='Libre' and (anyo < 2026 or (anyo = 2026"
+                " and trimestre <= 1))",
+                2315.7,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "el récord superado: 4T2025 (€/m²)",
+                _tasa("NACIONAL", 2025, 4),
+                2230,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Los cuatro reproducen — 13,8832 y 3,843 impresos como 13,9 y 3,8 — y "
+            "aquí el récord sí necesita ventana, al revés que en el 4T2025: el "
+            "máximo es el 2T2026 (2.355). La regla del audit se ve en los dos "
+            "sentidos: el 2T2026 no tenía sucesor; el 1T2026 lo tiene, y su "
+            "récord es de fecha, no de serie actual.",
+            "La pieza añade el marco 2025 — «cerró 2025 con un alza del 13,1% y "
+            "2.230 €/m², un importe relegado al segundo más alto» — que también "
+            "reproduce: 2.230 es el segundo valor de la serie hasta 1T2026.",
+        ),
+    ),
+    Record(
+        id="deia-tasat-1t2026-ratxa",
+        source="Deia, 2026-05-28 (citing MIVAU valor tasado, 1T2026)",
+        url=(
+            "https://www.deia.eus/economia/2026/05/28/"
+            "vivienda-sube-14-marzo-bate-record-11127994.amp.html"
+        ),
+        quote=(
+            "Con los datos del primer trimestre de 2026, la vivienda encadena "
+            "cinco trimestres consecutivos por encima de los 2.000 euros/m2, una "
+            "barrera psicológica que supera los valores que se daban en plena "
+            "burbuja inmobiliaria."
+        ),
+        proposition=(
+            "1T2026: la serie nacional de vivienda libre encadena cinco trimestres "
+            "por encima de 2.000 €/m²."
+        ),
+        checks=(
+            Check(
+                "trimestres consecutivos por encima de 2.000 €/m² hasta 1T2026 (la afirmación: 5)",
+                "select case"
+                f" when {_tasa('NACIONAL', 2024, 4)} > 2000 then 6"
+                f" when {_tasa('NACIONAL', 2025, 1)} > 2000 then 5"
+                f" when {_tasa('NACIONAL', 2025, 2)} > 2000 then 4"
+                f" when {_tasa('NACIONAL', 2025, 3)} > 2000 then 3"
+                f" when {_tasa('NACIONAL', 2025, 4)} > 2000 then 2"
+                f" when {_tasa('NACIONAL', 2026, 1)} > 2000 then 1"
+                " else 0 end",
+                5,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Cinco exactos: la racha empieza en 1T2025 (2.033,4) y el 4T2024 se "
+            "quedó en 1.972,1. El conteo del 2T2026 — seis — se publica tres "
+            "meses después, y las dos piezas lo dicen bien cada una en su fecha.",
+        ),
+    ),
+    Record(
+        id="deia-tasat-1t2026-antiguitat",
+        source="Deia, 2026-05-28 (citing MIVAU valor tasado, 1T2026)",
+        url=(
+            "https://www.deia.eus/economia/2026/05/28/"
+            "vivienda-sube-14-marzo-bate-record-11127994.amp.html"
+        ),
+        quote=(
+            "Por tipo de vivienda, el valor tasado de aquella de hasta cinco años "
+            "de antigüedad registró una subida del 3,4 % intertrimestral. […] Su "
+            "precio se situó en 2.303,8 euros/m2 tras un incremento del 13,8 %, el "
+            "mayor avance entre los tipos de vivienda analizados."
+        ),
+        proposition=(
+            "1T2026: la vivienda libre de hasta cinco años sube un 3,4% "
+            "trimestral, hasta 2.303,8 €/m² (+13,8% interanual)."
+        ),
+        unverifiable=(
+            "El desglose por antigüedad sigue siendo la tabla VDP006 hermana que "
+            "el repo no tiene: el mart clavado solo separa régimen "
+            "libre/protegida. Es la tercera pieza del audit que la necesita."
+        ),
+        contrast_checks=(
+            Check(
+                "lo que sí clava el mart: la vivienda libre entera 1T2026 (€/m²)",
+                _tasa("NACIONAL", 2026, 1),
+                2315.7,
+                0.005,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "La aritmética interna encaja: 2.303,8 con +3,4% trimestral implica "
+            "~2.228 en 4T2025 para el segmento nuevo, coherente con el 2.230 del "
+            "conjunto. Dicho, no verificado: la tabla que lo decide no está.",
+        ),
+    ),
+    Record(
+        id="istac-canarias-1t2026",
+        source="ISTAC (Gobierno de Canarias), 2026-05 (citing MIVAU valor tasado, 1T2026)",
+        url=(
+            "https://www.gobiernodecanarias.org/istac/.content/noticias/"
+            "estadistica-valor-tasado-vivienda-canarias-noticia-2026-primer-trimestre.htm"
+        ),
+        quote=(
+            "En el primer trimestre de 2026, el valor tasado medio de la vivienda "
+            "libre en Canarias se situó en 2.233,7 euros el metro cuadrado, lo que "
+            "supone un 13,6% más que en el mismo periodo de 2025. A nivel "
+            "nacional, el incremento anual ha sido algo mayor: un 13,9%; y el "
+            "valor asciende a 2.315,7 euros por metro cuadrado."
+        ),
+        proposition=("1T2026: Canarias 2.233,7 €/m² (+13,6%); España 2.315,7 €/m² (+13,9%)."),
+        checks=(
+            Check(
+                "nivel Canarias 1T2026 (la afirmación: 2.233,7)",
+                _tasa("CCANARIAS", 2026, 1),
+                2233.7,
+                0.005,
+            ),
+            Check(
+                "interanual Canarias % (la afirmación: +13,6)",
+                _tasa_ratio("CCANARIAS", 2025, 1, 2026, 1),
+                13.6,
+                0.05,
+            ),
+            Check(
+                "nivel nacional 1T2026 (la afirmación: 2.315,7)",
+                _tasa("NACIONAL", 2026, 1),
+                2315.7,
+                0.005,
+            ),
+            Check(
+                "interanual nacional % (la afirmación: +13,9)",
+                _tasa_ratio("NACIONAL", 2025, 1, 2026, 1),
+                13.9,
+                0.05,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Un estadístico autonómico citando al Ministerio reproduce las cuatro "
+            "cifras —13,63% canario contra 13,88% nacional, en el orden que la "
+            "nota afirma («algo mayor» a nivel nacional)—. Es la primera salida "
+            "del audit firmada por una oficina estadística en vez de un medio, y "
+            "la que menos redondea.",
+        ),
+    ),
+    Record(
+        id="aquimicasa-tasat-1t2026-ccaa",
+        source="Aquí Mi Casa, 2026-06 (citing MIVAU valor tasado, 1T2026)",
+        url=(
+            "https://www.aquimicasa.net/blog/vivienda/"
+            "compraventa-de-viviendas/precio-de-la-vivienda-primer-trimestre/"
+        ),
+        quote=(
+            "Por encima de los 2.000 euros por metro cuadrado se encuentran también "
+            "Cataluña (2.748,7 euros), Andalucía (2.315,7 euros), Canarias (2.233,7 "
+            "euros) y Ceuta y Melilla (2.161,6 euros). Los incrementos interanuales "
+            "más acusados del trimestre se registraron en Cantabria (17,4%), "
+            "Comunidad Valenciana (17,2%), Comunidad de Madrid (16,4%), Aragón "
+            "(15,6%) y Asturias (15,4%). Incluso en los territorios más asequibles "
+            "la situación es preocupante: Extremadura fue la única comunidad donde "
+            "el valor tasado quedó por debajo de los 1.000 euros por metro "
+            "cuadrado, con 970,5 euros."
+        ),
+        proposition=(
+            "1T2026: Cataluña 2.748,7, Andalucía 2.315,7, Canarias 2.233,7 y Ceuta "
+            "y Melilla 2.161,6 €/m²; las mayores subidas en Cantabria 17,4%, C. "
+            "Valenciana 17,2%, Madrid 16,4%, Aragón 15,6% y Asturias 15,4%; "
+            "Extremadura, única por debajo de 1.000, con 970,5."
+        ),
+        checks=(
+            Check(
+                "nivel Cataluña (la afirmación: 2.748,7)",
+                _tasa("CCATALUNA", 2026, 1),
+                2748.7,
+                0.005,
+            ),
+            Check(
+                "nivel Andalucía (la afirmación: 2.315,7)",
+                _tasa("CANDALUCIA", 2026, 1),
+                2315.7,
+                0.005,
+            ),
+            Check(
+                "nivel Canarias (la afirmación: 2.233,7)",
+                _tasa("CCANARIAS", 2026, 1),
+                2233.7,
+                0.005,
+            ),
+            Check(
+                "nivel Ceuta y Melilla (la afirmación: 2.161,6)",
+                _tasa("C51+52", 2026, 1),
+                2161.6,
+                0.005,
+            ),
+            Check(
+                "interanual Cantabria % (la afirmación: 17,4)",
+                _tasa_ratio("P39", 2025, 1, 2026, 1),
+                17.4,
+                0.05,
+            ),
+            Check(
+                "interanual C. Valenciana % (la afirmación: 17,2)",
+                _tasa_ratio("CCOMUNITATVALENCIANA", 2025, 1, 2026, 1),
+                17.2,
+                0.05,
+            ),
+            Check(
+                "interanual Madrid % (la afirmación: 16,4)",
+                _tasa_ratio("CMADRIDCOMUNIDADDE", 2025, 1, 2026, 1),
+                16.4,
+                0.05,
+            ),
+            Check(
+                "interanual Aragón % (la afirmación: 15,6)",
+                _tasa_ratio("CARAGON", 2025, 1, 2026, 1),
+                15.6,
+                0.05,
+            ),
+            Check(
+                "interanual Asturias % (la afirmación: 15,4)",
+                _tasa_ratio("CASTURIASPRINCIPADODE", 2025, 1, 2026, 1),
+                15.4,
+                0.05,
+            ),
+            Check(
+                "nivel Extremadura (la afirmación: 970,5)",
+                _tasa("CEXTREMADURA", 2026, 1),
+                970.5,
+                0.005,
+            ),
+            Check(
+                "CCAA por debajo de 1.000 €/m² (la afirmación: única)",
+                f"select count(*) from {TASADO} where anyo=2026 and trimestre=1"
+                " and regimen='Libre' and eur_m2 < 1000"
+                " and (terr_key like 'C%' or terr_key in ('P07', 'P39', 'P26'))",
+                1,
+            ),
+        ),
+        sources=("tasado",),
+        caveats=(
+            "Diez de once reproducen — las cinco subidas al decimal, Extremadura "
+            "clavada y únicamente por debajo de 1.000 —. La que falla es de "
+            "manada: el «Andalucía (2.315,7)» de la frase es el valor nacional "
+            "pegado a la comunidad; Andalucía vale 1.924,9 €/m². El número que el "
+            "lector ve junto a «Andalucía» existe en la fuente, sólo que como "
+            "España.",
+            "La lista de «por encima de 2.000» tampoco está completa: Madrid "
+            "(4.047,5), Baleares (3.885,6), País Vasco (3.036,3) y Cantabria "
+            "(2.081,7) también lo superan en el mismo trimestre — siete claves "
+            "regionales, no cuatro. La frase es un ejemplo, no un censo, y el "
+            "audit la trata como tal: las cuatro que nombra se comprueban, las "
+            "que omite no la refutan.",
+        ),
+    ),
 )
 
 

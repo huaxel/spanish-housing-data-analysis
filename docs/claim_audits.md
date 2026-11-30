@@ -164,6 +164,11 @@ Two rules keep it a service rather than an opinion column:
 | "más de cinco años: 2.342,5 €/m² (+12,5%); hasta cinco años: 2.736,6 €/m² (+12,1%)" | El Independiente | `UNVERIFIABLE` |
 | "en las capitales tensionadas el precio crece por debajo del 12,5% (Pamplona 5,2% … Lleida 9,9%)" | Expansión | `UNVERIFIABLE` |
 | "177.112 tasaciones para calcular los precios" | Expansión | `UNVERIFIABLE` |
+| "1T2026: récord de 2.315,7 €/m², +13,9% interanual, +3,8% trimestral; el 2.230 de 2025 queda segundo" | Deia | `SUPPORTED` (4/4) |
+| "la vivienda encadena cinco trimestres consecutivos por encima de 2.000 €/m²" | Deia | `SUPPORTED` (1/1) |
+| "hasta cinco años: +3,4% trimestral, hasta 2.303,8 €/m² (+13,8%)" | Deia | `UNVERIFIABLE` |
+| "Canarias 2.233,7 €/m² (+13,6%); España 2.315,7 (+13,9%)" | ISTAC | `SUPPORTED` (4/4) |
+| "Cataluña 2.748,7, Andalucía 2.315,7, Canarias 2.233,7, Ceuta y Melilla 2.161,6; subidas 17,4/17,2/16,4/15,6/15,4%; Extremadura única bajo 1.000 (970,5)" | Aquí Mi Casa | `PARTIAL` (10/11) |
 
 What that pass actually established:
 
@@ -601,7 +606,7 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-One hundred claims from twenty-eight pieces, read across outlets, sort into a
+One hundred and five claims from thirty-one pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
 balance by EFE and El País, the 2T2026 analysis by eight — and those are the
@@ -695,6 +700,9 @@ here:
 | El Boletín, 2026-02 (el mismo release) | 1 | `REFUTED` |
 | El Independiente, 2026-09-17 (MIVAU valor tasado 2T2026) | 4 | `SUPPORTED` ×3, `UNVERIFIABLE` |
 | Expansión, 2026-09-17 (el mismo release) | 3 | `SUPPORTED`, `UNVERIFIABLE` ×2 |
+| Deia, 2026-05-28 (MIVAU valor tasado 1T2026) | 3 | `SUPPORTED` ×2, `UNVERIFIABLE` |
+| ISTAC, 2026-05 (MIVAU valor tasado 1T2026) | 1 | `SUPPORTED` |
+| Aquí Mi Casa, 2026-06 (el mismo release) | 1 | `PARTIAL` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -713,8 +721,8 @@ mortgage-effort rate (two), the Govern's counterfactual model (one), the
 enforcement statistics (one), the ZMRT declaration's own listado — the 302
 municipios the register does not flag (one), CBRE's built-to-rent
 capital series (one), the VDP006 sibling tables behind the tasado's age
-split and its municipal values (two), and the appraisal counts behind each
-quarter (one). Four more are one-offs the coverage table
+split and its municipal values (three), and the appraisal counts behind
+each quarter (one). Four more are one-offs the coverage table
 already declares: the national ZMRT totals (also awaiting `make fetch`),
 the AEAT microdata behind the Banco de España's tax series, the Govern's
 transaction-price series behind the purchase paragraph, and the INE's
@@ -1056,6 +1064,44 @@ valuations behind the quarter — is the audit's first claim *about the
 sample* rather than its result: exactly the number a reader needs to judge
 how much precision the rest of the piece has, and exactly the number the
 pinned table does not carry.
+
+### The twenty-second pass: the 2026 arc closes, and a plausible number one row away
+
+The 1T2026 release (28 May 2026) completes the valor-tasado arc the audit
+now covers end to end — 4T2025, 1T2026, 2T2026 — and with it the rule about
+records is seen in both directions. Deia's 2.315,7 €/m² is exact, +13,8832%
+and +3,843% print as 13,9 and 3,8, and its «nuevo máximo histórico» is true
+on the date it was printed: the record is a property of the window, and
+2T2026's 2.355 has since superseded it — the opposite case from the 4T2025
+pass, where no successor existed yet. The same piece's 2.230-as-runner-up
+also reproduces, and its «cinco trimestres por encima de 2.000» is exact
+while 2T2026's piece would count six: both outlets are right about their
+own quarter.
+
+The pass adds a new kind of source — ISTAC, the Canary Islands statistics
+office, printing its own community's figure against the national one — and
+it is the most careful text in the audit so far: 2.233,7 and +13,6% for
+Canarias, 2.315,7 and +13,9% nationally, all four reproducing at their
+printed precision. A statistical office quotes itself the way the audit
+wishes newspapers did.
+
+And it finds the release's clone error, the one that looks like a working
+number: a blog's CCAA round-up prints «Andalucía (2.315,7 euros)» — the
+national level, correct to the decimal, glued to the wrong community
+(Andalucía is 1.924,9). Everything else in the paragraph reproduces —
+Cataluña 2.748,7, Canarias 2.233,7, Ceuta y Melilla 2.161,6, all five
+double-digit rises to the decimal, Extremadura's 970,5 and its uniqueness
+below 1.000 — which is exactly why the glued number is dangerous: in a
+paragraph of eleven correct figures, the twelfth has been borrowed from
+the row above it. The audit's oldest failure mode, a plausible number one
+step from the right one, now on the purchase side and in a blog rather
+than a wire.
+
+The age split is needed for the third time and stays refused; the «por
+encima de 2.000» list names four territories where seven qualified, and
+the record treats the list as an example rather than a census — the four
+it names are checked, the three it omits do not refute it. Both are the
+same discipline: decide what the sentence claims, not what it could have.
 
 ## Limits
 
