@@ -945,3 +945,34 @@ def test_the_tolerance_prose_quotes_the_numbers_it_measured():
     )
     assert f"{near['(1,1.5]']} miss by less than 1,5×" in text
     assert f"{near['(1.5,2]']} more by less than 2×" in text
+
+
+def test_the_doc_states_the_three_state_verdict_rule():
+    """The rule that decides every verdict is one paragraph, and it must exist.
+
+    Three states, one verdict: an unreadable required check undecides the
+    claim rather than failing it, and a mismatch with an error is a regression
+    in this repo rather than a finding about the source.
+    """
+    text = re.sub(r"\s+", " ", DOC.read_text(encoding="utf-8"))
+    assert "one unreadable required check makes the claim `UNVERIFIABLE`" in text
+    assert "a `False` *with* an error" in text
+
+
+def test_explain_says_what_it_could_not_read():
+    """An undecided claim must show whether the input is missing or the read failed.
+
+    The two refusals are different facts about the world — one is a gap in the
+    sources, the other a state of this repo — and the single-claim view is
+    where a reader goes to tell them apart.
+    """
+    result = _result(
+        verdict="UNVERIFIABLE",
+        checks=[],
+        unverifiable_reason=None,
+        missing=None,
+        unreadable_checks=[{"label": "nivel 4T2025", "error": "artifact unavailable: file absent"}],
+    )
+    text = audit.explain(result, audit.ledger([]))
+    assert "could not read: nivel 4T2025: artifact unavailable: file absent" in text
+    assert "refused:" not in text, "no missing input was named, so none should print"

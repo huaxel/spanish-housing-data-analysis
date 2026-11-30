@@ -114,8 +114,13 @@ def test_unavailable_source_is_reported_not_scored(con):
     # either - only a pinned measurement that moved is.
     assert r["checks"][0]["ok"] is None
     assert r["checks"][0]["error"]
-    # No readable value means no evidence either way, and no regression.
-    assert r["verdict"] == "REFUTED" or r["verdict"] == "UNVERIFIABLE"
+    # No readable value means no evidence either way, and no regression. The
+    # verdict has to say that: `REFUTED` is "none of this reproduces", which is
+    # a finding about the outlet, and a missing table is not one.
+    assert r["verdict"] == "UNVERIFIABLE"
+    assert r["unverifiable_reason"] is None
+    assert r["missing"] is None, "unreadable data is not a missing input"
+    assert r["unreadable_checks"] == [{"label": "level", "error": r["checks"][0]["error"]}]
 
 
 def test_tolerance_is_what_makes_a_rounded_share_checkable(con):
@@ -994,3 +999,69 @@ def test_an_unbuilt_artifact_does_not_fail_the_gate(monkeypatch, tmp_path):
     )
     monkeypatch.setattr(audit, "RECORDS", (probe,))
     assert audit.main() == 0
+
+
+def test_an_unreadable_required_check_leaves_the_claim_undecided(con):
+    """A missing column must not become a REFUTED verdict about an outlet.
+
+    `Check.run` is three-state — matches, mismatches, cannot read — and
+    `UNVERIFIABLE` exists for the third. Counting "cannot read" as a failure
+    would silently convert a renamed mart column, or an absent `artifacts/`
+    file, into "none of this reproduces", and the committed summary would carry
+    that verdict to every table in the document.
+    """
+    record = _record((audit.Check("only check", "select v from no_such_table", 10.0, 0.0),))
+    result = audit.evaluate(record, con)
+    assert result["verdict"] == "UNVERIFIABLE"
+    assert result["unreadable_checks"][0]["label"] == "only check"
+    assert "no_such_table" in result["unreadable_checks"][0]["error"]
+
+
+def test_a_required_check_reading_no_value_is_unreadable_too(con):
+    """The distinction is "did the data answer", not "did the query parse"."""
+    record = _record((audit.Check("empty", "select v from t where k = 'absent'", 10.0, 0.0),))
+    result = audit.evaluate(record, con)
+    assert result["verdict"] == "UNVERIFIABLE"
+    assert result["unreadable_checks"][0]["error"] == "query returned no value"
+
+
+def test_one_unreadable_check_undecides_an_otherwise_matching_claim(con):
+    """Two readable matches do not outvote a check nobody could evaluate."""
+    record = _record(
+        (
+            audit.Check("a", "select v from t where k = 'a'", 10.0, 0.0),
+            audit.Check("b", "select v from t where k = 'b'", 20.0, 0.0),
+            audit.Check("c", "select v from t where k = 'c'", 30.0, 0.0),
+        )
+    )
+    result = audit.evaluate(record, con)
+    assert result["verdict"] == "UNVERIFIABLE"
+    assert [row["label"] for row in result["unreadable_checks"]] == ["c"]
+
+
+def test_an_artifact_that_lost_its_key_fails_the_gate(tmp_path, monkeypatch):
+    """An artifact that answers nothing is a repo regression, not a verdict.
+
+    Unlike an absent file — which is a fresh checkout, and undecided — a file
+    that is present and no longer holds the record's path means the audit has
+    detached from its own measurement, and must say so loudly.
+    """
+    monkeypatch.setattr(audit, "ARTIFACT", tmp_path / "external_claims.json")
+    (tmp_path / "estimate.json").write_text(json.dumps({"kept": 1.0}))
+    record = _record(
+        (audit.ArtifactCheck("gone", "estimate.json", ("renamed", "att_pct"), -6.83, 0.005),)
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        # An ArtifactCheck reads a file, not the connection.
+        audit.evaluate(record, con=None)
+    message = str(excinfo.value)
+    assert "no longer finds what it points at" in message
+    assert "artifact has no renamed.att_pct" in message
+
+
+def test_a_readable_required_check_still_produces_a_verdict(con):
+    """The guard must not swallow the ordinary case it sits in front of."""
+    supported = _record((audit.Check("a", "select v from t where k = 'a'", 10.0, 0.0),))
+    assert audit.evaluate(supported, con)["verdict"] == "SUPPORTED"
+    refuted = _record((audit.Check("a", "select v from t where k = 'a'", 11.0, 0.0),))
+    assert audit.evaluate(refuted, con)["verdict"] == "REFUTED"

@@ -7005,7 +7005,28 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
             }
         )
 
-    if record.unverifiable or not rows:
+    # Three states, and the verdict has to respect all three. A required check
+    # that could not be read carries no evidence either way — an absent
+    # artifact, a mart not built — so the claim is undecided, exactly as
+    # `Check.run` says. Counting it as a failure would turn a missing
+    # `artifacts/` file into a REFUTED verdict about an outlet, and the
+    # committed summary would carry that verdict to every table in the
+    # document.
+    unreadable = [row for row in rows if row["ok"] is None]
+    # `ok is False` *with* an error is a different thing: the artifact was
+    # found and no longer holds what the record declares. That is a rename or a
+    # schema change in this repo, not a source being wrong, and it must not be
+    # filed as a disagreement with the outlet.
+    broken = [row for row in rows if row["ok"] is False and row["error"]]
+    if broken:
+        detail = "; ".join(f"{row['label']}: {row['error']}" for row in broken)
+        raise SystemExit(
+            f"{record.id}: a required check no longer finds what it points at "
+            f"({detail}). That is a pinned-data regression in this repo, not a "
+            "verdict about the source."
+        )
+
+    if record.unverifiable or not rows or unreadable:
         verdict = "UNVERIFIABLE"
     elif passed == len(rows):
         verdict = "SUPPORTED"
@@ -7065,6 +7086,9 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         "context_checks": context,
         "contrast_checks": contrasts,
         "unverifiable_reason": record.unverifiable,
+        # Undecided because the data could not be read, not because the input
+        # is missing: no `MISSING` key, so the ledger does not count it.
+        "unreadable_checks": [{"label": row["label"], "error": row["error"]} for row in unreadable],
         "missing": record.missing,
         "sources": list(record.sources),
         "caveats": list(record.caveats),
@@ -7172,6 +7196,8 @@ def explain(result: dict, missing_report: dict[str, dict]) -> str:
                 lines.append(f"        unavailable: {c['error']}")
     if result["unverifiable_reason"]:
         lines.append(f"  why refused: {result['unverifiable_reason']}")
+    for row in result.get("unreadable_checks", []):
+        lines.append(f"  could not read: {row['label']}: {row['error']}")
     for note in result["caveats"]:
         lines.append(f"  note: {note}")
     return "\n".join(lines)
@@ -7315,7 +7341,8 @@ def main() -> int:
                     "note": (
                         "Verdicts are about the quoted sentences, not about the "
                         "phenomena they describe. REFUTED never fails the gate; "
-                        "a failing context_check does. Contrasts may come from a "
+                        "a failing context_check does, and so does a required "
+                        "check the artifact no longer holds a value for. Contrasts may come from a "
                         "mart (Check) or from a pinned artifact (ArtifactCheck), "
                         "and a contrast that drifts from its artifact is a "
                         "regression in this repo. `coverage` is the declared "

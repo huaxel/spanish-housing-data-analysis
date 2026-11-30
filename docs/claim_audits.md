@@ -45,6 +45,19 @@ Verdicts: `SUPPORTED` (every component reproduces), `PARTIAL` (some do),
 `REFUTED` (none do), `UNVERIFIABLE` (pinned data cannot decide it; reason
 recorded).
 
+Three states, one verdict rule. A required check is `True` (matches), `False`
+(a mismatch) or `None` (could not be read: an absent `artifacts/` file, a mart
+not built, a query that returned nothing). `None` carries no evidence either
+way, so one unreadable required check makes the claim `UNVERIFIABLE` however
+many of its other checks matched — it is not a failure to be outvoted. Two
+mismatches are kept apart for the same reason: a `False` with no error is the
+source being wrong, and a `False` *with* an error is this repo's own artifact
+having lost the path the record points at — a rename or a schema change here,
+which fails the gate as a regression instead of being filed as a disagreement
+with the outlet. The distinction was worth making executable: counting `None`
+as a failure had quietly turned an unbuilt mart into a `REFUTED` verdict about
+a newspaper, which the suite now refuses.
+
 Two rules keep it a service rather than an opinion column:
 
 - **A third party being wrong never fails the gate.** A `REFUTED` claim exits
