@@ -1506,3 +1506,17 @@ name its missing input, by key in `MISSING`: the refusal ledger is built from
 those keys, so its counts cannot drift from the records.
 The artifact lands in `artifacts/external_claims.json` (git-ignored, rebuilt by
 `make audit`).
+
+A helper that combines pinned files — a weight, a threshold, a deflator —
+needs more than a pinned value. `tests/test_effort_invariants.py` exists
+because a stored expectation is computed by the same expression it checks: a
+parenthesis in the wrong place, a threshold that ignores its argument or a
+weight silently dropped all produce a helper and an expectation that agree
+while both are wrong, which is how two such slips reached the output in one
+week. The invariants are drawn from a fixed seed over the register's
+domain — a share never rises with its own threshold, a weighted mean never
+leaves the range of the ratios it averages, real, nominal and inflation
+close as (1+r)(1+cpi) = (1+nominal) — and each one was confirmed to fail
+when the helper it guards is mutated. A new ratio helper inherits them by
+being built from the same two functions; a genuinely new one earns a law of
+its own, or it stays an example test and says so.
