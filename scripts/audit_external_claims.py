@@ -361,6 +361,27 @@ def _ocu_chart_pairs() -> str:
     )
 
 
+_NUMBER_TOKEN = re.compile(r"\d[\d.]*(?:,\d+)?")
+
+
+def quoted_values(text: str) -> frozenset[float]:
+    """Every number the source's own characters contain, as absolute values.
+
+    Spanish prose writes 24.540 for a count and 74,6 for a share, so a token is
+    read the Spanish way — dots as thousands, comma as the decimal mark — and
+    compared as an absolute value, because «descendió un 45,4%» quotes 45,4
+    against an assertion of -45,4.
+    """
+    flat = text.replace("\u2212", "-").replace("\u00a0", "")
+    out = set()
+    for token in _NUMBER_TOKEN.findall(flat):
+        try:
+            out.add(abs(float(token.replace(".", "").replace(",", "."))))
+        except ValueError:
+            continue
+    return frozenset(out)
+
+
 def _printed_number(check: Check, record_id: str) -> float:
     """The value as the page printed it, or a refusal.
 
@@ -7289,6 +7310,7 @@ RECORDS: tuple[Record, ...] = (
 
 
 def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
+    quoted_text = quoted_values(record.quote)
     rows = []
     passed = 0
     for c in record.checks:
@@ -7301,6 +7323,11 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
                 # What the page printed, when the value was read off one: the
                 # difference between this and `expected` is the whole point.
                 "printed": c.printed,
+                # Whether the quote itself contains this number, character for
+                # character. False is not a fault: most of the misses are
+                # percentages the outlet left to its reader, computed here from
+                # the levels it did print.
+                "quoted": abs(c.expected) in quoted_text,
                 "tol": c.tol,
                 "pinned": None if got is None else round(got, 4),
                 "ok": ok,
@@ -7855,6 +7882,30 @@ def tolerance_margins(results: list[dict]) -> dict:
     }
 
 
+def quoted_coverage(results: list[dict]) -> dict:
+    """How much of what the audit asserts is on the page it quotes.
+
+    A verdict is only as good as the number behind it, and a number is only
+    checkable by a reader if the quote contains it. This counts the required
+    checks whose asserted value appears, character for character, in the
+    record's own quote, and names the ones that do not — which are mostly
+    percentages the outlet left to its reader, computed here from the levels it
+    did print. A quote with an ellipsis cannot carry the numbers it elided, so
+    those records are named apart rather than counted as failures.
+    """
+    total = sum(len(r["checks"]) for r in results)
+    in_quote = sum(1 for r in results for c in r["checks"] if c["quoted"])
+    elided = sorted(r["id"] for r in results if "\u2026" in r["quote"])
+    gaps = sorted(r["id"] for r in results if any(not c["quoted"] for c in r["checks"]))
+    return {
+        "checks": total,
+        "in_quote": in_quote,
+        "records_all_quoted": sum(1 for r in results if all(c["quoted"] for c in r["checks"])),
+        "records_with_gaps": gaps,
+        "records_elided": elided,
+    }
+
+
 def _write_summary(
     results: list[dict], missing_report: dict, coverage_report: dict[str, dict]
 ) -> None:
@@ -7898,6 +7949,7 @@ def _write_summary(
             "unrecorded": sum(1 for r in results if r["access"] == ""),
         },
         "prose": prose_coverage(results),
+        "quoted": quoted_coverage(results),
         "coverage": sorted([key, len(entry["claims"])] for key, entry in coverage_report.items()),
         # The tallies above say how many; this says which. Without it a reader
         # holding a verdict in the document cannot find the row behind it

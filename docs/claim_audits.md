@@ -1643,6 +1643,30 @@ the page's characters are the source, the marts are the comparison — and a tes
 requires every one of those strings to appear in the record's own transcript,
 so the proposition and the checks cannot drift apart.
 
+## How much of a verdict is on the page
+
+A reader who distrusts the marts still has one thing they can check: the
+sentence the outlet wrote. So the audit measures, per asserted number, whether
+that number is in the quote — character for character, read the Spanish way
+(24.540 as a count, 74,6 as a share, and «descendió un 45,4%» as the 45,4 the
+record asserts as −45,4). Today one hundred and sixty-three of the two hundred
+and twenty-seven required checks print a value their own quote contains, and
+ninety-three of the hundred and nineteen records have all of theirs there. The
+remaining twenty-six are named in the committed summary rather than smoothed
+over, and most are not defects: the outlet printed two levels and left the
+reader to compute the percentage, so the record's share is arithmetic the
+source did not write. That is the difference between a verdict a reader can
+reproduce from the article and one they have to take on the audit's word, and
+it is now a number rather than an impression.
+
+Two honest limits. Nineteen records quote with an ellipsis — the sentence
+substance in one place, the table in another — and an elided quote cannot
+contain the numbers it cut, so those records are listed apart instead of being
+scored as misses; the Alquigest table is one of them, which is why its twenty
+cells lean on `printed` and the restatement instead. And a count restated as
+"none" or "the second-worst" cannot fail this test at all: the number is the
+auditor's, the claim is a word, and the record says so in its caveat.
+
 ## What the restatement asserts and the checks do not decide
 
 Protocol step two asks the proposition to list every number the sentence

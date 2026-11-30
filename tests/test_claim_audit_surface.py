@@ -1357,3 +1357,71 @@ def test_no_record_asserts_a_value_its_own_page_contradicts():
         for check in record.checks:
             if check.printed:
                 audit._printed_number(check, record.id)
+
+
+def test_the_quote_reading_survives_spanish_numbers():
+    """Thousands, commas, a per cent sign and a Unicode minus, read one way."""
+    assert audit.quoted_values("24.540 lanzamientos, 18.317 por impago") == {24540.0, 18317.0}
+    assert audit.quoted_values("74,6% del total") == {74.6}
+    assert audit.quoted_values("descendió un 45,4%") == {45.4}
+    assert audit.quoted_values("cayó \u22123,7 puntos") == {3.7}
+
+
+def test_a_number_the_quote_prints_is_marked_quoted():
+    """The flag is computed from the characters, not asserted by the record."""
+    printed = audit.Record(
+        id="synthetic",
+        source="synthetic",
+        url="https://example.invalid",
+        quote="Se practicaron 24.540 lanzamientos, un 74,6% por impago.",
+        proposition="p",
+        checks=(
+            audit.Check("impar", "select 1", 24540.0),
+            audit.Check("combination", "select 1", 13.5),
+        ),
+    )
+    rows = audit.evaluate(printed, con=None)["checks"]
+    assert [row["quoted"] for row in rows] == [True, False]
+
+
+def test_the_quoted_counts_are_pinned_and_recomputable():
+    """The committed counts are a measurement of the records, not a tally typed in."""
+    facts = json.loads(SUMMARY.read_text(encoding="utf-8"))["quoted"]
+    fresh = sum(
+        1
+        for record in audit.RECORDS
+        for check in record.checks
+        if abs(check.expected) in audit.quoted_values(record.quote)
+    )
+    assert facts["in_quote"] == fresh
+    assert facts["checks"] == sum(len(record.checks) for record in audit.RECORDS)
+    assert facts["in_quote"] < facts["checks"], "every number in its own quote is not credible"
+    assert len(facts["records_with_gaps"]) == len(set(facts["records_with_gaps"]))
+    # An elided quote is named, not excused: each listed record really has one.
+    quotes = {record.id: record.quote for record in audit.RECORDS}
+    assert all("\u2026" in quotes[record_id] for record_id in facts["records_elided"])
+
+
+def test_the_doc_states_the_quote_measure():
+    prose = re.sub(r"\s+", " ", DOC.read_text(encoding="utf-8"))
+    facts = json.loads(SUMMARY.read_text(encoding="utf-8"))["quoted"]
+    counts = {
+        "in_quote": facts["in_quote"],
+        "checks": facts["checks"],
+        "records_all_quoted": facts["records_all_quoted"],
+        "records_elided": len(facts["records_elided"]),
+        "records_with_gaps": len(facts["records_with_gaps"]),
+        "records": 119,
+    }
+    words = {
+        163: "one hundred and sixty-three",
+        227: "two hundred and twenty-seven",
+        93: "ninety-three",
+        119: "hundred and nineteen",
+        26: "twenty-six",
+        19: "Nineteen",
+    }
+    assert counts["in_quote"] == 163 and counts["checks"] == 227
+    for key, value in counts.items():
+        assert words[value] in prose, f"the document does not state {key} ({value})"
+    assert "How much of a verdict is on the page" in prose
