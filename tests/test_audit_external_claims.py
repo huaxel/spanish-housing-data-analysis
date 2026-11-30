@@ -843,6 +843,18 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert hipoteca["missing"] == "mortgage_effort"
     assert [c["pinned"] for c in hipoteca["contrast_checks"]] == [49915]
 
+    # The threshold claim: a refusal that protects the source from a bad match.
+    llindar = results["lavanguardia-esforc-30"]
+    assert llindar["verdict"] == "UNVERIFIABLE"
+    assert llindar["missing"] == "survey_microdata"
+    assert [c["pinned"] for c in llindar["contrast_checks"]] == [
+        2.618,
+        0.0,
+        97.1599,
+        100.0,
+        40.6031,
+    ]
+
     # A stability claim, decided by asking what it would require.
     estable = results["publico-esforc-hipoteca-estable"]
     assert estable["verdict"] == "SUPPORTED"

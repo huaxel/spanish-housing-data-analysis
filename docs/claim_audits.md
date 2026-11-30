@@ -177,6 +177,7 @@ Two rules keep it a service rather than an opinion column:
 | "el IRAV de octubre se fijó en el 2,57%" | OCU | `SUPPORTED` (1/1) |
 | "el inquilino medio dedica el 50% de su sueldo al alquiler; en Barcelona, el 76%" | La Vanguardia (Fotocasa) | `UNVERIFIABLE` |
 | "el esfuerzo de las familias para comprar un piso en Catalunya se ha mantenido estable" | Público, quoting the Govern | `SUPPORTED` (3/3) |
+| "el 71,9% de los catalanes encuestados (75,8% en Barcelona) dedica más del 30% a hipoteca o alquiler" | La Vanguardia (Cofidis) | `UNVERIFIABLE` |
 | "gráfico que compara los valores mensuales del IRAV y del IPC entre febrero y octubre de 2026" | OCU | `REFUTED` (0/2) |
 | "900 € al mes: el 4,9% son 44,10 €, el IRAV 23,13 € (923,13 €/mes), el tope del 2% son 18 €" | gibobs | `SUPPORTED` (4/4) |
 | "el IPC de septiembre es del 4,9% y el IRAV, del 2,54% — los últimos datos publicados" | calculalo.net | `SUPPORTED` (2/2) |
@@ -724,6 +725,7 @@ here:
 | gibobs, 2026-11 (la aritmética del recibo) | 1 | `SUPPORTED` |
 | calculalo.net, consultada 2026-11-30 | 1 | `SUPPORTED` |
 | La Vanguardia, 2026-06-01 (el esfuerzo de Fotocasa) | 1 | `UNVERIFIABLE` |
+| La Vanguardia, 2026-06-09 (la encuesta de Cofidis) | 1 | `UNVERIFIABLE` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -750,6 +752,7 @@ test — the same discipline the verdicts get:
 | the surface, term and down payment a purchase-effort ratio assumes (its price, rate and household income are pinned) | 1 |
 | the AEAT microdata behind the Banco de España's tax series | 1 |
 | the EAES gross salary per worker that the portals' effort rates divide by (the ADRH per-person income is pinned, the wage survey is not) | 1 |
+| the survey microdata behind a sample of respondents (the register counts contracts, not people, and only new ones) | 1 |
 | the appraisal counts behind each tasado quarter | 1 |
 | CBRE's built-to-rent capital series | 1 |
 | the Govern's counterfactual model | 1 |
@@ -1439,6 +1442,44 @@ The audit measures the full year it has and names the gap, which is the
 honest form of an almost-decided claim — and the difference between the two
 clauses of that Público sentence, one now decided and one still refused
 for its assumptions.
+
+### The thirty-first pass: the threshold, the population, and a refusal that
+protects the source
+
+«Un 71,9% de catalanes encuestados superan la tasa de esfuerzo del 30%»,
+75,8% in Barcelona, from 6.185 interviews by a consumer-finance
+observatory. The natural move — and the one five outlets made — is to set
+it beside the register and call one of them wrong. The audit refuses, and
+this is the first refusal in thirty-one passes that protects the source
+from a comparison the audit itself would have got wrong.
+
+Three populations hide in that sentence. The survey counts **people**, not
+households; it counts any housing payment, **mortgage or rent**; and it
+includes tenancies signed years ago at prices nobody would sign today. The
+pinned register counts **new rental contracts**, one quarter of them, per
+municipality income. Set side by side, they read as a scandal; measured,
+they are two different questions.
+
+What the register does answer, contract-weighted, 2T2026 rents on 2024
+incomes:
+
+| | net household income | gross income per person |
+| --- | --- | --- |
+| Cataluña, over 30% | **2,62%** | **97,16%** |
+| Barcelona city, over 30% | **0,00%** | **100,00%** |
+
+The headline's 71,9% sits between the two and belongs to neither. And the
+line itself decides as much as the denominator: at a 25% threshold the same
+register jumps from 2,62% to **40,60%** of contracts. Cataluña's distribution
+of new-contract effort piles up just under the 30% mark, so the recommended
+limit coincides with the point where the distribution ends — «casi nadie»
+or «dos de cada cinco», depending on which side of that edge the line is
+drawn. A statistic that swings by a factor of seventeen on a threshold
+nobody quotes is not a fact about the market; it is a fact about the chart.
+
+The audit's own summary of the claim is therefore one line: it cannot check
+it, and the part of the register it does hold cannot confirm or refute it.
+The refusal is the finding.
 
 ## Limits
 

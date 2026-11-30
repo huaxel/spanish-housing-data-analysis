@@ -324,6 +324,20 @@ def _esforc_lloguer_sql(
     )
 
 
+def _esforc_share_sql(
+    where: str, q: str, indicador: str = "neta_hogar", thr: float = 0.30, anyo_renta: int = 2024
+) -> str:
+    """Share of contracts whose rent passes a share of income, contract-weighted."""
+    return (
+        "select 100.0 * sum(case when x.lloguer_eur * 12.0 / r.renta_eur > "
+        f"{thr} then x.contractes else 0 end) / sum(x.contractes)"
+        f" from '{CAT}' x join '{RENTA_HOGAR}' r on r.codigo = x.codi"
+        f" and r.indicador = '{indicador}' and r.anyo = {anyo_renta}"
+        f" where x.quarter_label = '{q}' and ({where})"
+        " and x.lloguer_eur is not null and x.contractes > 0"
+    )
+
+
 def _ocu_chart_pairs() -> str:
     """The chart beside the pinned series, as a CTE over both."""
     values = ", ".join(f"({a}, {m}, {i}, {c})" for a, m, i, c in OCU_CHART)
@@ -567,6 +581,10 @@ MISSING: dict[str, str] = {
     "wage_gross": (
         "the EAES gross salary per worker that the portals' effort rates divide by "
         "(the ADRH per-person income is pinned, the wage survey is not)"
+    ),
+    "survey_microdata": (
+        "the survey microdata behind a sample of respondents (the register counts "
+        "contracts, not people, and only new ones)"
     ),
     "appraisals": "the appraisal counts behind each tasado quarter",
     "zmrt_national": (
@@ -6672,6 +6690,85 @@ RECORDS: tuple[Record, ...] = (
             "publicado fue 4,92%, y un propietario que aplique el IRAV de la barra de "
             "septiembre (2,49) usará el de julio. El audit no califica la intención; "
             "fija que las etiquetas no corresponden.",
+        ),
+    ),
+    Record(
+        id="lavanguardia-esforc-30",
+        source="La Vanguardia, 2026-06-09 (citing the Cofidis observatory, 6.185 interviews)",
+        url=(
+            "https://www.lavanguardia.com/economia/20260609/11560116/"
+            "76-barceloneses-dedican-mas-30-ingresos-pagar-hipoteca-alquiler.html"
+        ),
+        quote=(
+            "un 71,9% de catalanes encuestados por esta entidad financiera superan la "
+            "llamada tasa de esfuerzo del 30%, porcentaje que aumenta hasta el 75,8% en "
+            "el caso de la ciudad de Barcelona, según la muestra, que parte de 6.185 "
+            "encuestas realizadas a personas en todo el territorio español."
+        ),
+        proposition=(
+            "El 71,9% de los catalanes encuestados (75,8% en Barcelona) destina más del "
+            "30% de sus ingresos a pagar hipoteca o alquiler."
+        ),
+        missing="survey_microdata",
+        unverifiable=(
+            "Es una encuesta de personas, no un registro de contratos: sin la muestra de "
+            "6.185 entrevistas no hay forma de recalcular el porcentaje, y el registro "
+            "clavado no es la misma población —cuenta contratos nuevos de alquiler, no "
+            "personas, ni pagos de hipoteca, ni alquileres firmados hace años—. El audit "
+            "no puede emparejar las dos cosas, y decir lo contrario sería su propio error "
+            "de ámbito."
+        ),
+        contrast_checks=(
+            Check(
+                "contratos nuevos cuyo alquiler pasa del 30% de la renta neta del hogar, "
+                "Cataluña 2T2026 %",
+                _esforc_share_sql("1 = 1", "2026Q2"),
+                2.6180,
+                0.005,
+            ),
+            Check(
+                "… y en Barcelona ciudad %",
+                _esforc_share_sql(BCN, "2026Q2"),
+                0.0,
+                0.005,
+            ),
+            Check(
+                "los mismos contratos contra el salario bruto por persona, Cataluña %",
+                _esforc_share_sql("1 = 1", "2026Q2", indicador="bruta_persona"),
+                97.1599,
+                0.005,
+            ),
+            Check(
+                "… y en Barcelona ciudad %",
+                _esforc_share_sql(BCN, "2026Q2", indicador="bruta_persona"),
+                100.0,
+                0.005,
+            ),
+            Check(
+                "la misma pregunta con la línea en el 25% de la renta del hogar, Cataluña %",
+                _esforc_share_sql("1 = 1", "2026Q2", thr=0.25),
+                40.6031,
+                0.005,
+            ),
+        ),
+        sources=("incasol", "renta_hogar"),
+        caveats=(
+            "El registro no contradice el 71,9%: mide otra cosa. Contesta a la pregunta "
+            "con dos poblaciones distintas y dos respuestas que no se parecen —2,62% de "
+            "los contratos nuevos de Cataluña superan el 30% de la renta neta del hogar, "
+            "97,16% si se divide por el salario bruto de una persona—, y el 71,9% de la "
+            "encuesta cae entre las dos porque no es ni una ni otra: son personas, con "
+            "hipotecas incluidas y contratos de cualquier año.",
+            "El umbral también decide. Con la línea en el 25% de la renta del hogar, el "
+            "registro pasa de 2,62% a 40,60% de los contratos: la distribución catalana "
+            "se concentra justo por debajo del 30%, así que la misma estadística es «casi "
+            "nadie» o «dos de cada cinco» según dónde se ponga la raya. Un titular que "
+            "cita el 30% como límite recomendado está citando el punto donde su propia "
+            "distribución se acaba.",
+            "Lo único que el audit puede afirmar del 71,9% es que no puede comprobarlo, y "
+            "que la parte del registro que sí clava no sirve para confirmarlo ni para "
+            "desmentirlo. Es la primera vez que la negativa protege a la fuente de una "
+            "comparación que el propio audit habría hecho mal.",
         ),
     ),
     Record(
