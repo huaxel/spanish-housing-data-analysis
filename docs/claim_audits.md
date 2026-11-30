@@ -151,6 +151,7 @@ Two rules keep it a service rather than an opinion column:
 | "el m² de Barcelona marca récord en 17,13 €/m², tras crecer interanualmente un 3,4%" | El Mundo | `UNVERIFIABLE` |
 | "antes de la norma de temporada la oferta temporal se había disparado un 58% y menguaba un 56% la de larga duración (Idealista)" | El Mundo | `UNVERIFIABLE` |
 | "2T2026: 877,81 € en Catalunya; 894,05 € en zonas tensionadas; 648,22 € en las no tensionadas" | Catalunya Press, quoting Paneque | `UNVERIFIABLE` |
+| "la regulación no ha reducido la oferta: los contratos vigentes crecen +2.512 en 2T y +23.506 desde la declaración, pero la rotación disminuyó" | Metrópoli Abierta | `SUPPORTED` (3/3) |
 
 What that pass actually established:
 
@@ -587,10 +588,10 @@ so the purchase-side refusal is a stated capability, not an ad-hoc one.
 
 ## What eleven passes establish
 
-Eighty-seven claims from twenty-three pieces, read across outlets, sort into a
+Eighty-eight claims from twenty-four pieces, read across outlets, sort into a
 pattern — and the pattern, not any single verdict, is the audit's product.
 Two releases were covered by more than one outlet — the 2025 one-year
-balance by EFE and El País, the 2T2026 analysis by seven — and those are the
+balance by EFE and El País, the 2T2026 analysis by eight — and those are the
 ones that show the service working: the same numbers, printed by different
 outlets, sometimes reproduce and sometimes do not, and the difference is
 never ideology — it is precision, window and scope.
@@ -676,6 +677,7 @@ here:
 | Moncloa.com, 2026-11-03 (Incasòl 2T2026, «zona record») | 6 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3 |
 | El Mundo, 2026-11-02 (Incasòl 2T2026, «doble fenómeno») | 3 | `SUPPORTED`, `UNVERIFIABLE` ×2 |
 | Catalunya Press, 2026-11-02 (el extracto del Govern a dos decimales) | 1 | `UNVERIFIABLE` |
+| Metrópoli Abierta, 2026-11-02 (el récord del m² de Barcelona) | 1 | `SUPPORTED` |
 | El Liberal, 2026-10 (2025 anual y 1T2026) | 2 | `SUPPORTED`, `PARTIAL` |
 
 The two 13-record pieces are the same press conference, and their verdicts
@@ -687,7 +689,7 @@ decides most verdicts.
 **The missing inputs, as named by the records that needed them** — the
 ledger's refusal surface, one record counted once, with a count behind
 each: the unsuppressed aggregate (six claims), portal listings (five), a
-stock of tenancies in force (four), the 2T2026 CGPJ dump — published,
+stock of tenancies in force (five), the 2T2026 CGPJ dump — published,
 awaiting `make fetch` (four), the surface of rented floors in m² (four),
 the portal asking-price index (two), the quarterly Catalan CPI (two), the
 mortgage-effort rate (two), the Govern's counterfactual model (one), the
@@ -925,6 +927,37 @@ Which is the honest way to read the seventh outlet: it did not find new
 data, it printed the same extract one digit further, and that digit is
 what tells a reader the two series are different estimands rather than
 one of them being wrong.
+
+### The nineteenth pass: the eighth outlet, the release closes, and a claim without a number that still has a sign
+
+Metrópoli Abierta is the eighth and last outlet of the 2T2026 release, and
+it adds no new figures: the 17,13 €/m² récord, the smaller-flats reading,
+the 2.512 quarter saldo and the 23.506 two-year saldo are all registered —
+the last one already `REFUTED` against the workbook's 23.503. What it adds
+is a sentence with no number in it: «la regulación no ha reducido la
+oferta […], aunque sí ha disminuido la rotación». Every quantitative
+sentence in the release has now been audited; this is the first qualitative
+one, and it is `SUPPORTED` — not despite the missing stock level, but
+around it.
+
+The argument is the audit's own arithmetic. Rotation is entries over the
+contracts in force. The register pins the numerator falling −9,76% over
+the two-year window and the workbook pins the stock rising by +23.503 net,
+so the ratio fell by more than 9,76% whatever the level is: a number
+divided by a non-shrinking denominator falls at least as fast as the
+number. The magnitude stays out of reach — that needs the stock level,
+which the flows do not give and the ledger already counts as missing — so
+the verdict covers the sign, and the caveat says so. A claim can be
+decidable and still not be measurable.
+
+With that, the release's coverage is closed at eight outlets and eighty-eight
+audited claims. The release's own scoreboard is the audit's cleanest
+summary: the Govern's figures reproduce when their window and aggregate
+are printed (the −40,5% interanual, the tensioned 0,7%, the volumes), the
+disputes are all scope or precision (the 11% sin-tope, the 894,05 €, the
+8,9%-10,6% counterfactual), and the one claim no outlet could decide —
+whether the cap caused any of it — is the one the audit has refused since
+the first pass.
 
 ## Limits
 

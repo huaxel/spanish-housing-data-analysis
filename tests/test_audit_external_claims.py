@@ -639,6 +639,13 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
         21,
     ]
 
+    # The rotation claim carries no number and the flows still decide its sign:
+    # entries fell while the stock grew, so the turnover must have fallen.
+    rotacio = results["metropoli-rotacio"]
+    assert rotacio["verdict"] == "SUPPORTED"
+    assert rotacio["checks_passed"] == "3/3"
+    assert [c["pinned"] for c in rotacio["checks"]] == [-9.7643, 23503, 2512]
+
 
 @pytest.mark.skipif(not MARTS.exists(), reason="marts not built (run make build)")
 def test_audit_gate_passes_even_when_a_third_party_is_wrong(monkeypatch, tmp_path):

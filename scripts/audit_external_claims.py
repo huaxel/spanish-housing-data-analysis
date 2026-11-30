@@ -4712,6 +4712,64 @@ RECORDS: tuple[Record, ...] = (
             "xataka-zones-tensionades, xataka-bcn-renta-44) y no se re-registran.",
         ),
     ),
+    Record(
+        id="metropoli-rotacio",
+        source="Metrópoli Abierta, 2026-11-02 (citing Incasòl deposit data)",
+        url=(
+            "https://metropoliabierta.elespanol.com/economia/20261102/"
+            "precio-alquiler-metro-cuadrado-alcanza-nuevo-record-barcelona-situa-"
+            "euros/1003742808252_0.html"
+        ),
+        quote=(
+            "la regulación no ha reducido la oferta, ya que el número de contratos "
+            "vigentes en Cataluña ha aumentado en 2.512 en el segundo trimestre y "
+            "en 23.506 desde la declaración de las zonas tensionadas, aunque sí ha "
+            "disminuido la rotación, es decir, los inquilinos cambian menos de "
+            "vivienda y prorrogan más sus contratos."
+        ),
+        proposition=(
+            "Desde la declaración de las zonas tensionadas, la rotación del "
+            "alquiler habitual en Catalunya disminuyó."
+        ),
+        checks=(
+            Check(
+                "altas de contratos nuevos 2T2024→2T2026 % (la rotación sólo cae "
+                "si el numerador baja)",
+                _cat_contracts_change("2024Q2", "2026Q2"),
+                -9.7643,
+                0.05,
+            ),
+            ArtifactCheck(
+                "saldo acumulado de contratos vigentes 2T2024→2T2026 (positivo: el "
+                "parque no mengua)",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2024Q2_2026Q2", "balance"),
+                23503,
+            ),
+            ArtifactCheck(
+                "saldo del trimestre (positivo: el parque crece también en 2T2026)",
+                "occupancy_catalonia.json",
+                ("balances", "claim_windows", "catalonia_habitual_2026Q2", "balance"),
+                2512,
+            ),
+        ),
+        sources=("incasol", "incasol_saldos"),
+        caveats=(
+            "Es una claim sin número, y el registro decide su signo sin medirla: "
+            "las altas cayeron un −9,76% en la ventana al tiempo que el parque "
+            "crecía (+23.503 netos), así que altas entre contratos vigentes cayó "
+            "por más del 9,76% — cualquier nivel de parque que no mengüe da el "
+            "mismo signo. Lo que el veredicto no cubre es la magnitud: exige el "
+            "nivel del parque, que los workbooks no publican (el mismo input "
+            "ausente del recuento de contratos vigentes).",
+            "«Prorrogan más sus contratos» es la lectura que la frase da a la "
+            "rotación, no una segunda medida: el registro cuenta depósitos de "
+            "contratos nuevos, no prórrogas. El 2.512 y el 23.506 de la misma "
+            "frase están ya registrados (publico-saldo-2t-2512; eldiario-saldo-"
+            "dos-anys, donde el 23.506 quedó REFUTED contra los 23.503 del "
+            "workbook) y no se re-registran.",
+        ),
+    ),
 )
 
 
