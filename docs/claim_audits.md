@@ -757,32 +757,34 @@ ledger's refusal surface, one claim counted once. Each `UNVERIFIABLE` claim
 names exactly one input, the input is a key in the script's `MISSING`
 vocabulary, and the counts below are derived from the artifact and pinned by
 test — the same discipline the verdicts get. Since the agenda is only an agenda
-if someone else can act on it, every row also names who publishes the thing and
-where it lives; `--ledger` prints the same three lines per gap, and a test
-refuses a row without a publisher.
+if someone else can act on it, every row also names who publishes the thing,
+where it lives, and which claims are waiting on it — the ids, so a reader can
+open any of them with `--explain`. `--ledger` prints the same lines per gap and
+`--gap <key>` prints one row in full; a test refuses a row without a publisher,
+and another holds the ids in this table to the ledger's.
 
-| Missing input | Who publishes it | Claims |
+| Missing input | Who publishes it | The claims waiting on it |
 | --- | --- | --- |
-| the Govern's unsuppressed aggregate (the registers suppress the rents of municipios with few contracts) | Generalitat de Catalunya, Departament de Territori (Incasòl) | 6 |
-| portal listings (what a portal advertises, not what is deposited) | Idealista and Fotocasa, commercially | 5 |
-| a stock of tenancies in force (the pinned workbooks publish flows, never a level) | Incasòl, from the same deposit register | 4 |
-| the 2T2026 CGPJ dump (published, awaiting `make fetch`) | Consejo General del Poder Judicial | 4 |
-| the surface of rented floors in square metres | no statistical publisher identified | 4 |
-| a portal asking-price index | Idealista and Fotocasa, commercially | 3 |
-| the VDP006 age split of the free regime | Ministerio de Vivienda y Agenda Urbana (VDP006) | 3 |
-| CBRE's built-to-rent capital series | CBRE, commercially | 1 |
-| VDP006 municipal (capital-level) values | Ministerio de Vivienda y Agenda Urbana (VDP006) | 1 |
-| the AEAT microdata behind the Banco de España's tax series | Agencia Tributaria, via the Banco de España | 1 |
-| the EAES gross salary per worker that the portals' effort rates divide by (the ADRH per-person income is pinned, the wage survey is not) | INE, Encuesta Anual de Estructura Salarial | 1 |
-| the Govern's counterfactual model | Generalitat de Catalunya | 1 |
-| the Govern's transaction-price series | Generalitat de Catalunya | 1 |
-| the INE's statistic of foreclosure proceedings started | INE, Estadística de ejecuciones hipotecarias | 1 |
-| the ZMRT declaration's own listado (the 302 municipios the register does not flag) | Ministerio de Vivienda y Agenda Urbana | 1 |
-| the appraisal counts behind each tasado quarter | the tasadoras, via the Ministerio de Vivienda series | 1 |
-| the enforcement statistics (files, inspections, staff) | Generalitat de Catalunya, Agència de l'Habitatge | 1 |
-| the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`) | Boletín Oficial del Estado, on the Ministry's proposal | 1 |
-| the surface, term and down payment a purchase-effort ratio assumes (its price, rate and household income are pinned) | the portals, and the Banco de España for the rate | 1 |
-| the survey microdata behind a sample of respondents (the register counts contracts, not people, and only new ones) | the publisher of the survey in question | 1 |
+| the Govern's unsuppressed aggregate (the registers suppress the rents of municipios with few contracts) | Generalitat de Catalunya, Departament de Territori (Incasòl) | 6: `abc-interanual-govern`, `catalunyapress-nivells-extracte`, `economista-nivel-884`, `eldiario-nivel-cat-877`, `publico-nivel-cat-877-81`, `publico-sin-tope-584-648` |
+| portal listings (what a portal advertises, not what is deposited) | Idealista and Fotocasa, commercially | 5: `elmundo-idealista-preexistencia`, `idealista-demanda`, `idealista-oferta-temporal`, `publico-pisos-venda-18`, `xataka-fedea-anuncios` |
+| a stock of tenancies in force (the pinned workbooks publish flows, never a level) | Incasòl, from the same deposit register | 4: `eldiario-vivendes-2000`, `elpais-3112-vigents`, `publico-parque-800`, `xataka-bcn-parque-activo` |
+| the 2T2026 CGPJ dump (published, awaiting `make fetch`) | Consejo General del Poder Judicial | 4: `moncloa-caa-2t2026`, `moncloa-ejecucions-2t2026`, `moncloa-interanuals-2t2026`, `moncloa-lanzaments-2t2026` |
+| the surface of rented floors in square metres | no statistical publisher identified | 4: `eldiario-metro-quadrat`, `elmundo-euros-m2-interanual`, `moncloa-record-euros-m2`, `xataka-superficie-711` |
+| a portal asking-price index | Idealista and Fotocasa, commercially | 3: `idealista-dos-anys-ciutats`, `idealista-esforc`, `idealista-preu-bcn-febrer` |
+| the VDP006 age split of the free regime | Ministerio de Vivienda y Agenda Urbana (VDP006) | 3: `deia-tasat-1t2026-antiguitat`, `ejeprime-tasat-tipologies`, `elindependiente-tasat-2t2026-antiguitat` |
+| CBRE's built-to-rent capital series | CBRE, commercially | 1: `moncloa-record-cbre-btr` |
+| VDP006 municipal (capital-level) values | Ministerio de Vivienda y Agenda Urbana (VDP006) | 1: `expansion-tasat-2t2026-capitals` |
+| the AEAT microdata behind the Banco de España's tax series | Agencia Tributaria, via the Banco de España | 1: `bde-rentas-2015-2022` |
+| the EAES gross salary per worker that the portals' effort rates divide by (the ADRH per-person income is pinned, the wage survey is not) | INE, Encuesta Anual de Estructura Salarial | 1: `fotocasa-esforc-50` |
+| the Govern's counterfactual model | Generalitat de Catalunya | 1: `eldiario-contrafactual-89-106` |
+| the Govern's transaction-price series | Generalitat de Catalunya | 1: `publico-compraventa-m2` |
+| the INE's statistic of foreclosure proceedings started | INE, Estadística de ejecuciones hipotecarias | 1: `europapress-ine-ejecuciones` |
+| the ZMRT declaration's own listado (the 302 municipios the register does not flag) | Ministerio de Vivienda y Agenda Urbana | 1: `moncloa-record-zmrt-escala` |
+| the appraisal counts behind each tasado quarter | the tasadoras, via the Ministerio de Vivienda series | 1: `expansion-tasat-2t2026-tasacions` |
+| the enforcement statistics (files, inspections, staff) | Generalitat de Catalunya, Agència de l'Habitatge | 1: `publico-expedients` |
+| the national ZMRT totals (the seven BOE resolutions, awaiting `make fetch`) | Boletín Oficial del Estado, on the Ministry's proposal | 1: `zmrt-national-scale` |
+| the surface, term and down payment a purchase-effort ratio assumes (its price, rate and household income are pinned) | the portals, and the Banco de España for the rate | 1: `publico-esforc-hipoteca` |
+| the survey microdata behind a sample of respondents (the register counts contracts, not people, and only new ones) | the publisher of the survey in question | 1: `lavanguardia-esforc-30` |
 
 Each is publishable or fetchable by whoever owns it, and until then each
 converts a debate into an audit finding. The list is also the service's

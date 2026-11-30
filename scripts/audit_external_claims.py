@@ -7373,6 +7373,30 @@ def ledger(results: list[dict]) -> dict[str, dict]:
     return report
 
 
+def gap_view(key: str, entry: dict, results: list[dict]) -> str:
+    """One row of the agenda, and the claims waiting on it.
+
+    The ledger groups the refusals; a reader who picks a row wants to know who
+    publishes the thing, where it lives and which claims it is holding up —
+    and then to open one of them with `--explain`, which is why the ids are
+    printed rather than counted.
+    """
+    lines = [
+        f"{key}: {entry['label']}",
+        f"  published by: {entry['publisher']}",
+        f"  where:        {entry['where']}",
+    ]
+    if not entry["claims"]:
+        lines.append("  waiting on it: nothing yet — no claim mined rests on this gap")
+        return "\n".join(lines)
+    lines.append(f"  waiting on it ({len(entry['claims'])}):")
+    by_id = {result["id"]: result for result in results}
+    for claim in sorted(entry["claims"]):
+        result = by_id[claim]
+        lines.append(f"    {claim} — {result['verdict']} — {result['source']}")
+    return "\n".join(lines)
+
+
 def _print_ledger(missing_report: dict[str, dict]) -> None:
     """The refusal agenda: what the audit cannot decide, and who needs it."""
     ordered = sorted(missing_report.items(), key=lambda item: (-len(item[1]["claims"]), item[0]))
@@ -7408,6 +7432,21 @@ def main() -> int:
         else:
             print(f"{len(moved)} verdicts moved since the committed summary:")
             print("\n".join(moved))
+        return 0
+
+    if "--gap" in sys.argv[1:]:
+        flag = sys.argv.index("--gap")
+        if flag + 1 >= len(sys.argv):
+            print("--gap needs a missing input key; `--ledger` lists them", file=sys.stderr)
+            return 2
+        key = sys.argv[flag + 1]
+        if key not in missing_report:
+            print(
+                f"no missing input named {key!r}; `--ledger` lists every key",
+                file=sys.stderr,
+            )
+            return 2
+        print(gap_view(key, missing_report[key], results))
         return 0
 
     if "--explain" in sys.argv[1:]:
@@ -7668,12 +7707,15 @@ def _write_summary(
             [r["id"], r["source"], r["verdict"], r["missing"] or ""]
             for r in sorted(results, key=lambda r: r["id"])
         ],
+        # Label, publisher, where, and the claims themselves: the ledger is an
+        # agenda, and an agenda row that cannot name who is waiting on it is a
+        # count. The ids resolve through the index above and `--explain`.
         "missing_inputs": sorted(
             [
-                [entry["label"], entry["publisher"], entry["where"], len(entry["claims"])]
+                [entry["label"], entry["publisher"], entry["where"], sorted(entry["claims"])]
                 for entry in missing_report.values()
             ],
-            key=lambda row: (-row[3], row[0]),
+            key=lambda row: (-len(row[3]), row[0]),
         ),
     }
     SUMMARY.parent.mkdir(parents=True, exist_ok=True)

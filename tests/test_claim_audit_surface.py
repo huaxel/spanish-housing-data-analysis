@@ -82,6 +82,10 @@ def _facts() -> dict:
                 entry["label"]: (entry["publisher"], entry["where"])
                 for entry in payload["missing_inputs"].values()
             },
+            "ledger_ids": {
+                entry["label"]: sorted(entry["claims"])
+                for entry in payload["missing_inputs"].values()
+            },
             "accessed": dict(Counter(r["accessed"] for r in payload["records"])),
         }
 
@@ -96,8 +100,9 @@ def _facts() -> dict:
         ),
         "fractions": Counter({name: times for name, times in summary["fractions"]}),
         "coverage": dict(summary["coverage"]),
-        "ledger": {row[0]: row[3] for row in summary["missing_inputs"]},
+        "ledger": {row[0]: len(row[3]) for row in summary["missing_inputs"]},
         "ledger_sources": {row[0]: (row[1], row[2]) for row in summary["missing_inputs"]},
+        "ledger_ids": {row[0]: list(row[3]) for row in summary["missing_inputs"]},
         "accessed": dict(summary["accessed"]),
     }
 
@@ -330,11 +335,15 @@ def test_the_refusal_ledger_table_matches_the_audit():
         if not line.startswith("| "):
             continue
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if len(cells) != 3 or not cells[2].isdigit():
+        if len(cells) != 3 or not cells[2].split(":")[0].isdigit():
             continue
-        doc_counts[cells[0]] = int(cells[2])
+        doc_counts[cells[0]] = int(cells[2].split(":")[0])
         assert facts["ledger_sources"][cells[0]][0] == cells[1], (
             f"{cells[0]}: the document names a different publisher than the summary"
+        )
+        named = re.findall(r"`([^`]+)`", cells[2])
+        assert named == facts["ledger_ids"][cells[0]], (
+            f"{cells[0]}: the document names different claims than the ledger"
         )
     assert doc_counts == expected
 
@@ -1166,3 +1175,71 @@ def test_the_ledger_names_the_publisher_for_every_gap(capsys):
     printed = capsys.readouterr().out
     for key, gap in audit.MISSING.items():
         assert f"published by {gap.publisher} — {gap.where}" in printed, f"{key}: uncited"
+
+
+def test_a_gap_names_the_claims_it_is_holding_up():
+    """The agenda row has to lead somewhere, or it is a count with a story.
+
+    A reader who picks a gap should see the publisher, where the thing lives,
+    and the claims waiting on it — by id, so `--explain` can open any of them.
+    """
+    report = audit.ledger(
+        [
+            {"id": "one", "missing": "cgpj_dump"},
+            {"id": "two", "missing": "cgpj_dump"},
+        ]
+    )
+    results = [
+        {"id": "one", "verdict": "UNVERIFIABLE", "source": "Outfit A, 2026-11-01"},
+        {"id": "two", "verdict": "UNVERIFIABLE", "source": "Outfit B, 2026-11-02"},
+    ]
+    text = audit.gap_view("cgpj_dump", report["cgpj_dump"], results)
+    assert text.splitlines()[0].startswith("cgpj_dump: the 2T2026 CGPJ dump")
+    assert f"published by: {audit.MISSING['cgpj_dump'].publisher}" in text
+    assert "waiting on it (2):" in text
+    assert "    one — UNVERIFIABLE — Outfit A, 2026-11-01" in text
+    assert text.index("one —") < text.index("two —"), "claims print sorted by id"
+
+
+def test_a_gap_with_no_claims_says_so_rather_than_printing_zero():
+    """An unmined gap is visible on purpose; it should read as an invitation."""
+    text = audit.gap_view("cbre_btr", audit.ledger([])["cbre_btr"], [])
+    assert "nothing yet — no claim mined rests on this gap" in text
+    assert "waiting on it (0)" not in text
+
+
+@pytest.mark.skipif(not MARTS.exists(), reason="no marts to audit against")
+def test_the_gap_command_follows_the_ledger():
+    """`--gap` is the ledger's second half: one row, and who is waiting."""
+    run = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "audit_external_claims.py"),
+            "--gap",
+            "unsuppressed",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 0
+    assert run.stdout.startswith("unsuppressed: the Govern's unsuppressed aggregate")
+    assert "published by: Generalitat de Catalunya" in run.stdout
+    unknown = subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "audit_external_claims.py"),
+            "--gap",
+            "no_such_gap",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert unknown.returncode == 2
+    assert "no missing input named 'no_such_gap'" in unknown.stderr
+    bare = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "audit_external_claims.py"), "--gap"],
+        capture_output=True,
+        text=True,
+    )
+    assert bare.returncode == 2
+    assert "needs a missing input key" in bare.stderr
