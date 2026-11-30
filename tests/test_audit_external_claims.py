@@ -1108,3 +1108,30 @@ def test_every_record_still_reaches_the_verdict_the_artifact_pins():
         if signature(recorded[record_id]) != signature(fresh[record_id])
     }
     assert not drift, f"records no longer reach their pinned verdict: {drift}"
+
+
+@pytest.mark.skipif(
+    not MARTS.exists() or not (ROOT / "artifacts" / "external_claims.json").exists(),
+    reason="marts or artifact not built (run make build && make audit)",
+)
+def test_the_summary_measures_the_records_that_exist_now():
+    """The prose and quote counts are measurements, so something has to take them.
+
+    Regenerating the summary from the artifact cannot notice a record that
+    changed shape without the audit being re-run — a declared input dropped, a
+    check removed — which is how a stale count would outlive the change that
+    made it stale. These two measures are recomputed here from the records.
+    """
+    import duckdb
+
+    summary = json.loads(
+        (ROOT / "data" / "external_claims_summary.json").read_text(encoding="utf-8")
+    )
+    con = duckdb.connect(str(MARTS), read_only=True)
+    try:
+        fresh = [audit.evaluate(record, con) for record in audit.RECORDS]
+    finally:
+        con.close()
+
+    assert audit.prose_coverage(fresh) == summary["prose"]
+    assert audit.quoted_coverage(fresh) == summary["quoted"]
