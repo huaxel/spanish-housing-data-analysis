@@ -1286,3 +1286,71 @@ def test_an_unknown_access_mode_fails_the_run():
     with pytest.raises(SystemExit) as excinfo:
         audit.evaluate(record, con=None)
     assert "'direct', 'indexed'" in str(excinfo.value)
+
+
+def test_a_direct_record_must_carry_the_page_characters():
+    """`direct` means a page was read, and a page leaves characters behind.
+
+    Without the printed string the assertion is indistinguishable from the
+    pinned value retyped, and a check that copies the series it audits can
+    never fail.
+    """
+    record = audit.Record(
+        id="synthetic",
+        source="synthetic",
+        url="https://example.invalid",
+        quote="q",
+        proposition="p",
+        access="direct",
+        checks=(audit.Check("celda", "select 1", 1.0),),
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        audit.evaluate(record, con=None)
+    assert "printed" in str(excinfo.value)
+
+
+def test_printed_characters_and_the_assertion_must_agree():
+    """A page saying 3,5 and a check asserting 3.4 is the failure worth having."""
+    record = audit.Record(
+        id="synthetic",
+        source="synthetic",
+        url="https://example.invalid",
+        quote="q",
+        proposition="p",
+        access="direct",
+        checks=(audit.Check("celda", "select 1", 3.4, 0.055, "3,5"),),
+    )
+    with pytest.raises(SystemExit) as excinfo:
+        audit.evaluate(record, con=None)
+    assert "the page and the assertion disagree" in str(excinfo.value)
+
+
+@pytest.mark.parametrize(
+    ("printed", "expected"),
+    [("2,14", 2.14), ("2,40", 2.40), ("4,9", 4.9), ("1.234,5", 1234.5), ("7 %", 7.0)],
+)
+def test_printed_is_read_as_a_spanish_number(printed, expected):
+    """Comma decimals, dot thousands and a stray per cent all survive the read."""
+    check = audit.Check("celda", "select 1", expected, 0.0, printed)
+    assert audit._printed_number(check, "synthetic") == pytest.approx(expected)
+
+
+def test_every_printed_string_appears_in_the_transcript():
+    """The transcript and the checks are two readings of one page.
+
+    If a printed value is not in the proposition, one of the two was edited on
+    its own — and the reader has no way to tell which.
+    """
+    record = next(r for r in audit.RECORDS if r.id == "alquigest-irav-tabla-2026")
+    absent = [c.printed for c in record.checks if c.printed not in record.proposition]
+    assert not absent, f"printed values the transcript does not contain: {absent}"
+    assert len(record.checks) == 20
+    assert all(c.printed for c in record.checks)
+
+
+def test_no_record_asserts_a_value_its_own_page_contradicts():
+    """The rule applies to the corpus, not only to the record that motivated it."""
+    for record in audit.RECORDS:
+        for check in record.checks:
+            if check.printed:
+                audit._printed_number(check, record.id)

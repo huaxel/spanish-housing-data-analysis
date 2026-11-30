@@ -16,7 +16,11 @@ someone can check, not a matter of emphasis.
    access date — and how the text was obtained, in `access`: `direct` if the
    page answered an automated fetch, `indexed` if it was pinned from a search
    index because the site refused one. A claim you cannot quote is a claim you
-   cannot audit, and the record says which way it was quoted.
+   cannot audit, and the record says which way it was quoted. A `direct` record
+   also carries the page's own characters for every number it asserts, in
+   `printed`: `2,40`, not `2.4`. Without that string the assertion is
+   indistinguishable from the pinned value retyped from the series being
+   audited, and a check that copies its own source can never fail.
 2. **Restate as a proposition.** One sentence, in the source's own terms,
    listing every number it asserts. Ambiguity that survives the restatement
    goes in the caveats rather than being resolved in the auditor's favour.
@@ -1626,6 +1630,19 @@ one — so the next passes accumulate a measurement of the access half that this
 one can only assert. Today the count is one `direct` and the rest unrecorded,
 which is the honest opening state of a ratchet rather than a claim.
 
+`direct` is not a label taken on trust, because the same field that records it
+forces the page's characters onto the record. Every required check of a
+`direct` record carries `printed` — the value as the page wrote it — and
+`expected` has to equal what that string parses to, comma decimals, dot
+thousands and all; a record that reads `3,5` off a page and asserts `3,4` fails
+the run before any query is sent. The Alquigest table is the case that shows
+why it matters: its twenty expected values all equal the pinned IRAV and CPI,
+which is exactly what a table copied from the series being audited would also
+look like. With the printed strings in place, the two readings are separate —
+the page's characters are the source, the marts are the comparison — and a test
+requires every one of those strings to appear in the record's own transcript,
+so the proposition and the checks cannot drift apart.
+
 ## What the restatement asserts and the checks do not decide
 
 Protocol step two asks the proposition to list every number the sentence
@@ -1661,7 +1678,8 @@ input, or part of a refusal.
 ## Adding a claim
 
 Copy a record in `RECORDS`, quote the sentence, keep URL and access date, and
-add one check per number. Keep `caveats` for what the verdict does not cover.
+add one check per number, with `printed` set to the page's own characters
+when the record is `direct`. Keep `caveats` for what the verdict does not cover.
 Declare the `sources` the record rests on, by key in `SOURCES`; if the series it
 needs is not declared there, the record is auditing data the service never said
 it could read, and the test suite refuses it. An `UNVERIFIABLE` claim must also

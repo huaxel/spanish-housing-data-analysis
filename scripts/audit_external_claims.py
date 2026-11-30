@@ -361,6 +361,33 @@ def _ocu_chart_pairs() -> str:
     )
 
 
+def _printed_number(check: Check, record_id: str) -> float:
+    """The value as the page printed it, or a refusal.
+
+    Spanish tables separate decimals with a comma and write 2,40 rather than
+    2.4; the audit reads what is on the page, so the string is the source and
+    the float is derived from it rather than the other way round.
+    """
+    text = check.printed.strip().replace("\u00a0", "")
+    if not text:
+        raise SystemExit(
+            f"{record_id} / {check.label}: a `direct` record must carry the page's own "
+            "characters in `printed`"
+        )
+    try:
+        value = float(text.replace("%", "").replace(".", "").replace(",", "."))
+    except ValueError as exc:
+        raise SystemExit(
+            f"{record_id} / {check.label}: printed {check.printed!r} is not a number"
+        ) from exc
+    if abs(value - check.expected) > 1e-12:
+        raise SystemExit(
+            f"{record_id} / {check.label}: printed {check.printed!r} is {value}, "
+            f"but the check asserts {check.expected} — the page and the assertion disagree"
+        )
+    return value
+
+
 @dataclass(frozen=True)
 class Check:
     """One numeric assertion inside a claim, recomputed from pinned data."""
@@ -369,6 +396,11 @@ class Check:
     sql: str
     expected: float
     tol: float = 0.0
+    # The page's own characters, when the value was read off a page rather than
+    # taken from the series being audited. A `direct` record has to carry it for
+    # every required check, because otherwise `expected` is indistinguishable
+    # from the pinned value retyped — which would make the check circular.
+    printed: str = ""
 
     def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool | None, str | None]:
         """Return (pinned value, match, why it is unavailable).
@@ -723,6 +755,9 @@ class ArtifactCheck:
     expected: float
     tol: float = 0.0
     scale: float = 1.0
+    # Same contract as `Check.printed`: what the page said, if a page is what
+    # the number came from.
+    printed: str = ""
 
     def run(self, con: duckdb.DuckDBPyConnection) -> tuple[float | None, bool | None, str | None]:
         """Return (pinned value, match, why it is unavailable).
@@ -7127,72 +7162,85 @@ RECORDS: tuple[Record, ...] = (
             "agosto 2,47 / 4,3; septiembre 2,54 / 4,9; octubre 2,57 / 4,9."
         ),
         checks=(
-            Check("IRAV enero % (la tabla: 2,14)", _irav(2026, 1), 2.14, 0.005),
-            Check("IRAV febrero % (la tabla: 2,16)", _irav(2026, 2), 2.16, 0.005),
-            Check("IRAV marzo % (la tabla: 2,47)", _irav(2026, 3), 2.47, 0.005),
-            Check("IRAV abril % (la tabla: 2,40)", _irav(2026, 4), 2.40, 0.005),
-            Check("IRAV mayo % (la tabla: 2,48)", _irav(2026, 5), 2.48, 0.005),
-            Check("IRAV junio % (la tabla: 2,44)", _irav(2026, 6), 2.44, 0.005),
-            Check("IRAV julio % (la tabla: 2,49)", _irav(2026, 7), 2.49, 0.005),
-            Check("IRAV agosto % (la tabla: 2,47)", _irav(2026, 8), 2.47, 0.005),
-            Check("IRAV septiembre % (la tabla: 2,54)", _irav(2026, 9), 2.54, 0.005),
-            Check("IRAV octubre % (la tabla: 2,57)", _irav(2026, 10), 2.57, 0.005),
+            Check("IRAV enero % (la tabla: 2,14)", _irav(2026, 1), 2.14, 0.005, "2,14"),
+            Check("IRAV febrero % (la tabla: 2,16)", _irav(2026, 2), 2.16, 0.005, "2,16"),
+            Check("IRAV marzo % (la tabla: 2,47)", _irav(2026, 3), 2.47, 0.005, "2,47"),
+            Check("IRAV abril % (la tabla: 2,40)", _irav(2026, 4), 2.40, 0.005, "2,40"),
+            Check("IRAV mayo % (la tabla: 2,48)", _irav(2026, 5), 2.48, 0.005, "2,48"),
+            Check("IRAV junio % (la tabla: 2,44)", _irav(2026, 6), 2.44, 0.005, "2,44"),
+            Check("IRAV julio % (la tabla: 2,49)", _irav(2026, 7), 2.49, 0.005, "2,49"),
+            Check("IRAV agosto % (la tabla: 2,47)", _irav(2026, 8), 2.47, 0.005, "2,47"),
+            Check("IRAV septiembre % (la tabla: 2,54)", _irav(2026, 9), 2.54, 0.005, "2,54"),
+            Check("IRAV octubre % (la tabla: 2,57)", _irav(2026, 10), 2.57, 0.005, "2,57"),
             Check(
                 "IPC enero % (la tabla: 2,3)",
                 f"select {_ipc_rate('Nacional', 2026, 1)}",
                 2.3,
                 0.055,
+                "2,3",
             ),
             Check(
                 "IPC febrero % (la tabla: 2,3)",
                 f"select {_ipc_rate('Nacional', 2026, 2)}",
                 2.3,
                 0.055,
+                "2,3",
             ),
             Check(
                 "IPC marzo % (la tabla: 3,4)",
                 f"select {_ipc_rate('Nacional', 2026, 3)}",
                 3.4,
                 0.055,
+                "3,4",
             ),
             Check(
                 "IPC abril % (la tabla: 3,2)",
                 f"select {_ipc_rate('Nacional', 2026, 4)}",
                 3.2,
                 0.055,
+                "3,2",
             ),
             Check(
-                "IPC mayo % (la tabla: 3,2)", f"select {_ipc_rate('Nacional', 2026, 5)}", 3.2, 0.055
+                "IPC mayo % (la tabla: 3,2)",
+                f"select {_ipc_rate('Nacional', 2026, 5)}",
+                3.2,
+                0.055,
+                "3,2",
             ),
             Check(
                 "IPC junio % (la tabla: 3,2)",
                 f"select {_ipc_rate('Nacional', 2026, 6)}",
                 3.2,
                 0.055,
+                "3,2",
             ),
             Check(
                 "IPC julio % (la tabla: 3,6)",
                 f"select {_ipc_rate('Nacional', 2026, 7)}",
                 3.6,
                 0.055,
+                "3,6",
             ),
             Check(
                 "IPC agosto % (la tabla: 4,3)",
                 f"select {_ipc_rate('Nacional', 2026, 8)}",
                 4.3,
                 0.055,
+                "4,3",
             ),
             Check(
                 "IPC septiembre % (la tabla: 4,9)",
                 f"select {_ipc_rate('Nacional', 2026, 9)}",
                 4.9,
                 0.055,
+                "4,9",
             ),
             Check(
                 "IPC octubre % (la tabla: 4,9)",
                 f"select {_ipc_rate('Nacional', 2026, 10)}",
                 4.9,
                 0.055,
+                "4,9",
             ),
         ),
         context_checks=(
@@ -7250,6 +7298,9 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
             {
                 "label": c.label,
                 "expected": c.expected,
+                # What the page printed, when the value was read off one: the
+                # difference between this and `expected` is the whole point.
+                "printed": c.printed,
                 "tol": c.tol,
                 "pinned": None if got is None else round(got, 4),
                 "ok": ok,
@@ -7324,6 +7375,9 @@ def evaluate(record: Record, con: duckdb.DuckDBPyConnection) -> dict:
         raise SystemExit(
             f"{record.id}: access {record.access!r} is not one of '', 'direct', 'indexed'"
         )
+    if record.access == "direct":
+        for c in record.checks:
+            _printed_number(c, record.id)
     if record.missing is not None and record.missing not in MISSING:
         raise SystemExit(
             f"{record.id}: missing input '{record.missing}' is not declared in MISSING"
@@ -7358,7 +7412,8 @@ def _print(result: dict) -> None:
     print(f"    «{result['quote']}»")
     for c in result["checks"]:
         mark = "ok " if c["ok"] is True else ("n/a " if c["ok"] is None else "MISMATCH")
-        print(f"    {mark} {c['label']}: claimed {c['expected']} / pinned {c['pinned']}")
+        as_read = f" (leído: {c['printed']})" if c.get("printed") else ""
+        print(f"    {mark} {c['label']}: claimed {c['expected']} / pinned {c['pinned']}{as_read}")
         if c["error"]:
             print(f"        unavailable: {c['error']}")
     for c in result["context_checks"]:
