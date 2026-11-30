@@ -773,6 +773,12 @@ def test_real_records_evaluate_and_the_cgpj_series_reproduces():
     assert [c["pinned"] for c in ipc_oct["checks"]] == [4.8666, 4.9161]
     assert [c["pinned"] for c in ipc_oct["contrast_checks"]] == [-0.0495, 3.314]
 
+    # The sentence's second half, decided in real terms with the monthly index.
+    senda = results["economista-senda-continguda"]
+    assert senda["verdict"] == "SUPPORTED"
+    assert [c["pinned"] for c in senda["checks"]] == [1.9514, 4.1068, -2.0704]
+    assert [c["pinned"] for c in senda["contrast_checks"]] == [-2.4012, 8.0137, -6.5623, -2.4917]
+
     inflacio_41 = results["economista-inflacio-41"]
     assert inflacio_41["verdict"] == "SUPPORTED"
     assert [c["pinned"] for c in inflacio_41["checks"]] == [4.1068]

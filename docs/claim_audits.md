@@ -85,6 +85,7 @@ Two rules keep it a service rather than an opinion column:
 | "precios: −2,7% en Barcelona, +1,6% en zonas tensionadas, +9,4% sin tope" | El Economista | `PARTIAL` (2/3) |
 | "el precio medio mensual en 4T2025 se situó en 884,19 € en Cataluña" | El Economista | `UNVERIFIABLE` |
 | "inflación acumulada del 4,1% en Cataluña desde 1T2024 hasta el cierre de 2025" | El Economista | `SUPPORTED` (1/1) |
+| "los precios del alquiler han seguido una senda más contenida" | El Economista | `SUPPORTED` (3/3) |
 | "Barcelona: precios −8,9% (1.087 €/mes), contratos −22,5%" | El País | `SUPPORTED` (3/3) |
 | "140 municipios tensionados: −4,9% (866 €/mes), contratos −21%" | El País | `PARTIAL` (2/3) |
 | "los contratos de temporada han crecido un 56% en un año" | El País, quoting Paneque | `PARTIAL` (1/2) |
@@ -694,7 +695,7 @@ here:
 | idealista/news, 2025-06 (1T2025) | 1 | `PARTIAL` |
 | EFE, 2025-06-17 (balance a un año) | 1 | `SUPPORTED` |
 | El País, 2025-06-17 (el mismo balance) | 5 | `SUPPORTED` ×2, `PARTIAL` ×2, `UNVERIFIABLE` |
-| El Economista, 2026-04 (4T2025) | 5 | `SUPPORTED` ×3, `PARTIAL`, `UNVERIFIABLE` |
+| El Economista, 2026-04 (4T2025) | 6 | `SUPPORTED` ×4, `PARTIAL`, `UNVERIFIABLE` |
 | El País, 2026-03-16 (retrospectiva a dos años) | 3 | `SUPPORTED`, `PARTIAL`, `REFUTED` |
 | Xataka Magnet, 2026-11 (2T2026) | 7 | `SUPPORTED` ×2, `PARTIAL`, `UNVERIFIABLE` ×3, `REFUTED` |
 | eldiario.es, 2026-11-02 (2T2026) | 13 | `SUPPORTED` ×4, `PARTIAL`, `REFUTED` ×4, `UNVERIFIABLE` ×4 |
@@ -1273,6 +1274,40 @@ Between the three pieces of this arc — Alquigest's tautology, OCU's
 two-month chart, gibobs' exact receipt — the same week's update advice runs
 from unfalsifiable to wrong to right, and the audit can now tell which is
 which from the pinned files.
+
+### The twenty-seventh pass: the comparison in real terms, where the cap's
+case actually lives
+
+El Economista's April piece ended with four words that are a whole dispute —
+«una senda más contenida» — and until now the audit could only compare them
+against yearly CPI averages. With the monthly Catalan index the sentence is
+arithmetic: from the close of 1T2024 to the close of 2025 the mean new rent
+in Cataluña went from 874,62 € to 891,69 €, +1,95% nominal, against a
+Catalan CPI of +4,11%. Deflated, the rent fell 2,07% in real terms. The
+claim holds.
+
+What it holds *of* is the finding. Tensioned municipios: −2,40% real.
+Barcelona city: −6,56%. Municipios without a cap: **+8,01% real**, on a
+rent level a third lower (577,17 € against 888,19 € in 1T2024), because
+what the cap holds down is the regulated segment's price, not its
+relative cheapness. «Los precios del alquiler» is true of the Catalan mean
+and false of the third of the market the law does not reach — the same
+scope fault the audit has now recorded in eleven different pieces, here
+with the sign reversed: the sentence is too kind to the cap, not too
+harsh.
+
+Two method notes the pass pins rather than asserts. Deflating is a
+quotient of ratios, never a subtraction: (1+1,95%)/(1+4,11%)−1 gives
+−2,07%, where subtracting the two percentages would print −2,16% — a
+ninth of a point of pure method. And the CPI's own base moves the answer
+0,42 points: measured by quarter means instead of month to month, the real
+fall is −2,49%. Both are reported beside the verdict, because a real-terms
+claim is only as sharp as its deflator and its window.
+
+It is also the audit's first record that would have been *unwriteable* a
+pass ago: it needs a monthly Catalan index and the quarterly register in
+the same query, and `ipc_mensual` is what put them there. The refusal
+ledger's retired key keeps paying.
 
 ## Limits
 

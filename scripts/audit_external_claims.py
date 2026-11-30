@@ -104,6 +104,18 @@ def _cat_rent(where: str, q0: str, q1: str) -> str:
     )
 
 
+def _cat_real(where: str, q0: str, q1: str, a0: int, m0: int, a1: int, m1: int) -> str:
+    """The rent change deflated by the Catalan CPI over the same window.
+
+    Real change is a quotient of two ratios, never a subtraction of two
+    percentages: (1+r)/(1+cpi) - 1. Subtracting would report -2,16% where the
+    deflated series says -2,07%.
+    """
+    rents = f"({_CAT_W.format(where=where, q=q1)}) / ({_CAT_W.format(where=where, q=q0)})"
+    prices = f"({_ipc_idx('Cataluña', a1, m1)}) / ({_ipc_idx('Cataluña', a0, m0)})"
+    return f"select 100.0 * ({rents}) / ({prices}) - 100.0"
+
+
 def _cat_level(where: str, q: str, digits: int = 0) -> str:
     """Contract-weighted mean rent in one quarter, rounded as the claim prints it."""
     return (
@@ -1800,12 +1812,90 @@ RECORDS: tuple[Record, ...] = (
             "trimestre… hasta el cierre». La base, no la cifra, es lo frágil: medido de "
             "media de trimestres da +4,56% y desde enero de 2024, +5,44%. Un punto "
             "porcentual y medio de horquilla en una frase que no dice qué mes usa.",
-            "La comparación que la frase construye —alquiler «más contenido» que la "
-            "inflación— se sostiene en la parte decidable de su propia pieza: en "
-            "1T2024→4T2025 Barcelona cae (−2,73%) y las zonas tensionadas suben menos "
-            "que la deriva anual del IPC (+1,61% frente a +2,44%), mientras el IPC "
-            "catalán sólo sube. Las zonas sin tope, +12,45%, no siguen ninguna senda "
-            "contenida.",
+            "La segunda mitad de la frase —«una senda más contenida»— tiene su propio "
+            "registro, `economista-senda-continguda`, donde la comparación se decide en "
+            "términos reales con este mismo IPC: la media catalana cae un 2,07% real "
+            "mientras los municipios sin tope suben un 8,01%.",
+        ),
+    ),
+    Record(
+        id="economista-senda-continguda",
+        source="El Economista, 2026-04 (citing the Generalitat's balance of the cap)",
+        url=(
+            "https://www.eleconomista.es/vivienda-inmobiliario/noticias/13877902/04/26/"
+            "los-alquileres-de-temporada-caen-por-primera-vez-en-cataluna-desde-el-tope-a-los-precios.html"
+        ),
+        quote=("mientras que los precios del alquiler han seguido una senda más contenida."),
+        proposition=(
+            "1T2024→cierre de 2025: los precios del alquiler en Cataluña subieron menos "
+            "que la inflación catalana, es decir, cayeron en términos reales."
+        ),
+        checks=(
+            Check(
+                "renta media de Cataluña 1T2024→4T2025, nominal %",
+                _cat_rent("1 = 1", "2024Q1", "2025Q4"),
+                1.9514,
+                0.005,
+            ),
+            Check(
+                "IPC catalán del mismo tramo (cierre 1T2024→cierre 2025) %",
+                _ipc_change_sql("Cataluña", 2024, 3, 2025, 12),
+                4.1068,
+                0.005,
+            ),
+            Check(
+                "renta media de Cataluña en términos reales, deflactada por ese IPC %",
+                _cat_real("1 = 1", "2024Q1", "2025Q4", 2024, 3, 2025, 12),
+                -2.0704,
+                0.005,
+            ),
+        ),
+        contrast_checks=(
+            Check(
+                "zonas tensionadas en términos reales %",
+                _cat_real("wave in (1, 2)", "2024Q1", "2025Q4", 2024, 3, 2025, 12),
+                -2.4012,
+                0.005,
+            ),
+            Check(
+                "municipios sin tope en términos reales %",
+                _cat_real("wave = 0", "2024Q1", "2025Q4", 2024, 3, 2025, 12),
+                8.0137,
+                0.005,
+            ),
+            Check(
+                "Barcelona ciudad en términos reales %",
+                _cat_real(BCN, "2024Q1", "2025Q4", 2024, 3, 2025, 12),
+                -6.5623,
+                0.005,
+            ),
+            Check(
+                "el mismo cálculo con el IPC medido por trimestres, no por meses %",
+                (
+                    f"select 100.0 * (({_CAT_W.format(where='1 = 1', q='2025Q4')})"
+                    f" / ({_CAT_W.format(where='1 = 1', q='2024Q1')}))"
+                    f" / ({_ipc_quarter_mean('Cataluña', 2025, 4)}"
+                    f" / {_ipc_quarter_mean('Cataluña', 2024, 1)}) - 100.0"
+                ),
+                -2.4917,
+                0.005,
+            ),
+        ),
+        sources=("incasol", "ipc_mensual"),
+        caveats=(
+            "Se sostiene, y por poco: la renta media nueva en Cataluña sube un 1,95% "
+            "nominal frente a un IPC catalán del 4,11%, así que en términos reales cae "
+            "un 2,07%. Lo que la frase no dice es dónde: dentro del tope la caída real "
+            "es del 2,40% y en Barcelona del 6,56%, mientras que los municipios sin "
+            "tope suben un 8,01% por encima de la inflación. «Los precios del "
+            "alquiler» es verdad de la media catalana y falso del tercio sin regular.",
+            "Deflactar no es restar: el resultado correcto es (1+r)/(1+IPC) − 1, "
+            "−2,07%, y no el −2,16% que sale de restar los dos porcentajes. La base "
+            "del IPC mueve además 0,42 puntos: medida por trimestres en vez de por "
+            "meses, la caída real de la media catalana es −2,49%, no −2,07%.",
+            "Es una comparación, no una atribución: que la renta real caiga dentro del "
+            "tope y suba fuera no decide si fue el tope. Eso es el DiD de "
+            "`docs/explorations/zmrt_national.md`, que devuelve DIRECTIONAL_ONLY.",
         ),
     ),
     Record(
