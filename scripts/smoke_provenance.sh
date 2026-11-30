@@ -127,6 +127,7 @@ output="$(playwright-cli -s="$SESSION" run-code "async(page)=>{
        ['referencia-tenencia-ue','17.4','15.7'],
        ['resumen-sobrecarga-quintiles','27.7','38.4'],
        ['suma-componentes-sobrecarga','7.24','5.88'],
+       ['resumen-cambio-sobrecarga-es','-3.14','-3.14'],
        ['referencia-hacinamiento-ue','20.5','15.4'],
        ['referencia-salida-hogar-ue','26.7','27.1'],
        ['resumen-trayectoria-precio-renta','18.0','18.0']

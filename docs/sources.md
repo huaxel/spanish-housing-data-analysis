@@ -104,6 +104,12 @@ points. The sum is shown only when all four terms and the published total are
 present. The difference is shown, not allocated or assumed to be rounding.
 This is not a causal or counterfactual decomposition.
 
+Spain’s all-tenure change accounting requires all four groups in every year,
+with no post-baseline break in any share or rate. For each group, the components
+are the share change times the endpoint-average overburden rate and the rate
+change times the endpoint-average share, both divided by 100. Their sum equals
+the change in the reconstructed total, not necessarily the official total.
+
 Missing endpoints and post-base breaks suppress cumulative changes. Rate snapshots
 retain source observations and flags. The fixed historical buy-price/renter-burden
 and price-to-income cohorts have separate eligibility rules, requiring all years,

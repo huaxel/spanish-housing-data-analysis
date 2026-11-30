@@ -604,20 +604,8 @@ qué parte de **toda la población** vive en ese régimen y sufre sobrecarga. No
 indica cuánto cambiaría la sobrecarga si las personas cambiaran de régimen.
 
 ```sql componentes_sobrecarga_ue
-select p.geo, p.pais, p.anyo, t.orden, t.serie, t.cuota_pct, t.cuota_flag,
-       t.sobrecarga_pct, t.sobrecarga_flag, t.cuota_pct * t.sobrecarga_pct / 100 as aporte_pp,
-       p.sobrecarga_total_pct, p.sobrecarga_total_pct_flag
-from ${corte_ue} p join ${foco_ue} f using(geo, anyo)
-cross join lateral (values
-    (1, 'Propiedad con préstamo', poblacion_propiedad_prestamo_pct, poblacion_propiedad_prestamo_pct_flag,
-     sobrecarga_propiedad_prestamo_pct, sobrecarga_propiedad_prestamo_pct_flag),
-    (2, 'Propiedad sin préstamo', poblacion_propiedad_sin_prestamo_pct, poblacion_propiedad_sin_prestamo_pct_flag,
-     sobrecarga_propiedad_sin_prestamo_pct, sobrecarga_propiedad_sin_prestamo_pct_flag),
-    (3, 'Alquiler de mercado', poblacion_alquiler_mercado_pct, poblacion_alquiler_mercado_pct_flag,
-     sobrecarga_alquiler_mercado_pct, sobrecarga_alquiler_mercado_pct_flag),
-    (4, 'Alquiler reducido o gratuito', poblacion_alquiler_reducido_pct, poblacion_alquiler_reducido_pct_flag,
-     sobrecarga_alquiler_reducido_pct, sobrecarga_alquiler_reducido_pct_flag)
-) as t(orden, serie, cuota_pct, cuota_flag, sobrecarga_pct, sobrecarga_flag)
+select t.* from europe.tenencia_sobrecarga t
+join ${foco_ue} f using(geo, anyo)
 order by t.orden
 ```
 
@@ -662,6 +650,8 @@ estimados o no hay un total publicado.
   files={["data/raw/europe/ilc_lvho02.json", "data/raw/europe/ilc_lvho07c.json"]}
   definition="Aporte estimado en puntos porcentuales al total EU-SILC: cuota de población por tasa de sobrecarga dentro del régimen dividida por cien."
   coverage="País y año seleccionados. Se conservan las marcas. El total oficial procede directamente de Eurostat y puede diferir de la suma de aportes." />
+
+[Ver cómo cambió la sobrecarga por tenencia en España](#cambio-sobrecarga-tenencia).
 
 <h3 id="hacinamiento">¿Tiene el hogar suficientes habitaciones?</h3>
 
@@ -1034,6 +1024,82 @@ from europe.pais_anyo where geo = 'ES' order by anyo
 </DataTable>
 
 </details>
+
+<h3 id="cambio-sobrecarga-tenencia">¿Cómo cambió la sobrecarga en España al tener en cuenta todos los regímenes?</h3>
+
+La estimación suma los [aportes de cada régimen](#componentes-sobrecarga).
+Descomponemos su cambio desde el primer año hasta el último en dos partes:
+la variación de la **cuota de población** en cada régimen y la de la
+**tasa de sobrecarga dentro del régimen**. Cada cambio se multiplica por el
+promedio del otro factor en los dos extremos. No se estiman causas ni se sigue
+a las mismas personas. Este análisis no depende de los selectores de arriba.
+
+```sql cambio_sobrecarga_tenencia_es
+with historia as (
+    select * from europe.tenencia_sobrecarga where geo = 'ES'
+), ventana as (
+    select min(anyo) as desde, max(anyo) as hasta, max(anyo) - min(anyo) + 1 as n_anyos from historia
+), extremos as (
+    select orden, serie, desde, hasta,
+           first(cuota_pct order by anyo) as cuota_inicio,
+           last(cuota_pct order by anyo) as cuota_fin,
+           first(sobrecarga_pct order by anyo) as tasa_inicio,
+           last(sobrecarga_pct order by anyo) as tasa_fin,
+           first(aporte_pp order by anyo) as aporte_inicio,
+           last(aporte_pp order by anyo) as aporte_fin
+    from historia cross join ventana
+    group by orden, serie, desde, hasta, n_anyos
+    having desde < hasta and count(*) = n_anyos and count(distinct anyo) = n_anyos
+       and count(aporte_pp) = n_anyos
+       and count(*) filter (where anyo > desde and (
+            contains(coalesce(cuota_flag, ''), 'b') or contains(coalesce(sobrecarga_flag, ''), 'b')
+       )) = 0
+)
+select orden, serie, desde, hasta, cuota_inicio, cuota_fin, tasa_inicio, tasa_fin,
+       aporte_inicio, aporte_fin,
+       (cuota_fin - cuota_inicio) * (tasa_inicio + tasa_fin) / 200 as cambio_cuota_pp,
+       (tasa_fin - tasa_inicio) * (cuota_inicio + cuota_fin) / 200 as cambio_tasa_pp,
+       aporte_fin - aporte_inicio as cambio_aporte_pp
+from extremos where (select count(*) from extremos) = 4
+order by orden
+```
+
+```sql resumen_cambio_sobrecarga_es
+select min(desde) as desde, max(hasta) as hasta, sum(cambio_cuota_pp) as cuota_pp,
+       sum(cambio_tasa_pp) as tasa_pp, sum(cambio_aporte_pp) as total_pp
+from ${cambio_sobrecarga_tenencia_es} having count(*) = 4
+```
+
+{#if resumen_cambio_sobrecarga_es.length > 0}
+
+<p id="resumen-cambio-sobrecarga-es">
+Entre <Value data={resumen_cambio_sobrecarga_es} column=desde fmt="0"/> y
+<Value data={resumen_cambio_sobrecarga_es} column=hasta fmt="0"/>,
+la sobrecarga estimada cambió <Value data={resumen_cambio_sobrecarga_es} column=total_pp fmt="num2"/> puntos porcentuales.
+El cambio en el reparto entre regímenes aportó <Value data={resumen_cambio_sobrecarga_es} column=cuota_pp fmt="num2"/> puntos y
+el cambio de las tasas dentro de los regímenes aportó <Value data={resumen_cambio_sobrecarga_es} column=tasa_pp fmt="num2"/> puntos.
+El resultado parte de los aportes estimados, no del total oficial, y los valores mostrados están redondeados.
+</p>
+
+<DataTable data={cambio_sobrecarga_tenencia_es} rows=4>
+  <Column id=serie title="Régimen de tenencia" />
+  <Column id=cambio_cuota_pp title="Cambio de cuotas (p.p.)" fmt="num2" />
+  <Column id=cambio_tasa_pp title="Cambio de tasas (p.p.)" fmt="num2" />
+  <Column id=cambio_aporte_pp title="Cambio del aporte (p.p.)" fmt="num2" />
+</DataTable>
+
+<EvidencePanel data={cambio_sobrecarga_tenencia_es} chart="europa-cambio-sobrecarga-tenencia" isTable={true}
+  columns={["serie", "desde", "hasta", "cuota_inicio", "cuota_fin", "tasa_inicio", "tasa_fin", "aporte_inicio", "aporte_fin", "cambio_cuota_pp", "cambio_tasa_pp", "cambio_aporte_pp"]}
+  files={["data/raw/europe/ilc_lvho02.json", "data/raw/europe/ilc_lvho07c.json"]}
+  definition="Descomposición simétrica del cambio de la sobrecarga estimada por tenencia, en puntos porcentuales. Cada término es el cambio de un factor multiplicado por la media del otro en los dos extremos, dividido por cien."
+  coverage="Solo España. Los cuatro regímenes necesitan datos en todos los años y ninguna ruptura después del año base. Sin explicación causal ni ajuste al total oficial." />
+
+{:else}
+
+No se calcula el cambio si hay un dato ausente o una ruptura de serie que impide
+comparar el periodo completo.
+
+{/if}
 
 <h2 id="viviendas-terminadas">Viviendas terminadas: piloto con fuentes nacionales</h2>
 
