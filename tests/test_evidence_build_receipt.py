@@ -40,7 +40,11 @@ def make_repo(tmp_path: Path) -> Path:
     _write(root, "evidence/sources/housing/connection.yaml", _conn("housing", "marts.duckdb"))
     _write(root, "evidence/static/social/default.png", "png")
     _write(root, "evidence/package.json", "{}")
-    _write(root, "evidence/package-lock.json", "{}")
+    _write(
+        root,
+        "evidence/package-lock.json",
+        json.dumps({"packages": {"node_modules/@duckdb/duckdb-wasm": {"version": "1.32.0"}}}),
+    )
     _write(root, "evidence/evidence.config.yaml", "title: t\n")
     _write(root, "scripts/fix_build_meta.py", "# post\n")
     _write(root, "data/processed/europe.duckdb", "db-europe")
@@ -352,7 +356,7 @@ echo "uv $*" >> "$STUB_LOG"
 [ "$1" = "run" ] && shift
 [ "$1" = "python" ] && shift
 case " $* " in
-  *evidence_build_receipt.py*) exec python3 "$@" ;;
+  *evidence_build_receipt.py*|*wasm_release.py*) exec python3 "$@" ;;
 esac
 if [ -n "$FAIL_UV" ]; then
   case " $* " in
@@ -368,7 +372,8 @@ if [ "$1" = "run" ] && [ "$2" = "build" ]; then
   if [ -n "$FAIL_NPM" ]; then echo "stub npm build failing" >&2; exit 1; fi
   mkdir -p build/_app/immutable/assets
   echo '<html lang="en"></html>' > build/index.html
-  printf 'wasm-bytes' > build/_app/immutable/assets/duckdb-abc123.wasm
+  printf 'wasm-eh-bytes' > build/_app/immutable/assets/duckdb-eh.9ubY-jlA.wasm
+  printf 'wasm-mvp-bytes' > build/_app/immutable/assets/duckdb-mvp.BP0pRkMH.wasm
 fi
 exit 0
 """
@@ -393,11 +398,20 @@ exit 0
 CURL_STUB = """#!/bin/sh
 echo "curl $*" >> "$STUB_LOG"
 for last; do :; done
-base=$(basename "$last")
+# Fixture CDN: explicit exact-URL -> local-blob map (provisioned npm dist
+# filenames are duckdb-<kind>.wasm, independent of the local hashed name).
+case "$last" in
+  https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/dist/duckdb-eh.wasm)
+    blob=evidence/build/_app/immutable/assets/duckdb-eh.9ubY-jlA.wasm ;;
+  https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/dist/duckdb-mvp.wasm)
+    blob=evidence/build/_app/immutable/assets/duckdb-mvp.BP0pRkMH.wasm ;;
+  *)
+    echo "stub curl: unexpected URL $last" >&2; exit 22 ;;
+esac
 if [ -n "$WASM_MISMATCH" ]; then
   echo "tampered-cdn-bytes"
 else
-  cat "evidence/build/_app/immutable/assets/$base"
+  cat "$blob"
 fi
 """
 
@@ -412,6 +426,7 @@ def make_wiring_repo(tmp_path: Path) -> Path:
     root = make_repo(tmp_path)
     shutil.copy(MAKEFILE, root / "Makefile")
     shutil.copy(SCRIPT, root / "scripts" / "evidence_build_receipt.py")
+    shutil.copy(ROOT / "scripts" / "wasm_release.py", root / "scripts" / "wasm_release.py")
     _write(root, "evidence/worker.js", 'const WASM_VERSION = "1.0.0";\n')
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -562,6 +577,32 @@ def test_make_deploy_wasm_mismatch_refused_without_credential_advice_or_staging(
     log = _stub_log(root)
     assert any(line.startswith("curl ") for line in log)
     assert not any("wrangler" in line for line in log)
+    assert not (root / "evidence/build-cf").exists()
+    assert not (root / "evidence/deploy-ran.marker").exists()
+
+
+@pytest.mark.parametrize("mode", ["missing", "stale"])
+def test_make_deploy_missing_or_stale_wasm_map_refused_before_curl_auth_copy(tmp_path, mode):
+    """A missing/stale generated map fails the local check before any CDN
+    curl, credential preflight, or staging copy."""
+    root = make_wiring_repo(tmp_path)
+    assert _run_make(root, "evidence-build").returncode == 0
+    module = root / "evidence/.evidence/wasm-paths.generated.mjs"
+    assert module.exists()
+    if mode == "missing":
+        module.unlink()
+    else:
+        module.write_text("// stale\n", encoding="utf-8")
+
+    result = _run_make(root, "evidence-deploy")
+    assert result.returncode != 0
+    assert "wasm" in (result.stdout + result.stderr).lower()
+    assert "workers_scripts" not in result.stdout + result.stderr
+    assert "CLOUDFLARE_API_TOKEN" not in result.stdout + result.stderr
+    log = _stub_log(root)
+    assert not any(line.startswith("curl ") for line in log)
+    assert not any("wrangler" in line for line in log)
+    assert not any(line.startswith("cp -r evidence/build") for line in log)
     assert not (root / "evidence/build-cf").exists()
     assert not (root / "evidence/deploy-ran.marker").exists()
 
