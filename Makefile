@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers europe europe-refresh external-claims proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify evidence-build-current clean
+.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers europe europe-refresh external-claims proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify wasm-paths-check evidence-build-current clean
 
 sync:
 	uv sync --group dev
@@ -309,6 +309,7 @@ _evidence-build: europe
 	uv run python scripts/evidence_build_receipt.py snapshot
 	cd evidence && npm run build
 	uv run python scripts/fix_build_meta.py
+	uv run python scripts/wasm_release.py generate
 	uv run python scripts/evidence_build_receipt.py finish
 
 # Cloudflare deploy: DuckDB WASM blobs exceed the 25 MiB Workers asset
@@ -316,24 +317,24 @@ _evidence-build: europe
 # to the build blobs — see worker.js); build-cf is build/ minus *.wasm.
 # Re-run after every evidence-build (hashed filenames change). Custom domain
 # vivienda.juanbenjumea.me attaches via workers.dev dashboard/API once.
-# worker.js proxies *.wasm from jsDelivr at request time with no
-# request-time integrity check; this gate enforces the md5 identity its
-# header documents instead of trusting it. Runs before every deploy.
-WASM_VERSION = $(shell grep -o 'WASM_VERSION = "[^"]*"' evidence/worker.js | cut -d'"' -f2)
-
+# worker.js binds each WASM request path to the exact hashed release asset
+# recorded in the generated, git-ignored evidence/.evidence/wasm-paths.generated.mjs
+# (scripts/wasm_release.py generate runs inside evidence-build, before the
+# receipt is finalized). The sole @duckdb/duckdb-wasm version is derived from
+# evidence/package-lock.json. wasm-verify is the deploy-time CDN gate: it
+# rederives the map from the authorized build, requires exact agreement with
+# the generated module, and enforces SHA-256 byte identity against the CDN
+# provisioned dist files (duckdb-<kind>.wasm) with curl (a nonzero curl exit
+# is never accepted, even if it produced
+# output bytes). Runs before every deploy, before staging or Wrangler.
 wasm-verify:
-	@set -e; ls evidence/build/_app/immutable/assets/duckdb-*.wasm >/dev/null 2>&1 \
-	  || { echo "no wasm blobs in evidence/build — run make evidence-build"; exit 1; }; \
-	for b in evidence/build/_app/immutable/assets/duckdb-*.wasm; do \
-	  kind=$$(basename "$$b" | sed 's/\..*//'); \
-	  url="https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@$(WASM_VERSION)/dist/$$kind.wasm"; \
-	  if [ "$$(curl -fsSL "$$url" | md5sum | cut -d' ' -f1)" = "$$(md5sum "$$b" | cut -d' ' -f1)" ]; then \
-	    echo "wasm OK: $$kind matches CDN $(WASM_VERSION)"; \
-	  else \
-	    echo "wasm MISMATCH: $$b differs from $$url — bump WASM_VERSION in evidence/worker.js"; \
-	    exit 1; \
-	  fi; \
-	done
+	uv run python scripts/wasm_release.py verify
+
+# Local, network-free consistency check: the generated module must match a
+# freshly derived map from evidence/build. Distinct from the wasm-verify CDN
+# gate above.
+wasm-paths-check:
+	uv run python scripts/wasm_release.py check
 
 # Wrangler prefers CLOUDFLARE_API_TOKEN over the OAuth login. An account
 # token without `workers_scripts` fails only after the whole asset upload
