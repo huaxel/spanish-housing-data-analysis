@@ -77,7 +77,8 @@ def test_export_rental_registers_rejects_balance_mismatch():
 
 
 def test_alquiler_page_queries_execute_against_mock_sources():
-    blocks = _sql_blocks(PAGE.read_text(encoding="utf-8"))
+    page = PAGE.read_text(encoding="utf-8")
+    blocks = _sql_blocks(page)
     assert {
         "contratos_grandes",
         "crecimiento_grandes",
@@ -154,6 +155,14 @@ def test_alquiler_page_queries_execute_against_mock_sources():
     saldo_rows = con.execute(blocks["bcn_saldo_vs_stock"]).fetchall()
     # 3 INCASOL rows + 2 SERPAVI rows (2025 is NULL and omitted)
     assert len(saldo_rows) == 5
+    # Recompute both operands from deposit counts and consecutive stock totals.
+    deposit = "Saldo neto de fianzas (INCASÒL)"
+    stock = "Cambio anual del stock declarado (SERPAVI)"
+    chart_2024 = {series: value for year, series, value in saldo_rows if year == "2024"}
+    assert chart_2024 == {deposit: 32_903 - 30_179, stock: 143_159 - 140_529}
+    prose_gap = re.search(r"\(2024,\s+\*\*(\d+)\*\*\s+de diferencia\)", page)
+    assert prose_gap is not None, "Missing the published 2024 deposit-versus-stock comparison"
+    assert int(prose_gap[1]) == chart_2024[deposit] - chart_2024[stock]
     assert [r for r in saldo_rows if r[0] == "2025"] == [
         ("2025", "Saldo neto de fianzas (INCASÒL)", 534)
     ]
