@@ -273,9 +273,14 @@ _evidence-dev: evidence-dev-scaffold europe
 
 # fix_build_meta repairs <html lang> (Evidence template hardcodes en) and
 # injects per-route descriptions. Always runs post-build so deploys inherit it.
+# evidence-build writes a content receipt (scripts/evidence_build_receipt.py)
+# binding evidence/build to the exact inputs npm consumed. The locked wrapper
+# invalidates any previous receipt before any build work (including the
+# europe prerequisite) can fail, so a failed rebuild never leaves the old
+# build authorized.
 evidence-build:
 	@mkdir -p $(dir $(BUILD_LOCK))
-	@flock -w 30 -E 75 $(BUILD_LOCK) $(MAKE) --no-print-directory _evidence-build; \
+	@flock -w 30 -E 75 $(BUILD_LOCK) sh -c 'uv run python scripts/evidence_build_receipt.py invalidate && exec $(MAKE) --no-print-directory _evidence-build'; \
 	  rc=$$?; \
 	  if [ $$rc -eq 75 ]; then \
 	    echo "Refusing: another evidence build holds $(BUILD_LOCK)."; \
@@ -301,8 +306,10 @@ _evidence-build: europe
 	uv run python scripts/build_ecv_microsim.py
 	uv run python scripts/build_irav_index.py
 	uv run python scripts/build_claim_ledger.py
+	uv run python scripts/evidence_build_receipt.py snapshot
 	cd evidence && npm run build
 	uv run python scripts/fix_build_meta.py
+	uv run python scripts/evidence_build_receipt.py finish
 
 # Cloudflare deploy: DuckDB WASM blobs exceed the 25 MiB Workers asset
 # limit, so worker.js proxies them from the pinned npm CDN (byte-identical
@@ -335,28 +342,43 @@ wasm-verify:
 # failure mode cost a full re-upload.
 # A build that predates its own inputs is the failure this refuses: wasm-verify
 # proves a build *exists*, so a skipped or failed build used to publish the
-# previous site silently. Runs before wasm-verify so a stale tree is refused
-# without a CDN round trip.
+# previous site silently. The old mtime scan compared whole source directories
+# and missed content-only dataset changes; scripts/evidence_build_receipt.py
+# check instead compares the streamed SHA-256 receipt of the direct build
+# inputs and built outputs recorded by the last successful evidence-build.
+# Read-only; exits nonzero with the differing relative paths on mismatch.
+# Runs before wasm-verify so a stale tree is refused without a CDN round trip.
 evidence-build-current:
-	@test -f evidence/build/index.html \
-	  || { echo "Refusing: evidence/build is absent — run make evidence-build first."; exit 1; }
-	@newest=$$(find evidence/pages evidence/components evidence/sources evidence/static \
-	             evidence/evidence.config.yaml evidence/package.json \
-	             -type f -newer evidence/build/index.html 2>/dev/null | head -1); \
-	  if [ -n "$$newest" ]; then \
-	    echo "Refusing: $$newest is newer than evidence/build — run make evidence-build first."; \
-	    exit 1; \
-	  fi
+	uv run python scripts/evidence_build_receipt.py check
 
-evidence-deploy: evidence-build-current wasm-verify
-	@cd evidence && npx wrangler whoami 2>/dev/null | grep -q "workers_scripts" \
-	  || { echo "Refusing: the credentials wrangler will use lack workers_scripts."; \
-	       echo "CLOUDFLARE_API_TOKEN overrides the OAuth login; either unset it"; \
-	       echo "(env -u CLOUDFLARE_API_TOKEN make evidence-deploy) or grant the token"; \
-	       echo "the Workers Scripts:Edit permission."; exit 1; }
-	rm -rf evidence/build-cf && cp -r evidence/build evidence/build-cf
-	rm -f evidence/build-cf/_app/immutable/assets/*.wasm
-	cd evidence && npx wrangler deploy
+# One locked, strictly sequential deploy pipeline (a single shell recipe, so
+# `make -j` cannot reorder it): receipt freshness -> wasm CDN identity ->
+# credential preflight -> staging copy -> upload. BUILD_LOCK is held through
+# the final wrangler deploy (no recursive lock: the steps invoked here are
+# the lock-free targets/commands themselves), so a concurrent evidence-build
+# cannot swap evidence/build between wasm-verify and the staging copy, and a
+# concurrent evidence-deploy cannot overwrite the shared build-cf mid-upload.
+# The auth preflight runs before staging so a refused credential leaves any
+# previous build-cf untouched.
+evidence-deploy:
+	@mkdir -p $(dir $(BUILD_LOCK))
+	@flock -w 30 -E 75 $(BUILD_LOCK) sh -c \
+	  '$(MAKE) --no-print-directory evidence-build-current && \
+	   $(MAKE) --no-print-directory wasm-verify && \
+	   cd evidence && { npx wrangler whoami 2>/dev/null | grep -q "workers_scripts" \
+	     || { echo "Refusing: the credentials wrangler will use lack workers_scripts."; \
+	          echo "CLOUDFLARE_API_TOKEN overrides the OAuth login; either unset it"; \
+	          echo "(env -u CLOUDFLARE_API_TOKEN make evidence-deploy) or grant the token"; \
+	          echo "the Workers Scripts:Edit permission."; exit 1; }; } && \
+	   cd .. && rm -rf evidence/build-cf && cp -r evidence/build evidence/build-cf && \
+	   rm -f evidence/build-cf/_app/immutable/assets/*.wasm && \
+	   cd evidence && npx wrangler deploy'; \
+	  rc=$$?; \
+	  if [ $$rc -eq 75 ]; then \
+	    echo "Refusing: another evidence build/deploy holds $(BUILD_LOCK)."; \
+	    exit 1; \
+	  fi; \
+	  exit $$rc
 
 evidence-smoke:
 	bash scripts/smoke_dashboard.sh
