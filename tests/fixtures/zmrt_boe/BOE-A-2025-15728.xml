@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8'?>
+<documento>
+  <!-- Official excerpt: https://www.boe.es/diario_boe/xml.php?id=BOE-A-2025-15728 -->
+  <metadatos>
+    <fecha_publicacion>20250729</fecha_publicacion>
+  </metadatos>
+  <texto>
+    <table>
+      <tr>
+        <th class="cabeza_tabla">Comunidad autónoma</th>
+        <th class="cabeza_tabla">Municipios</th>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Navarra.</td>
+        <td class="cuerpo_tabla_izq">Pamplona/Iruña, Tudela, Valle de Egüés/Eguesibar, Burlada/Burlata, Barañáin/Barañain, Zizur Mayor, Estella-Lizarra, Aranguren, Berriozar, Tafalla, Ansoáin/Antsoain, Villava/Atarrabia, Corella, Valle de Elorz/Elortzibar, Cintruénigo, Baztan, Altsasu/Alsasua, Huarte/Uharte, Berrioplano/Berriobeiti, San Adrián, Peralta/Azkoien</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Galicia.</td>
+        <td class="cuerpo_tabla_izq">A Coruña.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Galdakao (Distrito 2).</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Donostia/San Sebastián.</td>
+      </tr>
+    </table>
+    <p class="parrafo">Esta resolución surtirá efectos desde el día siguiente al de su publicación en el «Boletín Oficial del Estado».</p>
+  </texto>
+</documento>

@@ -1,25 +1,21 @@
-"""Fetch the national ZMRT (zonas de mercado residencial tensionado) register.
+"""Build the pinned ZMRT estimator snapshot or an expanded scratch register.
 
-Under art. 18 of Ley 12/2023 each declaring CCAA's zones are published by a
-Ministerial resolution in the BOE, one per quarter (1T2024 onward). This
-fetch downloads every known resolution's machine-readable XML, parses the
-municipality lists, crosswalks names to 5-digit INE codes, and writes a single
-pinned table: one row per (municipio, trimestre) with the BOE reference.
+The default (also used by ``make fetch``) rebuilds the two Catalonia waves
+from XML pinned by ``fetch_catalonia_rent_control.py``. It keeps the existing
+five-column estimator schema and checks the codes against the Catalonia table.
+``--offline`` is equivalent to the default; ``--check`` compares to the
+existing estimator snapshot without writing.
 
-The two Catalonia resolutions (BOE-A-2024-5214 / -20576) are already pinned by
-fetch_catalonia_rent_control.py and are reused, not re-downloaded; their parsed
-codes are asserted equal to the Catalonia table's wave assignment.
+For research, place the official XMLs named by ALL_RESOLUTIONS in one local
+directory and pass ``--boe-dir DIR --output FILE`` (or ``--boe-dir DIR --check``
+to validate without writing). This candidate has one row per municipality and
+BOE resolution, with the effective date and any submunicipal descriptions.
+It does not replace the estimator snapshot or update raw data pins: partial
+scope needs an explicit estimator policy before national adoption.
 
-Completeness: the MIVAU consolidated publication "Zonas de mercado residencial
-tensionado. 1T2024 – latest" (publicaciones.transportes.gob.es) enumerates every
-resolution; when a new quarter appears, add its BOE id to RESOLUTIONS below.
-The quarter is parsed from the document text, not trusted from this table.
-
-Writes data/processed/zmrt_municipios.parquet:
-  codigo (5-digit INE), municipio, ccaa, trimestre ("2024Q1"…), boe_id
-
-Use --offline to rebuild from pinned raw files; use --check to verify without
-rewriting.
+Quarterly resolutions publish the designations under Ley 12/2023 art. 18.
+BOE-A-2025-20246 corrects only links in the 2025 Q2 list and is not a separate
+designation. Consult the MIVAU consolidated publication for new resolutions.
 """
 
 from __future__ import annotations
@@ -27,9 +23,9 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-import urllib.request
+import tempfile
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
@@ -37,7 +33,6 @@ import pyarrow.parquet as pq
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from spanish_housing import manifest  # noqa: E402
 from spanish_housing.data_paths import PROCESSED, RAW  # noqa: E402
 from spanish_housing.muni_names import muni_key  # noqa: E402
 
@@ -46,7 +41,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fetch_catalonia_rent_control import NAME_ALIASES  # noqa: E402
 
 # Bidirectional alias lookup on muni_key-normalized names.
-_EXTRA_ALIASES = {"sant carles de la rapita": ["la rapita"]}
+_EXTRA_ALIASES = {
+    "sant carles de la rapita": ["la rapita"],
+    "Valle de Elorz/Elortzibar": ["Noáin (Valle de Elorz)/Noain (Elortzibar)"],
+    "A Coruña": ["Coruña, A"],
+}
 _ALIAS_KEYS: dict[str, list[str]] = {}
 for _k, _vs in {**NAME_ALIASES, **_EXTRA_ALIASES}.items():
     _nk = muni_key(_k)
@@ -55,11 +54,12 @@ for _k, _vs in {**NAME_ALIASES, **_EXTRA_ALIASES}.items():
         _ALIAS_KEYS.setdefault(muni_key(_v), []).append(_nk)
 
 # BOE resolutions publishing ZMRT municipality lists, newest known first.
-# The quarter each covers is parsed from the document text (see QUARTER_RE).
+# Quarterly lists describe regional declarations; treatment starts at BOE effect.
 # Add new ids here as MIVAU publishes further quarters.
 RESOLUTIONS: list[tuple[str, str]] = [
     # (boe_id, url)
-    ("BOE-A-2026-21951", "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-21951"),
+    ("BOE-A-2026-23088", "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-23088"),
+    ("BOE-A-2026-16532", "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16532"),
     ("BOE-A-2026-9175", "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-9175"),
     ("BOE-A-2026-2448", "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-2448"),
     ("BOE-A-2025-21901", "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2025-21901"),
@@ -73,13 +73,13 @@ PINNED_CATALONIA = {
     "BOE-A-2024-5214": RAW / "boe_zmrt_cat_wave1.xml",
     "BOE-A-2024-20576": RAW / "boe_zmrt_cat_wave2.xml",
 }
-ALL_RESOLUTIONS: list[tuple[str, str | None]] = [
+ALL_RESOLUTIONS: list[tuple[str, str]] = [
     *[(bid, f"https://www.boe.es/diario_boe/xml.php?id={bid}") for bid in PINNED_CATALONIA],
     *RESOLUTIONS,
 ]
 
 OUT_PARQUET = PROCESSED / "zmrt_municipios.parquet"
-ZMRT_RAW_DIR = RAW / "zmrt"
+ESTIMATOR_COLUMNS = ("codigo", "municipio", "ccaa", "trimestre", "boe_id")
 
 # Official names containing internal commas (split protection).
 _NAME_COMMA_FIXES = [
@@ -92,64 +92,58 @@ _NAME_TYPO_FIXES = [
 ]
 
 
-def fetch(boe_id: str, url: str) -> Path:
-    ZMRT_RAW_DIR.mkdir(parents=True, exist_ok=True)
-    dest = ZMRT_RAW_DIR / f"{boe_id}.xml"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=120) as resp, dest.open("wb") as out:
-        while True:
-            chunk = resp.read(1 << 20)
-            if not chunk:
-                break
-            out.write(chunk)
-    manifest.pin(
-        dest,
-        url=url,
-        publisher="Ministerio de Vivienda y Agenda Urbana (BOE)",
-        accessed=date.today().isoformat(),
-        note=f"{boe_id}: national ZMRT municipality list (Ley 12/2023 art. 18)",
-    )
-    print(f"fetched {dest.name}")
-    return dest
+def _cell_text(el: ET.Element) -> str:
+    return " ".join("".join(el.itertext()).split())
+
+
+def _resolution(xml_path: Path) -> tuple[date, list[tuple[str, str, str | None]]]:
+    root = ET.parse(xml_path).getroot()  # noqa: S314 (official BOE XML)
+    texto = root.find("texto")
+    publication = root.findtext(".//fecha_publicacion", "").strip()
+    if texto is None or not re.fullmatch(r"20\d{6}", publication):
+        raise ValueError(f"{xml_path.name}: missing text or publication date")
+    if not any("surtirá efectos desde el día siguiente" in _cell_text(p) for p in texto):
+        raise ValueError(f"{xml_path.name}: unrecognized effective-date clause")
+    effective = datetime.strptime(publication, "%Y%m%d").date() + timedelta(days=1)
+    entries = []
+    for table in texto.findall(".//table"):
+        rows = table.findall(".//tr")
+        if not rows or [_cell_text(c) for c in rows[0]][:2] != ["Comunidad autónoma", "Municipios"]:
+            continue
+        for row in rows[1:]:
+            ccaa, raw = (_cell_text(c).rstrip(".") for c in list(row)[:2])
+            ccaa = {"Principado de Asturias": "Asturias"}.get(ccaa, ccaa)
+            for original, escaped in _NAME_COMMA_FIXES:
+                raw = raw.replace(original, escaped)
+            for pattern, replacement in _NAME_TYPO_FIXES:
+                raw = pattern.sub(replacement, raw)
+            # Keep commas within named submunicipal scopes; Vitoria's scope
+            # is an unparenthesized exception in the official table.
+            raw = raw.replace(", excepto ", "__EXCEPTO__")
+            for item in re.split(r",(?![^()]*\))", raw):
+                item = re.sub(r"^(?:y|i)\s+", "", item.strip()).replace("__COMMA__", ",")
+                name, separator, scope = item.partition("__EXCEPTO__")
+                if not separator and " (" in item:
+                    name, scope = item.split(" (", 1)
+                    scope = scope.removesuffix(")")
+                elif separator:
+                    scope = f"excepto {scope}"
+                if not name or ("(" in name or ")" in name):
+                    raise ValueError(f"{xml_path.name}: unrecognized municipality entry {item!r}")
+                entries.append((ccaa, name, scope or None))
+    if not entries:
+        raise ValueError(f"{xml_path.name}: no municipality table rows found")
+    return effective, entries
+
+
+def _quarter(effective: date) -> str:
+    return f"{effective.year}Q{(effective.month - 1) // 3 + 1}"
 
 
 def parse_resolution(xml_path: Path) -> tuple[str, list[str]]:
-    """Return (trimestre label like '2024Q1', list of raw municipality names)."""
-    root = ET.parse(xml_path).getroot()  # noqa: S314 (pinned local BOE XML)
-    texto_el = root.find("texto")
-    if texto_el is None:
-        raise ValueError(f"{xml_path.name}: missing <texto>")
-    # Effective quarter = quarter of the resolution date (fecha_disposicion),
-    # matching the repo convention for the Catalonia waves (wave 2 declared in
-    # 3T2024 but effective on BOE publication 2024-10-09 -> 2024Q4).
-    disp = root.find(".//fecha_disposicion")
-    if disp is None or not re.fullmatch(r"20\d{6}", (disp.text or "").strip()):
-        raise ValueError(f"{xml_path.name}: missing/invalid fecha_disposicion")
-    ymd = disp.text.strip()
-    year, month = int(ymd[:4]), int(ymd[4:6])
-    trimestre = f"{year}Q{(month - 1) // 3 + 1}"
-
-    names: list[str] = []
-    for td in texto_el.findall(".//td"):
-        txt = " ".join("".join(td.itertext()).split())
-        # Municipality lists are long comma-separated cells (>= 10 commas);
-        # shorter comma cells are prose ("...", enumeration of CCAA).
-        if txt.count(",") < 10:
-            continue
-        raw = txt.rstrip(".")
-        for a, b in _NAME_COMMA_FIXES:
-            raw = raw.replace(a, b)
-        for pat, repl in _NAME_TYPO_FIXES:
-            raw = pat.sub(repl, raw)
-        # Trailing conjunction before the final name: ", y X" / ", i X".
-        raw = re.sub(r",\s+(?:y|i)\s+(?=[^,]+$)", ", ", raw)
-        for part in raw.split(","):
-            part = part.strip().replace("__COMMA__", ",")
-            if part and len(part) > 2:
-                names.append(part)
-    if not names:
-        raise ValueError(f"{xml_path.name}: no municipality list cells found")
-    return trimestre, names
+    """Return effective quarter and municipality names for parser checks."""
+    effective, entries = _resolution(xml_path)
+    return _quarter(effective), [name for _, name, _ in entries]
 
 
 def load_muni_reference() -> dict[str, tuple[str, str]]:
@@ -228,69 +222,76 @@ def load_muni_reference() -> dict[str, tuple[str, str]]:
 def match_names(
     names: list[str], ref: dict[str, tuple[str, str]], label: str
 ) -> list[tuple[str, str, str]]:
-    """Match raw BOE names to codes via muni_key; return (code, name, ccaa)."""
-    by_key: dict[str, list[str]] = {}
+    """Resolve names within the supplied geographic reference or fail closed."""
+    by_key: dict[str, set[str]] = {}
     for code, (name, _ccaa) in ref.items():
-        by_key.setdefault(muni_key(name), []).append(code)
+        for variant in (name, *name.split("/")):
+            by_key.setdefault(muni_key(variant), set()).add(code)
     out: list[tuple[str, str, str]] = []
     unmatched: list[str] = []
     for raw_name in names:
         k = muni_key(raw_name)
-        hits = by_key.get(k)
+        hits = by_key.get(k, set())
         if not hits:
-            for alt in _ALIAS_KEYS.get(k, []):
-                hits = by_key.get(alt)
-                if hits:
-                    break
-        if hits and len(set(hits)) == 1:
-            code = hits[0]
+            variants = {*_ALIAS_KEYS.get(k, []), *(muni_key(part) for part in raw_name.split("/"))}
+            hits = set().union(*(by_key.get(variant, set()) for variant in variants))
+        if len(hits) == 1:
+            (code,) = hits
             name, ccaa = ref[code]
             out.append((code, name, ccaa))
         else:
-            unmatched.append(f"{raw_name!r} (hits={hits})")
+            unmatched.append(f"{raw_name!r} (hits={sorted(hits)})")
     if unmatched:
-        raise ValueError(f"{label}: {len(unmatched)} unmatched names: " + "; ".join(unmatched[:15]))
+        raise ValueError(f"{label}: {len(unmatched)} unresolved names: " + "; ".join(unmatched))
     return out
 
 
-def build(offline: bool = False) -> pa.Table:
+def build(*, boe_dir: Path | None = None) -> pa.Table:
     ref = load_muni_reference()
-    rows: list[dict[str, str]] = []
-    seen: set[tuple[str, str]] = set()
-    for boe_id, url in ALL_RESOLUTIONS:
-        if boe_id in PINNED_CATALONIA:
-            xml_path = PINNED_CATALONIA[boe_id]
-            if not xml_path.exists():
-                raise SystemExit(
-                    f"pinned Catalonia XML missing: {xml_path} "
-                    "(run fetch_catalonia_rent_control.py)"
-                )
-        elif offline:
-            xml_path = ZMRT_RAW_DIR / f"{boe_id}.xml"
-            if not xml_path.exists():
-                print(f"offline: {boe_id} not pinned yet — skipping (run make fetch first)")
-                continue
-        else:
-            xml_path = fetch(boe_id, url or f"https://www.boe.es/diario_boe/xml.php?id={boe_id}")
-        trimestre, names = parse_resolution(xml_path)
-        for code, name, ccaa in match_names(names, ref, boe_id):
-            key = (code, trimestre)
-            if key in seen:
-                continue
-            seen.add(key)
-            rows.append(
-                {
-                    "codigo": code,
-                    "municipio": name,
-                    "ccaa": ccaa,
-                    "trimestre": trimestre,
-                    "boe_id": boe_id,
-                }
-            )
-        print(f"{boe_id}: {trimestre}, {len(names)} municipalities")
+    regions = {
+        region: {c: v for c, v in ref.items() if v[1] == region}
+        for region in {v[1] for v in ref.values()}
+    }
+    rows: dict[tuple[str, str], dict] = {}
+    sources = (
+        PINNED_CATALONIA
+        if boe_dir is None
+        else {bid: boe_dir / f"{bid}.xml" for bid, _ in ALL_RESOLUTIONS}
+    )
+    for boe_id, xml_path in sources.items():
+        effective, entries = _resolution(xml_path)
+        quarter = _quarter(effective)
+        by_region: dict[str, list[tuple[str, str | None]]] = {}
+        for region, name, scope in entries:
+            by_region.setdefault(region, []).append((name, scope))
+        for region, items in by_region.items():
+            matches = match_names([name for name, _ in items], regions.get(region, {}), boe_id)
+            for (code, name, ccaa), (_, scope) in zip(matches, items, strict=True):
+                key = (code, boe_id)
+                if key not in rows:
+                    rows[key] = {
+                        "codigo": code,
+                        "municipio": name,
+                        "ccaa": ccaa,
+                        "trimestre": quarter,
+                        "boe_id": boe_id,
+                        "effective_date": effective.isoformat(),
+                        "partial_scope": [],
+                    }
+                elif not scope or not rows[key]["partial_scope"]:
+                    raise ValueError(f"{boe_id}: duplicate or mixed scope for {code}")
+                if scope:
+                    rows[key]["partial_scope"].append(scope)
+        print(f"{boe_id}: {effective}, {len(entries)} municipality entries")
     if not rows:
         raise SystemExit("no ZMRT rows parsed")
-    return pa.Table.from_pylist(rows)
+    return pa.Table.from_pylist(
+        list(rows.values()),
+        schema=pa.schema(
+            [(k, pa.string()) for k in (*ESTIMATOR_COLUMNS, "effective_date")]
+            + [("partial_scope", pa.list_(pa.string()))]
+        ),
+    )
 
 
 def crosscheck_catalonia(table: pa.Table) -> None:
@@ -316,23 +317,62 @@ def crosscheck_catalonia(table: pa.Table) -> None:
     print(f"crosscheck OK: wave1={len(wave1)}, wave2={len(wave2)} match pinned table")
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--offline", action="store_true", help="rebuild from pinned raw files")
-    ap.add_argument("--check", action="store_true", help="verify without rewriting output")
-    args = ap.parse_args()
+def _require_whole_municipalities(table: pa.Table) -> None:
+    if any(table["partial_scope"].to_pylist()):
+        raise SystemExit(
+            "Partial-municipality designations need an explicit estimator policy; "
+            "use --boe-dir with --output for a scratch register"
+        )
 
-    table = build(offline=args.offline)
-    crosscheck_catalonia(table)
-    n_muni = len({r["codigo"] for r in table.to_pylist()})
-    quarters = sorted({r["trimestre"] for r in table.to_pylist()})
-    print(
-        f"zmrt_municipios: {table.num_rows} rows, {n_muni} municipios, "
-        f"quarters {quarters[0]}–{quarters[-1]}"
+
+def _write_table(table: pa.Table, output: Path) -> None:
+    # Replace the directory entry, not the contents of any existing hardlink.
+    with tempfile.TemporaryDirectory(dir=output.parent) as temp:
+        staged = Path(temp) / output.name
+        pq.write_table(table, staged)
+        staged.replace(output)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--offline", action="store_true", help="rebuild from the pinned Catalonia XML")
+    ap.add_argument("--check", action="store_true", help="verify without rewriting output")
+    ap.add_argument(
+        "--boe-dir", type=Path, help="read all official XML files from a scratch directory"
     )
-    if not args.check:
-        pq.write_table(table, OUT_PARQUET)
-        print(f"wrote {OUT_PARQUET}")
+    ap.add_argument("--output", type=Path, help="write a scratch register")
+    args = ap.parse_args()
+    if args.output and (
+        args.check or not args.boe_dir or args.output.resolve() == OUT_PARQUET.resolve()
+    ):
+        ap.error(
+            "--output requires --boe-dir, no --check, and a path distinct from the pinned register"
+        )
+    if args.boe_dir and not (args.output or args.check):
+        ap.error("--boe-dir requires --output or --check")
+    if args.offline and args.boe_dir:
+        ap.error("--offline rebuilds the Catalonia snapshot and cannot be used with --boe-dir")
+
+    table = build(boe_dir=args.boe_dir)
+    crosscheck_catalonia(table)
+    if args.boe_dir is None:
+        _require_whole_municipalities(table)
+        # For these two pinned waves the resolution and effective quarters
+        # agree. Preserve the estimator snapshot's original columns and rows.
+        table = table.select(ESTIMATOR_COLUMNS)
+
+    n_muni = len(set(table["codigo"].to_pylist()))
+    quarters = sorted(set(table["trimestre"].to_pylist()))
+    print(
+        f"ZMRT: {table.num_rows} rows, {n_muni} municipios, quarters {quarters[0]}–{quarters[-1]}"
+    )
+    if args.check:
+        if args.boe_dir is None and not table.equals(pq.read_table(OUT_PARQUET)):
+            raise SystemExit(f"ZMRT estimator snapshot differs: {OUT_PARQUET}")
+    else:
+        output = args.output or OUT_PARQUET
+        _write_table(table, output)
+        print(f"wrote {output}")
 
 
 if __name__ == "__main__":

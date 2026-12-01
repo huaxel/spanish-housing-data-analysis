@@ -1188,3 +1188,133 @@ def test_within_comarca_placebo_checks_the_pre_trend_the_pooled_one_cannot_see()
     bal = block["balanced"]["twfe_comarca_placebo"]
     assert bal["pct"] == 1.09
     assert abs(bal["t"]) < 1.96
+
+
+@pytest.mark.parametrize(
+    "boe, effective, entries, partial",
+    [
+        ("2025-1721", "2025-01-31", 1, 0),
+        ("2025-8636", "2025-05-01", 4, 0),
+        ("2025-15728", "2025-07-30", 24, 1),
+        ("2025-21901", "2025-10-31", 4, 1),
+        ("2026-2448", "2026-02-03", 3, 0),
+        ("2026-9175", "2026-04-28", 3, 0),
+        ("2026-16532", "2026-07-30", 8, 6),
+        ("2026-23088", "2026-11-04", 3, 0),
+    ],
+)
+def test_parse_official_boe_table_excerpts(boe, effective, entries, partial):
+    date, municipalities = zmrt._resolution(ROOT / "tests/fixtures/zmrt_boe" / f"BOE-A-{boe}.xml")
+    assert date.isoformat() == effective
+    assert len(municipalities) == entries
+    assert sum(scope is not None for _, _, scope in municipalities) == partial
+    if boe == "2026-16532":
+        assert [scope for _, name, scope in municipalities if name == "Llanes"] == [
+            "núcleo urbano de Llanes y núcleo de Posada de Llanes",
+            "núcleos de Nueva, Poo, Barro y Celorio",
+        ]
+
+
+def test_link_only_erratum_is_not_a_new_designation():
+    assert all(bid != "BOE-A-2025-20246" for bid, _ in zmrt.ALL_RESOLUTIONS)
+    correction = ROOT / "tests/fixtures/zmrt_boe/BOE-A-2025-20246.xml"
+    with pytest.raises(ValueError, match="effective-date clause"):
+        zmrt.parse_resolution(correction)
+
+
+def test_bilingual_name_matching_refuses_conflicting_candidates():
+    ref = {"31088": ("Noáin (Valle de Elorz)/Noain (Elortzibar)", "Navarra")}
+    assert zmrt.match_names(["Valle de Elorz/Elortzibar"], ref, "Navarra")[0][0] == "31088"
+    ref = {"1": ("Ala", "X"), "2": ("Beta", "X")}
+    with pytest.raises(ValueError, match="unresolved names"):
+        zmrt.match_names(["Ala/Beta"], ref, "test")
+
+
+def test_partial_scope_cannot_flow_into_the_estimator_register():
+    table = zmrt.pa.table({"partial_scope": [[], ["District 2"]]})
+    with pytest.raises(SystemExit, match="explicit estimator policy"):
+        zmrt._require_whole_municipalities(table)
+
+
+@pytest.fixture
+def register_cli(tmp_path, monkeypatch):
+    boe_dir = tmp_path / "boe"
+    boe_dir.mkdir()
+    sources = {}
+    for boe, name, publication in (
+        ("BOE-A-2024-5214", "Abrera", "20240315"),
+        ("BOE-A-2024-20576", "Begues", "20241009"),
+    ):
+        src = boe_dir / f"{boe}.xml"
+        src.write_text(
+            f"<documento><fecha_publicacion>{publication}</fecha_publicacion><texto>"
+            "<p>surtirá efectos desde el día siguiente</p><table>"
+            "<tr><th>Comunidad autónoma</th><th>Municipios</th></tr>"
+            f"<tr><td>Cataluña</td><td>{name}</td></tr></table></texto></documento>",
+            encoding="utf-8",
+        )
+        sources[boe] = src
+    extra = "BOE-A-2025-21901"
+    (boe_dir / f"{extra}.xml").write_text(
+        "<documento><fecha_publicacion>20251030</fecha_publicacion><texto>"
+        "<p>surtirá efectos desde el día siguiente</p><table>"
+        "<tr><th>Comunidad autónoma</th><th>Municipios</th></tr>"
+        "<tr><td>País Vasco</td><td>Vitoria-Gasteiz, excepto la zona rural</td></tr>"
+        "</table></texto></documento>",
+        encoding="utf-8",
+    )
+    output = tmp_path / "zmrt_municipios.parquet"
+    ref = {"08001": ("Abrera", "Cataluña"), "08020": ("Begues", "Cataluña")}
+    ref["01059"] = ("Vitoria-Gasteiz", "País Vasco")
+    zmrt.pq.write_table(
+        zmrt.pa.table({"codi": ["08001", "08020"], "wave": [1, 2]}),
+        tmp_path / "catalonia_rent_control.parquet",
+    )
+    monkeypatch.setattr(zmrt, "PINNED_CATALONIA", sources)
+    monkeypatch.setattr(zmrt, "ALL_RESOLUTIONS", [(bid, "") for bid in (*sources, extra)])
+    monkeypatch.setattr(zmrt, "PROCESSED", tmp_path)
+    monkeypatch.setattr(zmrt, "OUT_PARQUET", output)
+    monkeypatch.setattr(zmrt, "load_muni_reference", lambda: ref)
+
+    def run(*args):
+        monkeypatch.setattr(sys, "argv", ["fetch_zmrt_national.py", *map(str, args)])
+        zmrt.main()
+
+    return run, boe_dir, output
+
+
+def test_fetch_default_builds_only_the_existing_estimator_snapshot(register_cli):
+    run, _, output = register_cli
+    run()  # exact CLI used by make fetch
+    table = zmrt.pq.read_table(output)
+    assert table.column_names == ["codigo", "municipio", "ccaa", "trimestre", "boe_id"]
+    assert table["codigo"].to_pylist() == ["08001", "08020"]
+    assert table["trimestre"].to_pylist() == ["2024Q1", "2024Q4"]
+    run("--check")
+    zmrt.pq.write_table(table.slice(0, 1), output)
+    before = output.read_bytes()
+    with pytest.raises(SystemExit, match="snapshot differs"):
+        run("--check")
+    assert output.read_bytes() == before
+
+
+def test_expanded_register_preserves_partial_scope_without_touching_pins(register_cli):
+    run, boe_dir, output = register_cli
+    run()
+    before = output.read_bytes()
+    scratch = boe_dir / "candidate.parquet"
+    scratch.hardlink_to(output)
+    run("--boe-dir", boe_dir, "--output", scratch)
+    assert output.read_bytes() == before
+    result = zmrt.pq.read_table(scratch).to_pylist()
+    assert [(r["codigo"], r["partial_scope"]) for r in result] == [
+        ("08001", []),
+        ("08020", []),
+        ("01059", ["excepto la zona rural"]),
+    ]
+    assert result[-1]["effective_date"] == "2025-10-31"
+    with pytest.raises(SystemExit) as exc:
+        run("--boe-dir", boe_dir, "--output", output)
+    assert exc.value.code == 2
+    run("--boe-dir", boe_dir, "--check")
+    assert output.read_bytes() == before

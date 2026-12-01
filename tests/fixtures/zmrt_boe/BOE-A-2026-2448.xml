@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<documento>
+  <!-- Official excerpt: https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-2448 -->
+  <metadatos>
+    <fecha_publicacion>20260202</fecha_publicacion>
+  </metadatos>
+  <texto>
+    <table>
+      <tr>
+        <th class="cabeza_tabla">Comunidad autónoma</th>
+        <th class="cabeza_tabla">Municipios</th>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_centro">País Vasco.</td>
+        <td class="cuerpo_tabla_centro">Hernani.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_centro">País Vasco.</td>
+        <td class="cuerpo_tabla_centro">Lezo.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_centro">País Vasco.</td>
+        <td class="cuerpo_tabla_centro">Tolosa.</td>
+      </tr>
+    </table>
+    <p class="parrafo">Esta resolución surtirá efectos desde el día siguiente al de su publicación en el «Boletín Oficial del Estado».</p>
+  </texto>
+</documento>

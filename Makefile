@@ -67,7 +67,7 @@ fetch:
 	uv run python scripts/build_ecv_joint.py
 	# Catalonia rent-control evaluation inputs (INCASÒL deposits + BOE ZMRT lists).
 	uv run python scripts/fetch_catalonia_rent_control.py
-	# National ZMRT register: all-CCAA BOE zone declarations 1T2024 onward.
+	# ZMRT estimator snapshot: pinned Catalonia waves only.
 	uv run python scripts/fetch_zmrt_national.py
 	# Eurostat NUTS-2 comparison series (ES/PT/IE/GR): HPI, permits, population.
 	uv run python scripts/fetch_eurostat_nuts2.py

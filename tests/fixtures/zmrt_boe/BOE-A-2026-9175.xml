@@ -1,0 +1,28 @@
+<?xml version='1.0' encoding='utf-8'?>
+<documento>
+  <!-- Official excerpt: https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-9175 -->
+  <metadatos>
+    <fecha_publicacion>20260427</fecha_publicacion>
+  </metadatos>
+  <texto>
+    <table>
+      <tr>
+        <th class="cabeza_tabla">Comunidad autónoma</th>
+        <th class="cabeza_tabla">Municipios</th>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Pasaia.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Zestoa.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Arrasate/Mondragón.</td>
+      </tr>
+    </table>
+    <p class="parrafo">Esta resolución surtirá efectos desde el día siguiente al de su publicación en el «Boletín Oficial del Estado».</p>
+  </texto>
+</documento>

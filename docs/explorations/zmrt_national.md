@@ -34,24 +34,27 @@ design generalizes it to every declaring CCAA.
 ## Treatment register
 
 `zmrt_municipios.parquet`: one row per (codigo, trimestre, boe_id). Built from
-the BOE quarterly resolutions (machine-readable XML, pinned by hash). Quarter
-assignment: quarter of the resolution date (`fecha_disposicion`). That is not
-the same as the first full quarter in force, and the difference is worth
-stating because the two are easy to confuse: wave 1 was resolved 2024-03-14
+the pinned Catalonia BOE resolutions. The snapshot keeps the historical
+resolution-quarter labels, which agree with the quarters of legal effect for
+these two waves. That is not the same as the first full quarter in force:
+wave 1 was resolved 2024-03-14
 and in force on 2024-03-16, so it is `2024Q1` in this register and `2024Q2` in
 the Incasòl register's own `effective_quarter` column. Wave 2 (declared
 3T2024, published 2024-10-09) agrees at `2024Q4` because the resolution fell
 in Q4 anyway. Declared-quarter vs effective-quarter is a disclosed
 sensitivity, not a silent choice — though it cannot be *run* on the current
-register, which keeps only the resolution date.
+register, which keeps only the quarter label.
 
 Verified offline on the two pinned Catalonia resolutions: 271 municipalities,
 counts match the Catalonia table (140 + 131). The `2024Q1–2024Q4` range label
 covers two waves, not four quarters.
 
 Known coverage: Catalonia 271, and that is all the pinned register holds.
-Other CCAA designate from 2025-2026; those resolutions fetch on `make fetch`
-and the total is **not known here** — earlier drafts of this note said "~317",
+Other CCAA designate from 2025-2026; `make fetch` rebuilds only the pinned
+Catalonia snapshot. For research, `scripts/fetch_zmrt_national.py --boe-dir DIR
+--output FILE` reads the expanded set of local BOE XMLs and preserves
+partial-municipality scopes without writing the pinned snapshot. The national
+total is **not known here** — earlier drafts of this note said "~317",
 which no artifact, claim or script supports and which contradicts the 310
 *ámbitos* the claim audit records. Treat any national total as unverified
 until the MIVAU consolidated publication is fetched.

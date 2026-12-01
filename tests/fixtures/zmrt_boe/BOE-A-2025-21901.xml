@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='utf-8'?>
+<documento>
+  <!-- Official excerpt: https://www.boe.es/diario_boe/xml.php?id=BOE-A-2025-21901 -->
+  <metadatos>
+    <fecha_publicacion>20251030</fecha_publicacion>
+  </metadatos>
+  <texto>
+    <table>
+      <tr>
+        <th class="cabeza_tabla">Comunidad autónoma</th>
+        <th class="cabeza_tabla">Municipios</th>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Astigarraga.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Bilbao.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Usurbil.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Vitoria-Gasteiz, excepto la zona rural constituida por entidades locales menores no incluida en la trama urbana.</td>
+      </tr>
+    </table>
+    <p class="parrafo">Esta resolución surtirá efectos desde el día siguiente al de su publicación en el «Boletín Oficial del Estado».</p>
+  </texto>
+</documento>

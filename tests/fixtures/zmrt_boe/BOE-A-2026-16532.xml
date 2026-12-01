@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<documento>
+  <!-- Official excerpt: https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-16532 -->
+  <metadatos>
+    <fecha_publicacion>20260729</fecha_publicacion>
+  </metadatos>
+  <texto>
+    <table>
+      <tr>
+        <th class="cabeza_tabla">Comunidad autónoma</th>
+        <th class="cabeza_tabla">Municipios</th>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Principado de Asturias.</td>
+        <td class="cuerpo_tabla_izq">Llanes (núcleo urbano de Llanes y núcleo de Posada de Llanes), Cabrales (núcleo de Arenas y núcleo de Poo).</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Galicia.</td>
+        <td class="cuerpo_tabla_izq">Santiago de Compostela.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Principado de Asturias.</td>
+        <td class="cuerpo_tabla_izq">Gijón (barrio de La Arena y barrio de Cimadevilla).</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Principado de Asturias.</td>
+        <td class="cuerpo_tabla_izq">Avilés (barrio de La Magdalena).</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Principado de Asturias.</td>
+        <td class="cuerpo_tabla_izq">Gozón (Luanco).</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">País Vasco.</td>
+        <td class="cuerpo_tabla_izq">Basauri.</td>
+      </tr>
+      <tr>
+        <td class="cuerpo_tabla_izq">Principado de Asturias.</td>
+        <td class="cuerpo_tabla_izq">Llanes (núcleos de Nueva, Poo, Barro y Celorio).</td>
+      </tr>
+    </table>
+    <p class="parrafo">Esta resolución surtirá efectos desde el día siguiente al de su publicación en el «Boletín Oficial del Estado».</p>
+  </texto>
+</documento>

@@ -129,11 +129,11 @@ estimate worth turning into a tool.
 
 ## Direction 1: Causal — policy quasi-experiments
 
-**Progress (2026-11):** `scripts/fetch_zmrt_national.py` builds the national
-ZMRT register (`zmrt_municipios.parquet`) from BOE quarterly resolutions —
-verified offline on the pinned Catalonia resolutions (271 municipios,
-2024Q1–2024Q4, wave codes cross-checked against the pinned Catalonia table);
-the 7 resolutions covering 2025–2026 fetch on `make fetch`. `explorations/zmrt_national.py`
+**Progress (2026-11):** `scripts/fetch_zmrt_national.py` builds the ZMRT
+estimator snapshot (`zmrt_municipios.parquet`) from the pinned Catalonia
+resolutions (271 municipios, 2024Q1–2024Q4, codes cross-checked against the
+Catalonia wave table). Other regions' resolutions can be built into an opt-in
+scratch register, not the snapshot. `explorations/zmrt_national.py`
 runs the staggered DiD end-to-end. The estimator is group-time ATT with
 not-yet-treated controls, **not** TWFE with CCAA×year FE: every treated
 municipio in the smoke test sits in one CCAA, so those fixed effects absorb

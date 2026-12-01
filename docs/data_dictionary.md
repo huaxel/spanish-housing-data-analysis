@@ -215,25 +215,29 @@ median rent). Validated vs DIBA: Pearson 0.825 (202 Barcelona municipios).
 
 ## zmrt_municipios
 
-National ZMRT register (zonas de mercado residencial tensionado), built from
-the BOE quarterly resolutions that publish each declaration under Ley 12/2023
+Pinned ZMRT estimator snapshot (zonas de mercado residencial tensionado), built from
+the two Catalonia BOE resolutions that publish the declarations under Ley 12/2023
 art. 18: `codigo` (5-digit INE), `municipio`, `ccaa`, `trimestre`, `boe_id`.
 One row per (municipio, trimestre) listing; the earliest `trimestre` per
 `codigo` is the earliest listing.
 
-`trimestre` is the quarter of the **resolution date** (`fecha_disposicion`) —
-it is *not* the first full quarter in force. The two differ for wave 1:
+`trimestre` keeps the historical resolution-quarter label for these two waves,
+which agrees with the quarter of legal effect. It is *not* the first full
+quarter in force. The two differ for wave 1:
 resolved 2024-03-14, in force 2024-03-16, so `2024Q1` here against
 `2024Q2` in `catalonia_rent_control.parquet`'s `effective_quarter` column. Wave
 2 agrees (`2024Q4`) only because its resolution fell in Q4. Keep the two apart
 when joining the registers, and note that the declared-quarter convention is a
 disclosed sensitivity in `docs/explorations/zmrt_national.md` that cannot be
-run on this file, which keeps only the resolution date.
+run on this file, which keeps only the quarter label.
 
 Verified offline against the pinned Catalonia wave table: 271 municipios, two
 waves (140 + 131), identical codes. The pinned file covers Catalonia only, and
 `2024Q1–2024Q4` is a two-wave range label, not four quarters. Other CCAA
-designate from 2025-2026 and fetch on `make fetch`; the national total is
+designate from 2025-2026 and are not included by `make fetch`. Use
+`scripts/fetch_zmrt_national.py --boe-dir DIR --output FILE` with a local set of
+BOE XMLs for an expanded scratch register. It adds `effective_date` and
+`partial_scope` without changing the estimator snapshot. The national total is
 **unverified here** — the "~317" printed in earlier drafts had no artifact
 behind it and conflicts with the 310 ámbitos recorded in
 `scripts/audit_external_claims.py`.
