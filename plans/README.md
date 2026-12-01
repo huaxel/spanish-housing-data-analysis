@@ -1,16 +1,45 @@
 # Housing data pipeline improvement plans
 
-Prepared 2026-12-01 against `c2042dc`. The first three findings were selected for planning. Implementation and review status are tracked below; no commit, merge, push, or publication has been performed.
+Plans 001–003 were prepared against `c2042dc`; plans 004–008 were prepared against `3da5668`. All eight implementations have landed on local `main`. The review notes below preserve the pre-integration history.
 
 | Plan | Priority | Effort | Execution order | Status |
 |---|---|---|---|---|
-| [001 — Enforce release-gate order](001-order-release-gates.md) | P1 | S | First | DONE — approved, uncommitted in isolated worktree |
-| [002 — Require freshness inputs](002-require-freshness-inputs.md) | P1 | M | After 001, by recommendation | DONE — approved for baseline, uncommitted in isolated worktree |
-| [003 — Stage Europe refresh](003-stage-europe-refresh.md) | P2 | M | After 001, by recommendation | DONE — approved, uncommitted in isolated worktree |
+| [001 — Enforce release-gate order](001-order-release-gates.md) | P1 | S | First | DONE — landed on `main` as `7d44f15` |
+| [002 — Require freshness inputs](002-require-freshness-inputs.md) | P1 | M | After 001, by recommendation | DONE — landed on `main` as `7d44f15` |
+| [003 — Stage Europe refresh](003-stage-europe-refresh.md) | P2 | M | After 001, by recommendation | DONE — landed on `main` as `7d44f15` |
+| [004 — Verify dashboard build inputs](004-verify-dashboard-build-inputs.md) | P1 | M | First in new batch | DONE — landed on `main` as `f8bd0f4` |
+| [005 — Preserve backup and restore data](005-preserve-backup-and-restore-data.md) | P1 | M | Independent of 004 | DONE — landed on `main` as `7d44f15` |
+| [006 — Bind WASM paths to release bytes](006-bind-wasm-paths-to-release-bytes.md) | P2 | M | Integrate after 004 | DONE — landed on `main` as `b1f7255` |
+| [007 — Label ZMRT export coverage and readiness inputs](007-label-zmrt-register-coverage.md) | P1 | S | First in ZMRT batch | DONE — landed on `main` as `7d44f15` |
+| [008 — Require the ZMRT wave cross-check](008-require-zmrt-wave-crosscheck.md) | P1 | S | Independent of 007 | DONE — landed on `main` as `7d44f15` |
+
+007 changes how consumers describe an existing register; 008 changes when the producer may accept a snapshot. They have disjoint write scopes and neither depends on dashboard release work.
+
+004 establishes which dashboard build is eligible to stage. 006 binds WASM routing to that build. 005 touches separate backup/restore recipes and may run in parallel in its own worktree. Coordinate Makefile edits rather than replacing the file across branches.
 
 001 removes a race in the release verification workflow. It is not a source-code dependency of 002 or 003; those plans can proceed independently in separate worktrees. If executed in parallel, the advisor maintains this index. Mark each plan IN PROGRESS, DONE, BLOCKED (with reason), or REJECTED (with rationale) as appropriate.
 
+## Combined integration rehearsal
+
+`advisor/rehearse-approved-batch` at `/home/juan/projects/housing-data-analysis.advisor-rehearse-approved-batch` holds the uncommitted combination of 001–005, 007 and 008 on `3da5668`. Independent byte comparison of the 20 resulting files matched the reviewed patches and new files, with exactly one integration adjustment: the 002 Wild AR input tuple now includes `explorations/iv_migration.py`. `make lint`, `git diff --check` and `make test` passed (1275 passed, 120 skipped). On private provisioned copies with the rehearsal source on `PYTHONPATH`, all 48 model freshness checks, the 271-municipality ZMRT cross-check, the Europe check (297 country-years and 20 completion rows), and `verify_data.py --data-dir` passed. No live fetch, restore, release, commit, or merge. A subsequent full pytest run in a disposable copy with pinned data passed all 1,395 tests with no skips. This is a tested integration candidate; 006 is not included.
+
+With 004 and 006 landed on `main` at `b1f7255`, a disposable copy combined 001–003, 005, 007 and 008 with both landed changes. The only overlap was `Makefile`'s `.PHONY` line; keeping both `gates` and `wasm-paths-check` resolved it. Chart provenance, lint, all 19 Node tests and all 1,421 Python tests passed with pinned data and no skips. This check did not modify either Git checkout or invoke the live release gate.
+
 ## Execution review
+
+- **006 APPROVE on reopened review:** `advisor/006-exact-wasm-paths` (same worktree as below). Positive fixtures now use the authoritative length for each CDN variant. Added regressions for mismatched HEAD/GET lengths and a 200 GET with no body. Independent checks on the final eight-file diff: Node 19 passed; focused pytest 66 passed, 1 skipped; `make lint`, `git diff --check`, and `make test` (1,210 passed, 120 skipped) passed. Local npm/build byte comparison and esbuild bundling from the prior review still apply; only the Node test file changed on reopening. No Wrangler dry-run, CDN request, commit, or deploy.
+
+- **006 prior BLOCK (superseded):** `advisor/006-exact-wasm-paths`, worktree `/home/juan/projects/housing-data-analysis.advisor-006-exact-wasm-paths`. 004 is landed. Independently confirmed both provisioned blobs match npm dist byte-for-byte, and generated/checked and bundled the worker with local esbuild (no Wrangler or live traffic). After the final executor timeout, lint passed, but the stricter length guard exposed five positive Node fixture failures. The pytest focus run therefore ended with 1 failed, 65 passed, 1 skipped. Reopen by matching the fixture's positive response bytes and Content-Length to the generated entry lengths and adding explicit cold HEAD wrong-length, GET wrong-length, and null-body regression cases. Rerun Node, focused tests, lint, and the full suite. No commit, merge, or deploy.
+
+- **008 APPROVE:** `advisor/008-zmrt-wave-crosscheck`, worktree `/home/juan/projects/housing-data-analysis.advisor-008-zmrt-wave-crosscheck`. Two scoped files only. Estimator builds and checks refuse missing wave references; scratch mode reports a skip only for absence, not for unreadable, malformed, dangling or mismatched references. Independent final checks: 13 focused tests, `make lint`, `make test` (1155 passed, 119 skipped), and `git diff --check` passed. On an isolated copy of the provisioned snapshot, `--check` confirmed 140 + 131 municipalities, and all copied data hashes remained unchanged. No live rebuild, publication, commit or merge.
+
+- **007 APPROVE:** `advisor/007-zmrt-coverage`, worktree `/home/juan/projects/housing-data-analysis.advisor-007-zmrt-coverage`. Four scoped files only. Sidecar coverage matches the reduced CSV, not discarded later listings; the scratch readiness report preserves distinct register/outcome digests on basename collision without disclosing paths or labeling the candidate pinned. Independent final checks: 6 export tests, 5 readiness tests, `make lint`, `make test` (1151 passed, 119 skipped), and `git diff --check` all passed. Synthetic exports only; no real-data export, publication, commit or merge.
+
+- **005 APPROVE on reopened review:** `advisor/005-preserve-backup-restore`, worktree `/home/juan/projects/housing-data-analysis.advisor-005-preserve-backup-restore`. Nine additional synthetic cases cover the default dated backup under a temporary HOME and refusal of unsafe restore targets. The repository-root refusal test uses a fake project, an inert rename and a failing verifier. Independent final checks: `make lint`, 43 focused tests, `make test` (1187 passed, 119 skipped), and `git diff --check` all passed. Both no-argument and `--data-dir` verifier paths returned `verify OK` with 580 pins using a private copy of the provisioned snapshot. No live archive, restore, commit or merge. Only trusted local archives and quiescent data trees are supported; recovery across an interruption between renames remains manual.
+
+- **005 prior BLOCK after two revision rounds (superseded):** `advisor/005-preserve-backup-restore`, worktree `/home/juan/projects/housing-data-analysis.advisor-005-preserve-backup-restore`. Revisions added shared locking and gzip-through-EOF validation after review reproduced acceptance of a missing trailer. Final executor handoff timed out. Independent review of the remaining six-file diff: `git diff --check` passed; 34 focused tests passed; `make test` passed (1178 passed, 119 skipped; pytest reported cleanup warnings on older temporary test trees). `make lint` failed on unused `time` and `types` imports in `tests/test_data_archive.py`. Required default-destination and unsafe-live-target regression cases were still absent. To reopen: finish the narrowly scoped cases specified in Plan 005, rerun lint and tests, then verify the candidate-root verifier against an isolated provisioned snapshot. No live backup/restore, production copy swap, commit, or merge. Retain the executor worktree.
+
+- **004 APPROVE:** `advisor/004-dashboard-build-inputs`, worktree `/home/juan/projects/housing-data-analysis.advisor-004-dashboard-build-inputs`. Four scoped files only. After two revision rounds, review reran `make lint`, focused tests (47 passed, 1 skipped), `make test` (1184 passed, 120 skipped), `git diff --check`, and confirmed `make evidence-build-current` refuses a missing receipt. Stubbed release tests exercise the production Makefile, including refusal before staging and revocation after failed rebuilds. Read-only inventory of the provisioned main checkout hashed 157 inputs (138,436,754 bytes) in 0.22 s and 7,183 existing output files (3,014,610,549 bytes) in 3.58 s. This did not certify the old build. No live build, credential check, deployment, commit, or merge. Subsequently committed to `main` as `f8bd0f4`; lint and all 1,304 tests passed there.
 
 - **001 APPROVE (2026-12-01):** `advisor/001-order-release-gates`, worktree `/home/juan/projects/housing-data-analysis-advisor-001`. Only `Makefile` and `tests/test_make_gates.py` changed. The original Makefile failed two regression cases; the revised version passed all three. Review also reran `make lint`, `make test` (1117 passed, 119 skipped), and `git diff --check`. The network-backed release gate was not run. Changes are uncommitted and have not landed on `main`.
 
@@ -23,6 +52,7 @@ Prepared 2026-12-01 against `c2042dc`. The first three findings were selected fo
 ## Baseline and deferred findings
 
 - Advisor baseline: 27 focused pytest tests, Ruff lint and format checks, chart provenance, `scripts/build_europe.py --check`, and `git diff --check` passed. Full fetch/build/audit and deployment were not run.
-- Backup/restore safety is actionable but not selected for this batch.
+- Backup/restore safety was deferred in the first batch and is now selected as Plan 005.
+- The 2026-12-01 follow-up did not select Wrangler version pinning, the README's ZMRT geography wording, or either research direction. The CDN proxy itself is intentional; Plan 006 addresses only the immutable-path contract.
 - Repeated mart hashing is not worth a standalone project at roughly 1.5 seconds for the entire freshness check on this checkout. Do not absorb it into 002 without a measured reason.
 - A Europe room-use comparison and a Barcelona census case study remain product options, not prerequisites for these repairs.
