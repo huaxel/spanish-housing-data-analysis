@@ -174,10 +174,40 @@ Three subtleties, all load-bearing:
   refuses early; deploy with `env -u CLOUDFLARE_API_TOKEN` when the
   exported token is the narrow one.
 
+- Build-input receipt: `make evidence-build` records a content receipt
+  (`evidence/.evidence/build-receipt/receipt.json`, git-ignored, never
+  served) binding `evidence/build/` to the SHA-256 of every direct input
+  npm consumed — pages, components, sources, static, the npm/Evidence
+  config files, `scripts/fix_build_meta.py`, and each DuckDB referenced by
+  a `sources/*/connection.yaml` (resolved relative to the connection).
+  The locked `evidence-build` wrapper invalidates the previous receipt
+  before any build work can fail, the inputs are snapshotted just before
+  npm runs, and `finish` runs only after npm and HTML postprocessing
+  succeed, refusing any drift observed in between. `evidence-build-current`
+  (run before deploy) is a read-only `check` that recomputes inputs and
+  outputs and exits nonzero with the differing relative paths on mismatch;
+  a missing or malformed receipt means rebuild. Regenerate a missing
+  receipt with `make evidence-build` — there is no backfill that certifies
+  old outputs. `evidence-deploy` runs one locked, strictly sequential
+  pipeline (a single shell recipe, so `make -j` cannot reorder it):
+  receipt freshness → `wasm-verify` → wrangler credential preflight →
+  `build-cf` staging copy → `wrangler deploy`. `BUILD_LOCK` is held through
+  the upload (no recursive lock: the steps invoked inside are the lock-free
+  targets themselves), so a second build cannot swap `evidence/build`
+  between the wasm check and the staging copy — the exact wasm verified is
+  the one staged — and a concurrent deploy cannot overwrite the shared
+  `build-cf` mid-upload. The preflight runs before staging, so refused
+  credentials leave any previous `build-cf` untouched. This assumes a
+  single writer for data and build products; files
+  rewritten externally mid-build fail on the observed changes rather than
+  claiming arbitrary filesystem snapshot isolation. The receipt covers
+  the dashboard's direct inputs, not the freshness of upstream estimators.
+
 - DuckDB WASM blobs exceed the 25 MiB asset limit, so `worker.js`
   proxies `*.wasm` from pinned jsDelivr npm bytes (verified
   md5-identical to the build blobs; the check is enforced at deploy time
-  by `make wasm-verify`, which `evidence-deploy` runs first — the CDN
+  by `make wasm-verify`, which `evidence-deploy` runs after the receipt
+  check and before the credential preflight and staging — the CDN
   has no request-time integrity check of its own). Bump `WASM_VERSION`
   when `@duckdb/duckdb-wasm` updates. An R2-bucket variant was tried
   and abandoned (jurisdictional shadowing); the bucket has been deleted.
