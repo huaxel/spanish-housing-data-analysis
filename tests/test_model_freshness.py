@@ -1,19 +1,16 @@
 """Freshness-gate contract: pure unit tests for the data_sha validation helpers.
 
-These tests never import scripts/audit_claims.py (it opens the marts duckdb at
-import time); the registry declarations are read via AST instead.
+The audit opens the marts at import time; the shared registry does not.
 """
 
 from __future__ import annotations
 
-import ast
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from spanish_housing import model_freshness  # noqa: E402
+from spanish_housing import model_freshness, pipeline  # noqa: E402
 
-ROOT = Path(__file__).resolve().parents[1]
 EXPECTED = ("data/processed/marts.duckdb", "artifacts/bartik_predicted.json")
 
 
@@ -122,37 +119,16 @@ def test_no_callback_runs_when_keys_invalid():
     assert calls == []
 
 
-# --- registry contract: AST read of the two literal declarations -----------
-
-
-def _registry_declarations() -> tuple[list[tuple[str, str, str]], dict[str, tuple[str, ...]]]:
-    tree = ast.parse((ROOT / "scripts" / "audit_claims.py").read_text())
-    freshness = None
-    expected = None
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            names = {getattr(t, "id", "") for t in node.targets}
-        elif isinstance(node, ast.AnnAssign):
-            names = {getattr(node.target, "id", "")}
-        else:
-            continue
-        if "MODEL_FRESHNESS" in names:
-            freshness = ast.literal_eval(node.value)
-        if "EXPECTED_DATA_INPUTS" in names:
-            expected = ast.literal_eval(node.value)
-    assert freshness is not None and expected is not None
-    return freshness, expected
-
-
 def test_registry_covers_exactly_the_registered_outputs():
-    freshness, expected = _registry_declarations()
-    registered = [rel_json for _, rel_json, _ in freshness]
+    producers = pipeline.producers()
+    registered = [output for _, output, _ in pipeline.freshness_entries()]
     assert len(registered) == len(set(registered))
-    assert model_freshness.contract_coverage_problems(registered, expected) == []
+    for _, output, script in pipeline.freshness_entries():
+        assert producers[output].script == script
 
 
 def test_registry_representative_entries():
-    _, expected = _registry_declarations()
+    expected = pipeline.expected_inputs()
     # Mart producer: pins the marts database only.
     assert expected["artifacts/panel_provincial.json"] == ("data/processed/marts.duckdb",)
     # IV producer: marts plus the bartik instrument artifact.

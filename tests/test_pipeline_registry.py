@@ -1,16 +1,5 @@
-"""The step registry must agree with every place that still repeats it.
+"""Check registry order and its parity with the remaining Makefile lists."""
 
-`src/spanish_housing/pipeline.py` declares each step once. Until plan 009's
-later phases derive the copies from it, the Makefile phase lists,
-`run_analysis.STAGES` / `DEPENDENCIES`, and the audit's `MODEL_FRESHNESS` /
-`EXPECTED_DATA_INPUTS` are checked against it here, so drift between them
-fails offline instead of at the end of a 20-minute `make gates`.
-
-The audit tables are read with `ast`, not imported: `audit_claims` opens the
-marts at import time.
-"""
-
-import ast
 import re
 import sys
 from pathlib import Path
@@ -36,19 +25,6 @@ def _make_targets() -> dict[str, list[str]]:
             if command.startswith(PREFIX):
                 current.append(command[len(PREFIX) :])
     return targets
-
-
-def _audit_tables():
-    tree = ast.parse((ROOT / "scripts/audit_claims.py").read_text(encoding="utf-8"))
-    tables = {}
-    for node in tree.body:
-        target = node.targets[0] if isinstance(node, ast.Assign) else getattr(node, "target", None)
-        if isinstance(target, ast.Name) and target.id in (
-            "MODEL_FRESHNESS",
-            "EXPECTED_DATA_INPUTS",
-        ):
-            tables[target.id] = ast.literal_eval(node.value)
-    return tables["MODEL_FRESHNESS"], tables["EXPECTED_DATA_INPUTS"]
 
 
 def _commands(phase: str) -> list[str]:
@@ -84,26 +60,6 @@ def test_analysis_steps_are_run_analysis_stages_in_order():
 def test_stock_rent_runs_only_registered_analysis_steps():
     analysis = set(_commands("analysis"))
     assert not [c for c in _make_targets()["stock-rent"] if c not in analysis]
-
-
-def test_analysis_edges_match_run_analysis_dependencies():
-    analysis = {step.script for step in pipeline.steps("analysis")}
-    derived = {edge for edge in pipeline.edges() if edge[1] in analysis and edge[2] in analysis}
-    declared = {
-        (artifact, producer, consumer)
-        for artifact, producer, consumers in run_analysis.DEPENDENCIES
-        for consumer in consumers
-    }
-    assert derived == declared
-
-
-def test_freshness_contract_matches_the_audit_tables():
-    model_freshness, expected_data_inputs = _audit_tables()
-    assert pipeline.freshness_entries() == set(model_freshness)
-    derived = pipeline.expected_inputs()
-    assert derived.keys() == expected_data_inputs.keys()
-    for output, inputs in expected_data_inputs.items():
-        assert set(derived[output]) == set(inputs), f"{output} pins different inputs"
 
 
 def test_every_declared_read_runs_after_its_producer():

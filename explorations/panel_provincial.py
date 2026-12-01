@@ -26,15 +26,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import duckdb  # noqa: E402
 
-from spanish_housing import ols  # noqa: E402
-from spanish_housing.data_paths import PROCESSED, ROOT  # noqa: E402
+from spanish_housing import ols, pipeline  # noqa: E402
+from spanish_housing.data_paths import ROOT  # noqa: E402
 
 SEED = 20261006
 BOOT_REPS = 999
+OUTPUT = "artifacts/panel_provincial.json"
+(MARTS_DB,) = pipeline.expected_inputs()[OUTPUT]
 
 
 def build_rows() -> list[dict]:
-    con = duckdb.connect(str(PROCESSED / "marts.duckdb"), read_only=True)
+    con = duckdb.connect(str(ROOT / MARTS_DB), read_only=True)
     raw = con.execute(
         """
         SELECT cpro, provincia, anyo,
@@ -134,11 +136,9 @@ def main() -> None:
         "n_provinces": len({o["prov"] for o in rows}),
     }
     print("window:", out["window"])
-    out["_meta"] = ols.model_meta(__file__, ["data/processed/marts.duckdb"])
+    out["_meta"] = ols.model_meta(__file__, [MARTS_DB])
     (ROOT / "artifacts").mkdir(exist_ok=True)
-    (ROOT / "artifacts" / "panel_provincial.json").write_text(
-        json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    (ROOT / OUTPUT).write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 if __name__ == "__main__":

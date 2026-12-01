@@ -1,10 +1,7 @@
 """The pipeline's steps, declared once: what each script runs as, reads and writes.
 
-Today the same facts also live in the Makefile phase lists, in
-`scripts/run_analysis.py` (`STAGES`, `DEPENDENCIES`) and in
-`scripts/audit_claims.py` (`MODEL_FRESHNESS`, `EXPECTED_DATA_INPUTS`).
-`tests/test_pipeline_registry.py` fails offline when any of them disagrees
-with this registry (plan 009, phase A); later phases derive them from it.
+The analysis runner and freshness audit derive their contracts here.
+The Makefile still owns its phase lists, checked offline against this registry.
 
 Pure data — no I/O at import — so tests and the audit can import it without
 the marts.
@@ -12,7 +9,7 @@ the marts.
 A step is one command in one phase. A script that runs in several phases,
 such as `build_ecv_joint.py` (fetch, build --offline, verify --check), has
 one step per phase. Within a phase, the order of `STEPS` is the order the
-Makefile runs them; analysis steps are listed in `run_analysis.STAGES` order.
+Makefile runs them; analysis steps are listed in stage order.
 
 `inputs` and `outputs` are direct, repo-relative file dependencies, and so
 far only those an existing contract states: the freshness inputs, the
@@ -37,6 +34,8 @@ class Step:
     inputs: tuple[str, ...] = ()
     outputs: tuple[str, ...] = ()
     freshness: tuple[tuple[str, str], ...] = ()
+    # Analysis only: most jobs run in the batch after the instrument (stage 0).
+    analysis_stage: int = 1
 
     @property
     def command(self) -> str:
@@ -133,7 +132,10 @@ STEPS: tuple[Step, ...] = (
     Step("build", "scripts/export_chart_provenance.py"),
     # make analysis (scripts/run_analysis.py), in stage order
     Step(
-        "analysis", "explorations/bartik_predict.py", outputs=("artifacts/bartik_predicted.json",)
+        "analysis",
+        "explorations/bartik_predict.py",
+        outputs=("artifacts/bartik_predicted.json",),
+        analysis_stage=0,
     ),
     Step(
         "analysis",
@@ -488,12 +490,14 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/marts.duckdb", "explorations/saiz_municipal_mad.json"),
         outputs=("artifacts/madrid_vacancy_terrain.json",),
         freshness=(("madrid_vacancy", "artifacts/madrid_vacancy_terrain.json"),),
+        analysis_stage=2,
     ),
     Step(
         "analysis",
         "scripts/export_deficit.py",
         inputs=("artifacts/deficit_vivienda.json",),
         outputs=("data/processed/deficit.duckdb",),
+        analysis_stage=2,
     ),
     Step(
         "analysis",
@@ -501,6 +505,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/marts.duckdb", "artifacts/panel_tourist.json"),
         outputs=("artifacts/tourist_inversion.json",),
         freshness=(("tourist_inversion", "artifacts/tourist_inversion.json"),),
+        analysis_stage=2,
     ),
     Step(
         "analysis",
@@ -508,6 +513,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/marts.duckdb", "artifacts/occupancy_catalonia.json"),
         outputs=("artifacts/serpavi_deposit_contrast.json",),
         freshness=(("serpavi_deposit_contrast", "artifacts/serpavi_deposit_contrast.json"),),
+        analysis_stage=2,
     ),
     Step(
         "analysis",
@@ -515,11 +521,13 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/raw/parquet/vut_municipal.parquet", "artifacts/occupancy_catalonia.json"),
         outputs=("artifacts/vut_seasonal_deposits.json",),
         freshness=(("vut_seasonal_deposits", "artifacts/vut_seasonal_deposits.json"),),
+        analysis_stage=2,
     ),
     Step(
         "analysis",
         "scripts/export_inference.py",
         inputs=("artifacts/panel_tourist.json", "artifacts/tourist_inversion.json"),
+        analysis_stage=3,
     ),
     Step(
         "analysis",
@@ -535,6 +543,7 @@ STEPS: tuple[Step, ...] = (
         ),
         outputs=("artifacts/claim_ledger.json",),
         freshness=(("claim_ledger", "artifacts/claim_ledger.json"),),
+        analysis_stage=4,
     ),
     # make rental-registers, make proh-households (between analysis and verify in gates)
     Step("sidecar", "scripts/export_rental_registers.py", inputs=("data/processed/marts.duckdb",)),
@@ -598,15 +607,22 @@ def producers() -> dict[str, Step]:
     return owner
 
 
-def edges() -> set[tuple[str, str, str]]:
-    """`(path, producer script, consumer script)` for every declared read of a declared output."""
+def analysis_stages() -> list[list[str]]:
+    batches: dict[int, list[str]] = {}
+    for step in steps("analysis"):
+        batches.setdefault(step.analysis_stage, []).append(step.script)
+    return [batches[stage] for stage in sorted(batches)]
+
+
+def analysis_dependencies() -> list[tuple[str, str, list[str]]]:
+    """Group analysis consumers by the artifact and analysis step they depend on."""
     owner = producers()
-    return {
-        (path, owner[path].script, step.script)
-        for step in STEPS
-        for path in step.inputs
-        if path in owner
-    }
+    edges: dict[tuple[str, str], list[str]] = {}
+    for step in steps("analysis"):
+        for path in step.inputs:
+            if path in owner and owner[path].phase == "analysis":
+                edges.setdefault((path, owner[path].script), []).append(step.script)
+    return [(path, producer, consumers) for (path, producer), consumers in edges.items()]
 
 
 def expected_inputs() -> dict[str, tuple[str, ...]]:
@@ -614,6 +630,6 @@ def expected_inputs() -> dict[str, tuple[str, ...]]:
     return {output: step.inputs for step in STEPS for _, output in step.freshness}
 
 
-def freshness_entries() -> set[tuple[str, str, str]]:
+def freshness_entries() -> list[tuple[str, str, str]]:
     """`(label, output, producer script)`, the shape of `MODEL_FRESHNESS`."""
-    return {(label, output, step.script) for step in STEPS for label, output in step.freshness}
+    return [(label, output, step.script) for step in STEPS for label, output in step.freshness]

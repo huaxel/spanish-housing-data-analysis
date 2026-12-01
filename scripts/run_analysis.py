@@ -17,9 +17,9 @@ below:
 `scripts/build_claim_ledger.py` stays alone in the last stage: it hashes both
 marts plus those three artifacts, so it must see every producer.
 
-Every script is still a separate process that writes bytes-identical output to
-a serial run — the pipeline is deterministic, so parallel execution changes
-wall clock only, not results. Verify that with `--serial` on a clean tree if a
+Every script still runs in a separate process. Parallel execution should not
+change the results, but regenerated DuckDB files can differ in bytes while
+holding the same rows. Compare results with `--serial` on a clean tree if a
 new estimator looks order-sensitive.
 
 Usage: python scripts/run_analysis.py [--serial] [--jobs N]
@@ -36,157 +36,15 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
-# Stage 0: the instrument every IV/WILD script reads.
-INSTRUMENT = ["explorations/bartik_predict.py"]
+from spanish_housing import pipeline  # noqa: E402
 
-# Stage 1: everything that reads the marts and writes only its own outputs.
-INDEPENDENT = [
-    "explorations/iv_migration.py",
-    "explorations/panel_saiz.py",
-    "explorations/panel_provincial.py",
-    "explorations/panel_adjusted.py",
-    "explorations/panel_tourist.py",
-    "explorations/panel_quarterly.py",
-    "explorations/ratio_ccaa.py",
-    "explorations/serpavi_analysis.py",
-    "explorations/tourist_rents.py",
-    "explorations/panel_saiz_municipal.py",
-    "explorations/panel_saiz_madrid.py",
-    "explorations/wild_ar_bust.py",
-    "explorations/test_absorption_hypothesis.py",
-    "explorations/municipios_nacional.py",
-    "explorations/barrios_bcn_yield.py",
-    "explorations/desahucios_renta.py",
-    "scripts/analyze_stock_rent.py",
-    "explorations/cadastre_eras.py",
-    "explorations/cadastre_age_rent.py",
-    "explorations/cadastre_era_rehab.py",
-    "explorations/cadastre_era_quality.py",
-    "explorations/cadastre_era_surface.py",
-    "explorations/cadastre_vacancy_alignment.py",
-    "explorations/cadastre_household_alignment.py",
-    "explorations/cadastre_capitals.py",
-    "explorations/cadastre_province.py",
-    "explorations/cadastre_malaga_barrios.py",
-    "explorations/cadastre_granada_distritos.py",
-    "explorations/censo_vintage.py",
-    "explorations/deficit_vivienda.py",
-    "explorations/catalonia_rent_control.py",
-    "scripts/build_ecv_microsim.py",
-    "scripts/build_irav_index.py",
-    "explorations/ipva_rent_index.py",
-    "explorations/proh_households.py",
-    "explorations/ecp_households.py",
-    "explorations/occupancy_catalonia.py",
-    "explorations/vut_stock.py",
-    "explorations/vut_rent_overlap.py",
-    "explorations/availability_split.py",
-    # Roadmap 1a: national ZMRT DiD (reads the fetched register + SERPAVI/IPVA
-    # raw panels; writes artifacts/zmrt_national.json).
-    "explorations/zmrt_national.py",
-    # Roadmap 3: ES/PT/IE/EL cycle comparison (reads the fetched Eurostat
-    # NUTS-2 parquet; writes artifacts/eurostat_comparison.json).
-    "explorations/eurostat_comparison.py",
-    # Roadmap 4a: per-capital physical-stock summary from the all-capitals
-    # cadastral layer (writes artifacts/cadastre_all_capitals.json).
-    "explorations/cadastre_all_capitals.py",
-    # Calibration of the ZMRT estimator and its verdict rule on synthetic panels
-    # with a known ATT (writes artifacts/zmrt_calibration.json). No fetch: it
-    # measures the instrument, not Spain.
-    "explorations/zmrt_calibration.py",
-]
+STAGES = pipeline.analysis_stages()
+INSTRUMENT, INDEPENDENT, DEPENDENT, DERIVED, LEDGER = STAGES
+DEPENDENCIES = pipeline.analysis_dependencies()
 
-# Stage 2: consumers of stage-1 artifacts.
-DEPENDENT = [
-    "explorations/panel_saiz_madrid_vacancy.py",
-    "scripts/export_deficit.py",
-    "scripts/invert_tourist.py",
-    "explorations/serpavi_deposit_contrast.py",
-    "explorations/vut_seasonal_deposits.py",
-]
-
-# Stage 3: export_inference reads the inversion that invert_tourist writes, so
-# it cannot share stage 2 with it.
-DERIVED = ["scripts/export_inference.py"]
-
-# Stage 4: hashes the producers above.
-LEDGER = ["scripts/build_claim_ledger.py"]
-
-# The artifact edges behind the staging, as data so tests/test_run_analysis.py
-# can prove the stage order (a consumer must run after its producer) and so an
-# undeclared coupling between two scripts fails instead of racing.
-DEPENDENCIES: list[tuple[str, str, list[str]]] = [
-    (
-        "artifacts/bartik_predicted.json",
-        "explorations/bartik_predict.py",
-        [
-            "explorations/iv_migration.py",
-            "explorations/panel_saiz.py",
-            "explorations/wild_ar_bust.py",
-        ],
-    ),
-    (
-        "artifacts/panel_tourist.json",
-        "explorations/panel_tourist.py",
-        [
-            "scripts/invert_tourist.py",
-            "scripts/export_inference.py",
-            "scripts/build_claim_ledger.py",
-        ],
-    ),
-    (
-        "artifacts/tourist_inversion.json",
-        "scripts/invert_tourist.py",
-        ["scripts/export_inference.py"],
-    ),
-    (
-        "artifacts/tourist_rents.json",
-        "explorations/tourist_rents.py",
-        ["scripts/build_claim_ledger.py"],
-    ),
-    (
-        "artifacts/catalonia_rent_control.json",
-        "explorations/catalonia_rent_control.py",
-        ["scripts/build_claim_ledger.py"],
-    ),
-    (
-        "artifacts/deficit_vivienda.json",
-        "explorations/deficit_vivienda.py",
-        ["scripts/export_deficit.py"],
-    ),
-    (
-        "data/processed/deficit.duckdb",
-        "scripts/export_deficit.py",
-        ["scripts/build_claim_ledger.py"],
-    ),
-    (
-        "artifacts/occupancy_catalonia.json",
-        "explorations/occupancy_catalonia.py",
-        ["explorations/serpavi_deposit_contrast.py"],
-    ),
-    (
-        "artifacts/serpavi_deposit_contrast.json",
-        "explorations/serpavi_deposit_contrast.py",
-        ["scripts/build_claim_ledger.py"],
-    ),
-    (
-        "artifacts/occupancy_catalonia.json",
-        "explorations/occupancy_catalonia.py",
-        ["explorations/vut_seasonal_deposits.py"],
-    ),
-    # The public ledger quotes the register check's specification curve, so it
-    # has to run after that artifact rather than beside it.
-    (
-        "artifacts/zmrt_national.json",
-        "explorations/zmrt_national.py",
-        ["scripts/build_claim_ledger.py"],
-    ),
-]
-
-STAGES = [INSTRUMENT, INDEPENDENT, DEPENDENT, DERIVED, LEDGER]
-
-# 8 lanes keeps the 39 independent estimators inside a modest RAM budget
+# 8 lanes keeps concurrent estimators inside a modest RAM budget
 # (each opens the marts read-only) while pointing the floor at wild_ar_bust.
 DEFAULT_JOBS = 8
 
