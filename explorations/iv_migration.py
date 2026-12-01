@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import sys
+from functools import cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -24,57 +25,63 @@ import duckdb  # noqa: E402
 from spanish_housing import ols  # noqa: E402
 from spanish_housing.data_paths import PROCESSED, ROOT  # noqa: E402
 
-con = duckdb.connect(str(PROCESSED / "marts.duckdb"), read_only=True)
 
-ROWS = con.execute("""
-    SELECT cpro, anyo, poblacion, eur_m2_libre, viviendas_total
-    FROM mart_provincia_anual ORDER BY cpro, anyo
-""").fetchall()
+@cache
+def _observations():
+    """Load the common panel once, only when a design is requested."""
+    with duckdb.connect(str(PROCESSED / "marts.duckdb"), read_only=True) as con:
+        rows = con.execute("""
+            SELECT cpro, anyo, poblacion, eur_m2_libre, viviendas_total
+            FROM mart_provincia_anual ORDER BY cpro, anyo
+        """).fetchall()
 
-STOCK = {
-    (r[0], r[1]): r[2]
-    for r in con.execute(
-        "SELECT cpro, anyo, SUM(personas) FROM padron_extranjeros_origen "
-        "WHERE sexo='Ambos sexos' AND nacionalidad='TOTAL EXTRANJEROS' "
-        "GROUP BY cpro, anyo"
-    ).fetchall()
-}
+        stock = {
+            (r[0], r[1]): r[2]
+            for r in con.execute(
+                "SELECT cpro, anyo, SUM(personas) FROM padron_extranjeros_origen "
+                "WHERE sexo='Ambos sexos' AND nacionalidad='TOTAL EXTRANJEROS' "
+                "GROUP BY cpro, anyo"
+            ).fetchall()
+        }
 
-# Annual-flow instrument (repair 2026-10-07): predicted year-t inflow from
-# base-year levels x year-over-year national growth. The cumulative-level key
-# was the rejected design's flaw — see the IV read record.
-PRED = json.loads((ROOT / "artifacts" / "bartik_predicted.json").read_text())[
-    "pred_annual_flow_per_1000_1998pop"
-]
+    # Annual-flow instrument (repair 2026-10-07): predicted year-t inflow from
+    # base-year levels x year-over-year national growth. The cumulative-level key
+    # was the rejected design's flaw — see the IV read record.
+    pred = json.loads((ROOT / "artifacts" / "bartik_predicted.json").read_text())[
+        "pred_annual_flow_per_1000_1998pop"
+    ]
 
-by_unit: dict[str, list] = {}
-for r in ROWS:
-    by_unit.setdefault(r[0], []).append(r)
+    by_unit: dict[str, list] = {}
+    for r in rows:
+        by_unit.setdefault(r[0], []).append(r)
 
-obs = []
-for cpro, rows in by_unit.items():
-    for prev, cur in zip(rows, rows[1:], strict=False):  # lagged pairs differ by design
-        if cur[1] < 1999 or cur[1] > 2021 or cur[1] != prev[1] + 1:
-            continue
-        f_cur = STOCK.get((cpro, cur[1]), 0)
-        f_prv = STOCK.get((cpro, prev[1]), 0)
-        if cur[3] is None or prev[3] is None or prev[3] == 0:
-            continue
-        obs.append(
-            {
-                "cpro": "51+52" if cpro in ("51", "52") else cpro,
-                "anyo": cur[1],
-                "d_eur": (cur[3] - prev[3]) / prev[3] * 100,
-                "exposure": (f_cur - f_prv) / cur[2] * 1000 if cur[2] else None,
-                "pred": PRED.get(cpro, {}).get(str(cur[1])),
-            }
-        )
+    obs = []
+    for cpro, unit_rows in by_unit.items():
+        for prev, cur in zip(
+            unit_rows, unit_rows[1:], strict=False
+        ):  # lagged pairs differ by design
+            if cur[1] < 1999 or cur[1] > 2021 or cur[1] != prev[1] + 1:
+                continue
+            f_cur = stock.get((cpro, cur[1]), 0)
+            f_prv = stock.get((cpro, prev[1]), 0)
+            if cur[3] is None or prev[3] is None or prev[3] == 0:
+                continue
+            obs.append(
+                {
+                    "cpro": "51+52" if cpro in ("51", "52") else cpro,
+                    "anyo": cur[1],
+                    "d_eur": (cur[3] - prev[3]) / prev[3] * 100,
+                    "exposure": (f_cur - f_prv) / cur[2] * 1000 if cur[2] else None,
+                    "pred": pred.get(cpro, {}).get(str(cur[1])),
+                }
+            )
+    return obs
 
 
 def build(spec_extra: list[str] | None = None, y0: int = 1999, y1: int = 2021):
     rows = [
         o
-        for o in obs
+        for o in _observations()
         if o["exposure"] is not None and o["pred"] is not None and y0 <= o["anyo"] <= y1
     ]
     # Correct two-way within: demean y, regressors, instrument AND the
@@ -144,27 +151,32 @@ def build_drop_top2():
     )
 
 
-specs = {
-    "base": build(),
-    "province_trends": build_trends(),
-    "drop_madrid_barcelona": build_drop_top2(),
-    "bust_2002_2013": build(None, 2002, 2013),
-    "recovery_2014_2021": build(None, 2014, 2021),
-}
-results = {}
-for name, (yy, dd, ww, zz, cc, rr) in specs.items():
-    results[name] = run_all(yy, dd, ww, zz, cc, rr, name)
-    print(json.dumps(results[name], indent=1))
+def main() -> None:
+    specs = {
+        "base": build(),
+        "province_trends": build_trends(),
+        "drop_madrid_barcelona": build_drop_top2(),
+        "bust_2002_2013": build(None, 2002, 2013),
+        "recovery_2014_2021": build(None, 2014, 2021),
+    }
+    results = {}
+    for name, (yy, dd, ww, zz, cc, rr) in specs.items():
+        results[name] = run_all(yy, dd, ww, zz, cc, rr, name)
+        print(json.dumps(results[name], indent=1))
 
-results["_meta"] = ols.model_meta(
-    __file__, ["data/processed/marts.duckdb", "artifacts/bartik_predicted.json"]
-)
-(ROOT / "artifacts").mkdir(exist_ok=True)
-(ROOT / "artifacts" / "iv_migration.json").write_text(
-    json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8"
-)
-# The audit checks the committed copy (including the _meta freshness
-# key): keep it byte-identical to the script output.
-(ROOT / "explorations" / "iv_results.json").write_text(
-    json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8"
-)
+    results["_meta"] = ols.model_meta(
+        __file__, ["data/processed/marts.duckdb", "artifacts/bartik_predicted.json"]
+    )
+    (ROOT / "artifacts").mkdir(exist_ok=True)
+    (ROOT / "artifacts" / "iv_migration.json").write_text(
+        json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+    # The audit checks the committed copy (including the _meta freshness
+    # key): keep it byte-identical to the script output.
+    (ROOT / "explorations" / "iv_results.json").write_text(
+        json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8"
+    )
+
+
+if __name__ == "__main__":
+    main()

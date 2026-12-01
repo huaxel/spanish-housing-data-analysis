@@ -7,6 +7,8 @@ after within-CCAA demeaning), so Gauss-Jordan is plenty.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 
 def _copy(m: list[list[float]]) -> list[list[float]]:
     return [row[:] for row in m]
@@ -368,37 +370,52 @@ def first_stage_f(
     return {"F": round(f, 2), "kz": kz, "clusters": g, "n": n}
 
 
-def _wald_sub(y: list[float], x: list[list[float]], clusters: list[str | int], k_sel: int) -> float:
-    """Cluster-robust (CR1V) Wald F for H0: first k_sel coefficients are 0."""
+def _wald_sub_design(
+    x: list[list[float]], clusters: list[str | int], k_sel: int
+) -> Callable[[list[float]], float]:
+    """Prepare repeated CR1V Wald F tests of the first k_sel coefficients."""
     n, k = len(x), len(x[0])
-    bread = invert(xtx(x))
-    beta = solve(xtx(x), xty(x, y))
-    resid = [yi - yh for yi, yh in zip(y, predict(x, beta), strict=True)]
+    normal = xtx(x)
+    bread = invert(normal)
     groups: dict[str | int, list[int]] = {}
     for i, g in enumerate(clusters):
         groups.setdefault(g, []).append(i)
     g = len(groups)
-    meat = [[0.0] * k for _ in range(k)]
-    for idx in groups.values():
-        s = [0.0] * k
-        for i in idx:
-            for j in range(k):
-                s[j] += x[i][j] * resid[i]
-        for i in range(k):
-            for j in range(k):
-                meat[i][j] += s[i] * s[j]
     c = (g / (g - 1)) * ((n - 1) / (n - k)) if g > 1 and n > k else 1.0
-    tmp = [[sum(bread[i][m] * meat[m][j] for m in range(k)) for j in range(k)] for i in range(k)]
-    vfull = [
-        [sum(tmp[i][m] * bread[m][j] for m in range(k)) * c for j in range(k)] for i in range(k)
-    ]
-    vz = [[vfull[i][j] for j in range(k_sel)] for i in range(k_sel)]
-    delta = beta[:k_sel]
-    try:
-        wald = _mat_vec(invert(vz), delta)
-        return sum(di * wi for di, wi in zip(delta, wald, strict=True)) / k_sel
-    except ValueError:
-        return 0.0
+
+    def statistic(y: list[float]) -> float:
+        beta = solve(normal, xty(x, y))
+        resid = [yi - yh for yi, yh in zip(y, predict(x, beta), strict=True)]
+        meat = [[0.0] * k for _ in range(k)]
+        for idx in groups.values():
+            score = [0.0] * k
+            for i in idx:
+                for j in range(k):
+                    score[j] += x[i][j] * resid[i]
+            for i, si in enumerate(score):
+                for j in range(i, k):
+                    meat[i][j] += si * score[j]
+        for i in range(k):
+            for j in range(i):
+                meat[i][j] = meat[j][i]
+        # Only the selected covariance block is used, but the dot products
+        # must still span all k regressors (including the controls).
+        tmp = [
+            [sum(bread[i][m] * meat[m][j] for m in range(k)) for j in range(k)]
+            for i in range(k_sel)
+        ]
+        vz = [
+            [sum(tmp[i][m] * bread[m][j] for m in range(k)) * c for j in range(k_sel)]
+            for i in range(k_sel)
+        ]
+        delta = beta[:k_sel]
+        try:
+            wald = _mat_vec(invert(vz), delta)
+            return sum(di * wi for di, wi in zip(delta, wald, strict=True)) / k_sel
+        except ValueError:
+            return 0.0
+
+    return statistic
 
 
 def ar_ci(
@@ -422,11 +439,14 @@ def ar_ci(
     """
     kz = len(z[0])
     grid, keep = [], []
+    if steps <= 0:
+        return {"grid": grid, "keep": keep, "kz": kz, "f_crit": f_crit}
+    x = [zi + wi for zi, wi in zip(z, w, strict=True)]
+    wald = _wald_sub_design(x, clusters, kz)
     for s in range(steps):
         b0 = lo + (hi - lo) * s / (steps - 1) if steps > 1 else lo
         e = [yi - di * b0 for yi, di in zip(y, d, strict=True)]
-        x = [zi + wi for zi, wi in zip(z, w, strict=True)]
-        f = _wald_sub(e, x, clusters, kz)
+        f = wald(e)
         grid.append(round(b0, 4))
         keep.append(f < f_crit)
     return {"grid": grid, "keep": keep, "kz": kz, "f_crit": f_crit}
@@ -464,18 +484,21 @@ def wild_ar_ci(
     keys = list(groups)
     x = [zi + wi for zi, wi in zip(z, w, strict=True)]
     grid, keep, crits = [], [], []
+    if steps > 0:
+        wald = _wald_sub_design(x, clusters, kz)
+        restricted_normal = xtx(w)
     for s in range(steps):
         b0 = lo + (hi - lo) * s / (steps - 1) if steps > 1 else lo
         e = [yi - di * b0 for yi, di in zip(y, d, strict=True)]
-        f_obs = _wald_sub(e, x, clusters, kz)
-        g0 = solve(xtx(w), xty(w, e))
+        f_obs = wald(e)
+        g0 = solve(restricted_normal, xty(w, e))
         fit0 = predict(w, g0)
         r0 = [ei - fh for ei, fh in zip(e, fit0, strict=True)]
         f_stars = []
         for _ in range(reps):
             v = {g: 1.0 if rng.random() < 0.5 else -1.0 for g in keys}
             e_star = [fh + v[clusters[i]] * r0[i] for i, fh in enumerate(fit0)]
-            f_stars.append(_wald_sub(e_star, x, clusters, kz))
+            f_stars.append(wald(e_star))
         f_stars.sort()
         crit = f_stars[min(reps - 1, int((1 - alpha) * reps))]
         grid.append(round(b0, 4))

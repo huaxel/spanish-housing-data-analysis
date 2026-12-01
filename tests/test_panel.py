@@ -329,3 +329,14 @@ def test_wild_ar_ci_covers_truth_and_deterministic():
     assert r1["set"][0] <= 2.0 <= r1["set"][1]
     assert len(r1["grid"]) == 9 and len(r1["keep"]) == 9 and len(r1["crit_95"]) == 9
     assert all(c > 0 for c in r1["crit_95"])
+
+
+def test_wild_ar_preserves_multi_instrument_reference():
+    from spanish_housing import ols as ols_mod
+
+    y, d, w, z, cl = _iv_dgp(n=120, ncl=12, seed=3)
+    z = [[row[0], float((i * i + 3 * i) % 17)] for i, row in enumerate(z)]
+    result = ols_mod.wild_ar_ci(y, d, w, z, cl, 0, 4, steps=9, reps=99, seed=11)
+    # Recorded with the original full-sandwich implementation and these draws.
+    assert result["crit_95"] == [5.9, 5.955, 7.262, 8.721, 2.952, 6.255, 8.815, 16.71, 7.359]
+    assert result["keep"] == [False, False, False, True, True, False, False, False, False]
