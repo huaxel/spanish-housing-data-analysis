@@ -1,4 +1,4 @@
-.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers europe europe-refresh external-claims proh-households chart-provenance stock-rent verify audit audit-docs backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify wasm-paths-check evidence-build-current clean
+.PHONY: sync test lint fetch register-export geo build analysis analysis-serial inference deficit profile-income rental-registers europe europe-refresh external-claims proh-households chart-provenance stock-rent verify audit audit-docs gates backup restore dashboard evidence-install evidence-dev-scaffold _evidence-dev _evidence-build evidence-dev evidence-build evidence-smoke evidence-smoke-browser evidence-smoke-profile evidence-smoke-deficit evidence-smoke-provenance evidence-smoke-municipal-comparison evidence-smoke-purchase evidence-smoke-uncertainty evidence-smoke-stock wasm-verify wasm-paths-check evidence-build-current clean
 
 sync:
 	uv sync --group dev
@@ -219,7 +219,19 @@ inference:
 # the marts. `build` rebuilds those marts and they are not byte-stable, so
 # verify's --check fails on a clean run unless they are regenerated in between
 # (measured 2026-11-29: build then verify went red on both).
-gates: lint fetch build analysis rental-registers proh-households verify audit test
+# One $(MAKE) invocation per stage: under -j (or an inherited MAKEFLAGS) the
+# sibling prerequisites above could interleave, so each stage runs sequentially
+# and the first failure stops the gate. Standalone `make <stage>` is unchanged.
+gates:
+	$(MAKE) lint
+	$(MAKE) fetch
+	$(MAKE) build
+	$(MAKE) analysis
+	$(MAKE) rental-registers
+	$(MAKE) proh-households
+	$(MAKE) verify
+	$(MAKE) audit
+	$(MAKE) test
 
 dashboard:
 	uv run python scripts/render_preview.py
@@ -409,20 +421,45 @@ evidence-smoke-stock:
 	bash scripts/smoke_stock.sh
 
 # Local-only copy of data/ (git-ignored, publisher data). Override the
-# destination with BACKUP_DIR=/path/to/dir. Restore with:
-#   make restore FILE=<tarball>   (re-verifies after unpacking)
-BACKUP_DIR ?= $(HOME)/backups/spanish-housing
-BACKUP_FILE = $(BACKUP_DIR)/spanish-housing-data-$(shell date +%F).tar.gz
+# destination with BACKUP_DIR=/path/to/dir (or BACKUP_FILE=<full path>).
+# Restore with:
+#   make restore FILE=<tarball>
+# backup writes a private temp archive beside the destination and atomically
+# replaces the previous one only after validating it end to end; restore
+# validates the archive, stages into a private directory, re-verifies the
+# candidate (verify_data.py --data-dir) and only then swaps it in, keeping
+# the old tree in a named recovery dir under the git-ignored
+# artifacts/data-archive/ state directory.
+# A variable the user did not set gets a trusted default, expanded by Make
+# itself at parse time (the `origin ... undefined` branches). The previous
+# `?=` default left the unexpanded text `$(HOME)/...` in the variable, so
+# `$(value BACKUP_DIR)` exported the literal `$(HOME)` instead of the real
+# home. A variable the user did set — command line or environment — is kept
+# verbatim: `$(value ...)` copies the raw override text without Make
+# expanding any expression in it, the exports are scoped to the
+# backup/restore targets only (no other recipe sees archive paths), and the
+# recipes read the values back as environment data ($$VAR), never as
+# interpolated shell source — spaces, quotes and literal $ in
+# BACKUP_DIR/BACKUP_FILE/FILE/DATA_DIR are safe.
+ifeq ($(origin BACKUP_DIR),undefined)
+BACKUP_DIR := $(HOME)/backups/spanish-housing
+endif
+ifeq ($(origin DATA_DIR),undefined)
+DATA_DIR := data
+endif
+backup: export DATA_DIR_ENV := $(value DATA_DIR)
+backup: export BACKUP_DIR_ENV := $(value BACKUP_DIR)
+backup: export BACKUP_FILE_ENV := $(value BACKUP_FILE)
+restore: export DATA_DIR_ENV := $(value DATA_DIR)
+restore: export ARCHIVE_FILE_ENV := $(value FILE)
 
 backup:
-	mkdir -p $(BACKUP_DIR)
-	tar -czf $(BACKUP_FILE) data/
-	@echo "wrote $(BACKUP_FILE)"
+	@dest=$${BACKUP_FILE_ENV:-"$$BACKUP_DIR_ENV/spanish-housing-data-$$(date +%F).tar.gz"}; \
+	  uv run python scripts/data_archive.py backup --data-dir "$$DATA_DIR_ENV" --dest "$$dest"
 
 restore:
-	@if [ -z "$(FILE)" ]; then echo "usage: make restore FILE=<tarball>"; exit 1; fi
-	tar -xzf $(FILE)
-	uv run python scripts/verify_data.py
+	@if [ -z "$$ARCHIVE_FILE_ENV" ]; then echo "usage: make restore FILE=<tarball>"; exit 1; fi
+	@uv run python scripts/data_archive.py restore --archive "$$ARCHIVE_FILE_ENV" --data-dir "$$DATA_DIR_ENV"
 
 # Opt-in public release of the ZMRT treatment register. Deliberately NOT part
 # of any default target: --license is required, because the repo's license is

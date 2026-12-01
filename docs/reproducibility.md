@@ -52,7 +52,41 @@ make gates   # lint -> fetch -> build -> analysis -> rental-registers ->
   revised, so a stale snapshot means `make fetch` may not reproduce bytes.
 - `make backup` / `make restore FILE=` — timestamped tarball of `data/`
   (git-ignored, not redistributable) under `~/backups/spanish-housing`
-  (`BACKUP_DIR=` overrides); restore re-runs verify after unpacking.
+  (`BACKUP_DIR=` or `BACKUP_FILE=` override the destination; `DATA_DIR=`
+  overrides the data tree for testing). These are local, trusted archives:
+  the staged DuckDB verification is a correctness check, not a security
+  sandbox. `backup` writes a private (0600) temporary archive beside the
+  destination and atomically replaces the previous one only after reading
+  the finished archive end to end — the complete gzip stream through its
+  CRC32/ISIZE trailer plus every member's contents — so an interrupted run
+  leaves the last good backup byte-identical (disk space and a single
+  writer are preconditions). `restore` validates the archive the same way,
+  unpacks into a private staging directory preserving archived permission
+  bits (masked to 0777, so no setuid/setgid and no widening of private
+  files), re-runs `scripts/verify_data.py --data-dir` against the
+  candidate, and only then swaps it in: the previous tree is moved to a
+  named recovery directory (reported on success, deleted only by hand) and
+  the candidate moved into place, with rollback on install failure. Restores
+  assume a quiescent `data/` — writers must be stopped first — and need
+  extra disk for the staged copy plus the recovery tree. Lock, staging and
+  recovery live in a private archive-state directory (`artifacts/data-archive/`
+  for the default in-repo `data/`, so they never appear in `git status`; a
+  `.<data>.archive-state/` sibling for data trees outside the repo,
+  derived from the resolved data path so aliases of one tree share a
+  single lock); a flock on its `lock` file refuses concurrent
+  backup/restore of the same data directory, and a symlinked lock path is
+  refused. Before anything is created, chmod-ed or staged, both commands
+  refuse a live tree that is a symlink (dangling links included), not a
+  directory, or a mountpoint; a data directory that is the repository
+  root or one of its ancestors; an archive state that would sit inside
+  the live tree or behind a symlinked path component; and a state
+  directory on a different filesystem from the live tree (the rename-based
+  swap could not run). If interrupted between the two renames, move the
+  recovery directory back manually. Paths are passed as environment data
+  via target-specific `$(value ...)` exports (unset variables get
+  Make-expanded trusted defaults, user overrides stay verbatim), never
+  interpolated as shell code, so spaces, quotes and literal `$` in
+  `BACKUP_DIR`/`BACKUP_FILE`/`FILE` are safe.
 - `make audit` — every value claim in `scripts/audit_claims.py` (mart queries,
   committed model outputs, probes, and the catalonia/microsim/claim-ledger
   artifacts) re-checked, plus 36 model-freshness checks (each estimator output must postdate its script, `ols.py`, and the inputs it actually reads — `marts.duckdb` for the marts-based ones, the raw hipotecas/valor files for the quarterly panel, `bartik_predicted.json` for the IV + Saiz outputs, the committed terrain JSONs for the Saiz family); a green audit can no longer pass on stale model numbers; fails

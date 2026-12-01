@@ -1,8 +1,10 @@
-"""Count-only readiness audit for the pinned annual ZMRT design.
+"""Count-only readiness audit for the annual ZMRT design.
 
 Run: uv run python explorations/zmrt_readiness.py
-No effects, downloads, or changes to the registered verdict. Comparison counts
-are provisional until every relevant designation has been linked to an INE code.
+Audits the pinned register by default; a byte-identical copy at another path
+is reported as a scratch candidate, not as the pinned input. No effects,
+downloads, or changes to the registered verdict. Comparison counts are
+provisional until every relevant designation has been linked to an INE code.
 """
 
 from __future__ import annotations
@@ -117,11 +119,38 @@ def support(keys, register):
     }
 
 
-def run(register_path: Path = REGISTER):
+def run(register_path: Path | None = None):
+    if register_path is None:
+        register_path = REGISTER
+    register_path = Path(register_path)
     register = pq.read_table(register_path).to_pylist()
+    # The role describes which source was selected, not a cryptographic
+    # certification: byte-identical copies at other paths are scratch candidates.
+    role = (
+        "estimator_snapshot"
+        if register_path.resolve() == REGISTER.resolve()
+        else "scratch_candidate"
+    )
+    warning = "Missing designations can contaminate apparent controls."
+    note = (
+        f"Pinned inputs only. {warning}"
+        if role == "estimator_snapshot"
+        else f"Scratch candidate inputs, not the estimator snapshot. {warning}"
+    )
+    digests = {p: ols.sha_file(str(p)) for p in (register_path, *OUTCOMES.values())}
+    # Key by basename; on a collision (e.g. the register basename matching an
+    # outcome filename in another directory) the register digest stays
+    # available separately under register.sha256, so no absolute paths.
+    inputs = {p.name: digests[p] for p in OUTCOMES.values()}
+    inputs.setdefault(register_path.name, digests[register_path])
     return {
-        "note": "Pinned inputs only. Missing designations can contaminate apparent controls.",
-        "inputs": {p.name: ols.sha_file(str(p)) for p in (register_path, *OUTCOMES.values())},
+        "note": note,
+        "register": {
+            "role": role,
+            "name": register_path.name,
+            "sha256": digests[register_path],
+        },
+        "inputs": inputs,
         "thresholds": {"treated_pairs": MIN_TREATED, "control_pairs": MIN_CONTROLS},
         "outcomes": {
             "serpavi": support(did.load_rent_panel(did.RENT_MEASURES["serpavi"]), register),

@@ -14,7 +14,15 @@ import duckdb  # noqa: E402
 
 from fix_build_meta import DESCRIPTION_WINDOWS, DESCRIPTIONS  # noqa: E402
 from spanish_housing import manifest  # noqa: E402
-from spanish_housing.data_paths import MANIFEST, MARTS_DB, PROCESSED  # noqa: E402
+
+# Default data paths, defined here rather than imported from
+# spanish_housing.data_paths: that module creates data/raw and data/processed
+# at import time, and a staged verification (--data-dir) on a checkout with
+# no live data/ must not create one.
+DATA = ROOT / "data"
+MANIFEST = DATA / "input_manifest.json"
+PROCESSED = DATA / "processed"
+MARTS_DB = PROCESSED / "marts.duckdb"
 
 # Routes whose meta description states the national span, not a narrower window.
 FRONT_DOOR_META = ("index.html", "ccaa/index.html", "reportaje/index.html")
@@ -52,10 +60,7 @@ def front_door_span(span: str) -> list[str]:
     return problems
 
 
-WINDOW_DBS = {"marts": MARTS_DB, "access": PROCESSED / "housing_access.duckdb"}
-
-
-def description_windows() -> list[str]:
+def description_windows(window_dbs: dict[str, Path]) -> list[str]:
     """Check each narrower-window meta description against the table behind it.
 
     `front_door_span` covers the national span. Pages whose panel has a shorter
@@ -66,7 +71,7 @@ def description_windows() -> list[str]:
     conns: dict[str, duckdb.DuckDBPyConnection] = {}
     try:
         for route, (db, relation, column) in DESCRIPTION_WINDOWS.items():
-            path = WINDOW_DBS.get(db)
+            path = window_dbs.get(db)
             if path is None:
                 problems.append(f"{route} names unknown database {db!r}")
                 continue
@@ -93,12 +98,29 @@ def description_windows() -> list[str]:
     return problems
 
 
-def main() -> int:
-    if not MANIFEST.exists():
-        print("no data/input_manifest.json — run make fetch")
+def run(data_dir: Path | None = None) -> int:
+    """Verify against live data/, or against a staged candidate via data_dir.
+
+    With data_dir, every data pin, mart, coverage and window DB refers to the
+    candidate; the source tree stays the root for tracked prose and the
+    allowlisted outside-data pin (see manifest.OUTSIDE_DATA_PINS).
+    """
+    manifest_path = data_dir / "input_manifest.json" if data_dir else MANIFEST
+    marts_db = data_dir / "processed" / "marts.duckdb" if data_dir else MARTS_DB
+    processed = data_dir / "processed" if data_dir else PROCESSED
+    window_dbs = {"marts": marts_db, "access": processed / "housing_access.duckdb"}
+    if not manifest_path.exists():
+        print(f"no {manifest_path} — run make fetch")
         return 1
-    man = manifest.load()
-    missing, mismatched = manifest.check(man.get("sha256", {}))
+    man = manifest.load(manifest_path)
+    if data_dir is not None:
+        # A staged candidate must carry a real pin mapping; the archive
+        # wrapper checks this too, but --data-dir rejects it on its own.
+        sha = man.get("sha256")
+        if not isinstance(sha, dict) or not sha:
+            print(f"FAIL {manifest_path}: sha256 mapping missing, empty or not an object")
+            return 1
+    missing, mismatched = manifest.check(man.get("sha256", {}), data_root=data_dir)
     if missing or mismatched:
         print(f"FAIL missing={missing} mismatched={mismatched}")
         return 1
@@ -114,10 +136,10 @@ def main() -> int:
                 f"WARNING: snapshot is {age}d old (> {warn_days}d) — "
                 "re-run make fetch to refresh (upstream tables get revised)"
             )
-    if not MARTS_DB.exists():
+    if not marts_db.exists():
         print("marts.duckdb absent — run make build")
         return 1
-    con = duckdb.connect(str(MARTS_DB), read_only=True)
+    con = duckdb.connect(str(marts_db), read_only=True)
     prov = con.execute(
         "SELECT COUNT(*), COUNT(DISTINCT cpro), MIN(anyo), MAX(anyo), "
         "SUM(CASE WHEN poblacion IS NULL OR viviendas_total IS NULL "
@@ -588,7 +610,7 @@ def main() -> int:
         "SELECT COUNT(*) FROM mart_provincia_anual WHERE anyo=2001 AND hogares_2001_proxy IS NULL"
     ).fetchone()[0]
     assert px01 == 0, "2001 proxy households must be complete (51 provincias)"
-    assert (PROCESSED / "coverage.json").exists(), "coverage.json missing"
+    assert (processed / "coverage.json").exists(), "coverage.json missing"
     nat = con.execute(
         "SELECT MIN(anyo), MAX(anyo) FROM mart_ccaa_anual WHERE ccaa = 'Nacional'"
     ).fetchone()
@@ -606,7 +628,7 @@ def main() -> int:
         f"front-door coverage: {span} "
         f"({len(FRONT_DOOR_FOOTERS)} footers, {len(FRONT_DOOR_META)} meta descriptions)"
     )
-    stale_windows = description_windows()
+    stale_windows = description_windows(window_dbs)
     if stale_windows:
         for problem in stale_windows:
             print(f"FAIL {problem}")
@@ -617,6 +639,20 @@ def main() -> int:
     )
     print("verify OK")
     return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--data-dir",
+        type=Path,
+        default=None,
+        help="verify a staged candidate data directory instead of the live data/",
+    )
+    args = parser.parse_args(argv)
+    return run(args.data_dir)
 
 
 if __name__ == "__main__":

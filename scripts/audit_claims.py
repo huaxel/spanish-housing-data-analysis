@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import duckdb  # noqa: E402
 
-from spanish_housing import ols  # noqa: E402
+from spanish_housing import model_freshness, ols  # noqa: E402
 from spanish_housing.data_paths import PROCESSED, RAW  # noqa: E402
 
 con = duckdb.connect(str(PROCESSED / "marts.duckdb"), read_only=True)
@@ -209,6 +209,176 @@ MODEL_FRESHNESS = [
     ),
 ]
 
+# Required data inputs per registered output, derived from each producer's
+# own metadata construction (the model_meta / explicit equivalent call in
+# the estimator script), never from the output JSON. The freshness gate must
+# know what each producer should have pinned before it trusts the artifact's
+# `data_sha`: a missing key, an empty object, or an incomplete mapping must
+# fail even when the declared hashes match. Synthetic outputs declare an
+# explicit empty tuple. Repeated registrations of one output share a key, so
+# they agree by construction; check_freshness asserts the mapping covers
+# exactly the registered outputs before the audit loop runs.
+EXPECTED_DATA_INPUTS: dict[str, tuple[str, ...]] = {
+    "explorations/iv_results.json": (
+        "data/processed/marts.duckdb",
+        "artifacts/bartik_predicted.json",
+    ),
+    "explorations/panel_saiz_results.json": (
+        "data/processed/marts.duckdb",
+        "artifacts/bartik_predicted.json",
+        "explorations/saiz_probe_results.json",
+    ),
+    "artifacts/panel_provincial.json": ("data/processed/marts.duckdb",),
+    "artifacts/panel_adjusted.json": ("data/processed/marts.duckdb",),
+    "artifacts/panel_tourist.json": ("data/processed/marts.duckdb",),
+    "artifacts/panel_quarterly.json": (
+        "data/raw/hipotecas_ccaa.json",
+        "data/raw/hipotecas_rates.json",
+        "data/raw/valor_tasado.csv",
+    ),
+    "artifacts/wild_ar_bust.json": (
+        "data/processed/marts.duckdb",
+        "artifacts/bartik_predicted.json",
+        "explorations/iv_migration.py",
+    ),
+    "artifacts/tourist_inversion.json": (
+        "data/processed/marts.duckdb",
+        "artifacts/panel_tourist.json",
+    ),
+    "artifacts/cadastre_eras.json": ("data/processed/stock.duckdb",),
+    "artifacts/cadastre_age_rent.json": (
+        "data/processed/stock.duckdb",
+        "data/processed/marts.duckdb",
+    ),
+    "artifacts/cadastre_era_rehab.json": (
+        "data/processed/stock.duckdb",
+        "data/processed/marts.duckdb",
+    ),
+    "artifacts/zmrt_national.json": (
+        "data/raw/parquet/serpavi_municipal.parquet",
+        "data/processed/zmrt_municipios.parquet",
+        "data/processed/catalonia_rent_control.parquet",
+    ),
+    # Synthetic data: the producer intentionally pins no inputs, and must say
+    # so with an explicit empty map rather than omitting the key.
+    "artifacts/zmrt_calibration.json": (),
+    "artifacts/cadastre_era_quality.json": (
+        "data/processed/stock.duckdb",
+        "data/processed/marts.duckdb",
+    ),
+    "artifacts/cadastre_era_surface.json": ("data/processed/stock.duckdb",),
+    "artifacts/cadastre_vacancy_alignment.json": (
+        "data/processed/stock.duckdb",
+        "data/processed/marts.duckdb",
+    ),
+    "artifacts/cadastre_household_alignment.json": (
+        "data/processed/stock.duckdb",
+        "data/processed/marts.duckdb",
+        "data/processed/sevilla_2021.duckdb",
+    ),
+    "artifacts/cadastre_capitals.json": (
+        "data/processed/stock_capitals.duckdb",
+        "data/processed/stock.duckdb",
+    ),
+    "artifacts/province_inventory.json": ("data/raw/cadastre_sevilla_feed.xml",),
+    "artifacts/cadastre_province.json": (
+        "data/processed/stock_province.duckdb",
+        "data/processed/sevilla_2021.duckdb",
+    ),
+    "artifacts/cadastre_malaga_barrios.json": ("data/processed/stock_capitals.duckdb",),
+    "artifacts/cadastre_granada_distritos.json": ("data/processed/stock_capitals.duckdb",),
+    "artifacts/censo_vintage.json": ("data/processed/marts.duckdb",),
+    "artifacts/tourist_rents.json": (
+        "data/processed/marts.duckdb",
+        "data/raw/parquet/turisticas_counts.parquet",
+    ),
+    "artifacts/ratio_ccaa.json": ("data/processed/marts.duckdb",),
+    "artifacts/serpavi_analysis.json": ("data/processed/marts.duckdb",),
+    "artifacts/municipios_nacional.json": ("data/processed/marts.duckdb",),
+    "artifacts/barrios_bcn_yield.json": ("data/processed/marts.duckdb",),
+    "artifacts/desahucios_renta.json": ("data/processed/marts.duckdb",),
+    "artifacts/madrid_vacancy_terrain.json": (
+        "data/processed/marts.duckdb",
+        "explorations/saiz_municipal_mad.json",
+    ),
+    "explorations/panel_saiz_municipal_results.json": (
+        "data/processed/marts.duckdb",
+        "explorations/saiz_municipal_bcn.json",
+    ),
+    "explorations/panel_saiz_madrid_results.json": (
+        "data/processed/marts.duckdb",
+        "explorations/saiz_municipal_mad.json",
+    ),
+    "artifacts/hypothesis_01.json": ("data/processed/marts.duckdb",),
+    "artifacts/deficit_vivienda.json": (
+        "data/processed/marts.duckdb",
+        "data/raw/parquet/mivau_terminadas.parquet",
+        "data/raw/parquet/ecp_hog_prov.parquet",
+    ),
+    "artifacts/catalonia_rent_control.json": ("data/processed/catalonia_rent_control.parquet",),
+    "artifacts/ecv_microsim.json": ("data/raw/ine_ecv_2025.zip",),
+    "artifacts/claim_ledger.json": (
+        "data/processed/marts.duckdb",
+        "data/processed/deficit.duckdb",
+        "artifacts/catalonia_rent_control.json",
+        "artifacts/panel_tourist.json",
+        "artifacts/tourist_rents.json",
+        "artifacts/serpavi_deposit_contrast.json",
+        "artifacts/zmrt_national.json",
+    ),
+    "artifacts/irav.json": ("data/raw/parquet/irav.parquet",),
+    "artifacts/ipva_rent_index.json": (
+        "data/raw/parquet/ipva_municipal.parquet",
+        "data/processed/marts.duckdb",
+        "src/spanish_housing/rank_stats.py",
+    ),
+    "artifacts/proh_households.json": (
+        "data/raw/parquet/proh_hogares.parquet",
+        "data/raw/parquet/ecp_hog_ccaa.parquet",
+        "data/processed/marts.duckdb",
+    ),
+    "artifacts/ecp_households.json": (
+        "data/raw/ecp_hog_ccaa.json",
+        "data/raw/ecp_hog_prov.json",
+        "data/raw/ecp_family_population.json",
+        "data/raw/parquet/parque_viviendas.parquet",
+        "data/raw/parquet/mivau_terminadas.parquet",
+        "src/spanish_housing/ecp.py",
+    ),
+    "artifacts/vut_stock.json": (
+        "data/raw/parquet/vut_municipal.parquet",
+        "evidence/static/geo/municipios.geojson",
+    ),
+    "artifacts/vut_rent_overlap.json": (
+        "data/raw/parquet/vut_municipal.parquet",
+        "data/raw/parquet/ipva_municipal.parquet",
+        "data/processed/marts.duckdb",
+        "src/spanish_housing/rank_stats.py",
+    ),
+    "artifacts/occupancy_catalonia.json": (
+        "data/raw/cat_incasol_mediacio_municipis.xlsx",
+        "data/raw/cat_incasol_mediacio_catalunya.xlsx",
+        "data/raw/cat_incasol_mediacio_vigents_municipis.xlsx",
+        "data/raw/cat_incasol_mediacio_vigents_catalunya.xlsx",
+        "data/raw/cat_incasol_temporada_mun.xlsx",
+        "data/raw/cat_incasol_temporada_catalunya.xlsx",
+        "data/raw/cat_incasol_saldos_municipis.xlsx",
+        "data/raw/cat_incasol_saldos_habitual_temporada.xlsx",
+        "data/raw/idescat_lloguers_registre_2017.ssv",
+        "data/raw/idescat_lloguers_registre_2024.ssv",
+        "data/raw/idescat_lloguers_registre_2025.ssv",
+    ),
+    "artifacts/serpavi_deposit_contrast.json": (
+        "data/processed/marts.duckdb",
+        "artifacts/occupancy_catalonia.json",
+    ),
+    "artifacts/vut_seasonal_deposits.json": (
+        "data/raw/parquet/vut_municipal.parquet",
+        "artifacts/occupancy_catalonia.json",
+    ),
+    "artifacts/availability_split.json": ("data/processed/marts.duckdb",),
+}
+
 
 def _model_output(rel: str) -> dict:
     """Load a model-output JSON, failing with guidance when absent.
@@ -229,6 +399,11 @@ def _model_output(rel: str) -> dict:
 
 def check_freshness() -> int:
     """Fail when a model output predates its code or data. Returns failures."""
+    coverage = model_freshness.contract_coverage_problems(
+        [rel_json for _, rel_json, _ in MODEL_FRESHNESS], EXPECTED_DATA_INPUTS
+    )
+    if coverage:
+        raise AssertionError("freshness input contract out of sync: " + "; ".join(coverage))
     failures = 0
     ols_sha = ols.sha_file(str(Path(ols.__file__)))
     for label, rel_json, rel_script in MODEL_FRESHNESS:
@@ -240,9 +415,10 @@ def check_freshness() -> int:
             )
             failures += 1
             continue
-        meta = json.loads(p.read_text()).get("_meta")
-        if not meta:
-            print(f"[FAIL] {label}: {rel_json} has no _meta key — re-run {rel_script}")
+        doc = json.loads(p.read_text())
+        meta = doc.get("_meta") if isinstance(doc, dict) else None
+        if not isinstance(meta, dict) or not meta:
+            print(f"[FAIL] {label}: {rel_json} has no usable _meta mapping — re-run {rel_script}")
             failures += 1
             continue
         ok = True
@@ -257,16 +433,25 @@ def check_freshness() -> int:
         ):
             print(f"[FAIL] {label}: src/spanish_housing/wild_grid.py changed since output — re-run")
             ok = False
-        for rel_data, want in (meta.get("data_sha") or {}).items():
-            if not (ROOT / rel_data).exists():
+        # Single tested path: check_input_hashes validates the declared key
+        # set first and only then touches the filesystem via the callbacks,
+        # so invalid metadata (missing/wrong-type/partial/extra keys) never
+        # reads any declared path.
+        problems = model_freshness.check_input_hashes(
+            meta,
+            EXPECTED_DATA_INPUTS[rel_json],
+            exists=lambda rel: (ROOT / rel).exists(),
+            digest=lambda rel: ols.sha_file(str(ROOT / rel)),
+        )
+        for problem in problems:
+            if problem.endswith(" absent"):
                 print(
-                    f"[FAIL] {label}: input {rel_data} absent — run "
+                    f"[FAIL] {label}: {problem} — run "
                     "`make analysis` (or `make gates`) before auditing"
                 )
-                ok = False
-            elif ols.sha_file(str(ROOT / rel_data)) != want:
-                print(f"[FAIL] {label}: input {rel_data} changed since output — re-run")
-                ok = False
+            else:
+                print(f"[FAIL] {label}: {problem} — re-run {rel_script}")
+            ok = False
         if ok:
             print(f"[OK] {label}: output fresh vs code + data")
         failures += not ok

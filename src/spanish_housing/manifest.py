@@ -13,7 +13,15 @@ import json
 from datetime import date
 from pathlib import Path
 
-from .data_paths import MANIFEST
+ROOT = Path(__file__).resolve().parents[2]
+# Defined here rather than imported from .data_paths: importing data_paths
+# creates data/raw and data/processed at import time, and a staged
+# verification on a checkout with no live data/ must not create one.
+MANIFEST = ROOT / "data" / "input_manifest.json"
+
+# Pins that live outside data/ are code/checkout inputs, not archive members.
+# A staged candidate may still be checked against them, but only these.
+OUTSIDE_DATA_PINS = frozenset({"evidence/static/geo/sevilla_barrios.geojson"})
 
 
 def sha256(path: Path) -> str:
@@ -24,10 +32,11 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def load() -> dict:
-    if not MANIFEST.exists():
+def load(path: Path | None = None) -> dict:
+    manifest_path = path if path is not None else MANIFEST
+    if not manifest_path.exists():
         return {"snapshot_date": None, "sha256": {}, "sources": {}}
-    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+    return json.loads(manifest_path.read_text(encoding="utf-8"))
 
 
 def record(relative_path: str, source: dict) -> None:
@@ -61,12 +70,27 @@ def snapshot_age_days(man: dict, today: date | None = None) -> int | None:
         return None
 
 
-def check(expected: dict[str, str]) -> tuple[list[str], list[str]]:
-    """Return (missing, mismatched) relative paths vs current bytes."""
+def check(expected: dict[str, str], data_root: Path | None = None) -> tuple[list[str], list[str]]:
+    """Return (missing, mismatched) relative paths vs current bytes.
+
+    With data_root (a staged candidate's data directory), data/ pins resolve
+    against it; pins outside data/ resolve against the repo root and only if
+    listed in OUTSIDE_DATA_PINS. Absolute paths and escapes are rejected.
+    """
     missing, mismatched = [], []
     root = Path(__file__).resolve().parents[2]
     for rel, digest in expected.items():
-        p = root / rel
+        p = Path(rel)
+        if p.is_absolute() or ".." in p.parts:
+            raise ValueError(f"unsafe manifest pin: {rel!r}")
+        if data_root is not None and (rel == "data" or rel.startswith("data/")):
+            p = data_root / Path(rel).relative_to("data")
+        elif data_root is not None:
+            if rel not in OUTSIDE_DATA_PINS:
+                raise ValueError(f"manifest pin outside data/ is not allowed: {rel!r}")
+            p = root / rel
+        else:
+            p = root / rel
         if not p.exists():
             missing.append(rel)
         elif sha256(p) != digest:

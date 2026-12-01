@@ -1,8 +1,10 @@
-"""Export the national ZMRT register as a redistributable CSV.
+"""Export the pinned ZMRT estimator snapshot as a redistributable CSV.
 
 Reads data/processed/zmrt_municipios.parquet (written by
 scripts/fetch_zmrt_national.py on `make fetch`) and writes a tidy
-one-row-per-municipality CSV plus a JSON metadata sidecar.
+one-row-per-municipality CSV plus a JSON metadata sidecar. The snapshot
+covers the pinned Catalan BOE resolutions only; it is not a national
+census of designations, and the sidecar says so explicitly.
 
 **Publication is gated on an explicit license argument.** The repo's README
 currently says "code license TBD — ask before reusing", so this script refuses
@@ -45,6 +47,16 @@ def reduce_rows(rows: list[dict]) -> list[dict]:
     return [first[c] for c in sorted(first)]
 
 
+def coverage_of(rows: list[dict]) -> dict:
+    """Geographic/temporal coverage of the reduced rows actually written."""
+    return {
+        "regions": sorted({str(r["ccaa"]) for r in rows}),
+        "boe_ids": sorted({str(r["boe_id"]) for r in rows}),
+        "first_quarter": min(str(r["trimestre"]) for r in rows),
+        "last_quarter": max(str(r["trimestre"]) for r in rows),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument(
@@ -64,6 +76,11 @@ def main() -> None:
         raise SystemExit("zmrt_municipios.parquet not built — run make fetch first")
 
     rows = reduce_rows(pq.read_table(SRC).to_pylist())
+    if not rows:
+        raise SystemExit(
+            "refusing to export: the reduced register has zero rows; "
+            "an empty CSV would look like a successful export"
+        )
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     csv_path = out.with_suffix(".csv")
@@ -84,9 +101,15 @@ def main() -> None:
         "quarter_convention": "quarter of the BOE resolution date (fecha_disposicion)",
         "provenance": "BOE quarterly resolutions under Ley 12/2023 art. 18, pinned by hash",
         "regenerate": "make fetch && python scripts/export_register.py --license <spdx>",
+        "register_role": "estimator_snapshot",
+        "nationally_complete": False,
+        "coverage": coverage_of(rows),
         "caveats": [
             "Declarations can be extended or withdrawn; this export keeps the first quarter only.",
             "Quarter assigned by resolution date, not declaration date (see design note).",
+            "Absence of a municipality from this CSV is not evidence that it was never designated.",
+            "coverage lists the BOE resolutions represented in this earliest-quarter CSV; "
+            "it is not a census of all source declarations.",
         ],
     }
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

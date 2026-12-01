@@ -1318,3 +1318,131 @@ def test_expanded_register_preserves_partial_scope_without_touching_pins(registe
     assert exc.value.code == 2
     run("--boe-dir", boe_dir, "--check")
     assert output.read_bytes() == before
+
+
+def _reference_path(boe_dir):
+    return boe_dir.parent / "catalonia_rent_control.parquet"
+
+
+@pytest.mark.parametrize("args", [[], ["--offline"], ["--check"]])
+def test_wave_crosscheck_required_refuses_without_reference(register_cli, args):
+    run, boe_dir, output = register_cli
+    run()
+    before = output.read_bytes()
+    _reference_path(boe_dir).unlink()
+    with pytest.raises(SystemExit, match="catalonia_rent_control.parquet") as exc:
+        run(*args)
+    assert "fetch_catalonia_rent_control" in str(exc.value)
+    assert output.read_bytes() == before
+
+
+@pytest.mark.parametrize("args", [[], ["--offline"], ["--check"]])
+def test_wave_crosscheck_required_creates_no_output_without_reference(register_cli, args):
+    run, boe_dir, output = register_cli
+    _reference_path(boe_dir).unlink()
+    assert not output.exists()
+    with pytest.raises(SystemExit, match="catalonia_rent_control.parquet"):
+        run(*args)
+    assert not output.exists()
+
+
+def test_wave_crosscheck_scratch_reports_skip_without_reference(register_cli, capsys):
+    run, boe_dir, output = register_cli
+    run()
+    before = output.read_bytes()
+    _reference_path(boe_dir).unlink()
+    scratch = boe_dir / "candidate.parquet"
+    run("--boe-dir", boe_dir, "--output", scratch)
+    assert "crosscheck skipped" in capsys.readouterr().out
+    # The partial scope stays in the scratch register; estimator bytes unchanged.
+    result = zmrt.pq.read_table(scratch).to_pylist()
+    assert [(r["codigo"], r["partial_scope"]) for r in result] == [
+        ("08001", []),
+        ("08020", []),
+        ("01059", ["excepto la zona rural"]),
+    ]
+    assert output.read_bytes() == before
+    run("--boe-dir", boe_dir, "--check")
+    assert "crosscheck skipped" in capsys.readouterr().out
+    assert output.read_bytes() == before
+
+
+def test_wave_crosscheck_mismatched_reference_refuses_writes(register_cli):
+    run, boe_dir, output = register_cli
+    run()
+    before = output.read_bytes()
+    scratch = boe_dir / "candidate.parquet"
+    scratch.hardlink_to(output)
+    scratch_before = scratch.read_bytes()
+    # Same counts, swapped wave assignments.
+    zmrt.pq.write_table(
+        zmrt.pa.table({"codi": ["08001", "08020"], "wave": [2, 1]}),
+        _reference_path(boe_dir),
+    )
+    with pytest.raises(SystemExit, match="wave codes differ"):
+        run()
+    assert output.read_bytes() == before
+    with pytest.raises(SystemExit, match="wave codes differ"):
+        run("--boe-dir", boe_dir, "--output", scratch)
+    assert output.read_bytes() == before
+    assert scratch.read_bytes() == scratch_before
+    with pytest.raises(SystemExit, match="wave codes differ"):
+        run("--boe-dir", boe_dir, "--check")
+    assert output.read_bytes() == before
+
+
+def test_wave_crosscheck_malformed_reference_is_not_ignored(register_cli):
+    run, boe_dir, output = register_cli
+    run()
+    before = output.read_bytes()
+    _reference_path(boe_dir).write_bytes(b"not a parquet file")
+    with pytest.raises(zmrt.pa.ArrowInvalid):
+        run()
+    assert output.read_bytes() == before
+    # Scratch mode reads the same reference and must fail the same way.
+    scratch = boe_dir / "candidate.parquet"
+    with pytest.raises(zmrt.pa.ArrowInvalid):
+        run("--boe-dir", boe_dir, "--output", scratch)
+    assert not scratch.exists()
+    with pytest.raises(zmrt.pa.ArrowInvalid):
+        run("--boe-dir", boe_dir, "--check")
+    assert output.read_bytes() == before
+
+
+def test_wave_crosscheck_scratch_propagates_stat_errors(register_cli, monkeypatch):
+    # A failed metadata lookup (permission/I/O) must not be treated as a
+    # missing reference: stat is mocked to fail only for the reference path.
+    run, boe_dir, output = register_cli
+    run()
+    before = output.read_bytes()
+    ref_path = _reference_path(boe_dir)
+    real_stat = Path.stat
+
+    def fake_stat(self, *args, **kwargs):
+        if self == ref_path:
+            raise PermissionError("mocked I/O error")
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", fake_stat)
+    scratch = boe_dir / "candidate.parquet"
+    with pytest.raises(PermissionError, match="mocked I/O error"):
+        run("--boe-dir", boe_dir, "--output", scratch)
+    assert not scratch.exists()
+    assert output.read_bytes() == before
+
+
+def test_wave_crosscheck_scratch_refuses_dangling_reference_symlink(register_cli, capsys):
+    # A dangling symlink fails stat with FileNotFoundError like a missing
+    # file, but lexists sees it: refused, never reported as a skipped check.
+    run, boe_dir, output = register_cli
+    run()
+    before = output.read_bytes()
+    ref_path = _reference_path(boe_dir)
+    ref_path.unlink()
+    ref_path.symlink_to(boe_dir / "nonexistent.parquet")
+    scratch = boe_dir / "candidate.parquet"
+    with pytest.raises(SystemExit, match="dangling symlink"):
+        run("--boe-dir", boe_dir, "--output", scratch)
+    assert "crosscheck skipped" not in capsys.readouterr().out
+    assert not scratch.exists()
+    assert output.read_bytes() == before

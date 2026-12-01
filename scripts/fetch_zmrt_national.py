@@ -2,13 +2,17 @@
 
 The default (also used by ``make fetch``) rebuilds the two Catalonia waves
 from XML pinned by ``fetch_catalonia_rent_control.py``. It keeps the existing
-five-column estimator schema and checks the codes against the Catalonia table.
+five-column estimator schema and checks the codes against the Catalonia table
+built by ``fetch_catalonia_rent_control.py``; that wave reference is required
+and a missing reference refuses the run before any compare or write.
 ``--offline`` is equivalent to the default; ``--check`` compares to the
 existing estimator snapshot without writing.
 
 For research, place the official XMLs named by ALL_RESOLUTIONS in one local
 directory and pass ``--boe-dir DIR --output FILE`` (or ``--boe-dir DIR --check``
-to validate without writing). This candidate has one row per municipality and
+to validate without writing). The Catalonia wave cross-check is not performed
+in this mode when the reference is missing; the skip is reported explicitly.
+This candidate has one row per municipality and
 BOE resolution, with the effective date and any submunicipal descriptions.
 It does not replace the estimator snapshot or update raw data pins: partial
 scope needs an explicit estimator policy before national adoption.
@@ -21,6 +25,7 @@ designation. Consult the MIVAU consolidated publication for new resolutions.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import tempfile
@@ -294,12 +299,35 @@ def build(*, boe_dir: Path | None = None) -> pa.Table:
     )
 
 
-def crosscheck_catalonia(table: pa.Table) -> None:
-    """Assert the two Catalonia resolutions reproduce the pinned wave codes."""
+def crosscheck_catalonia(table: pa.Table, *, required: bool) -> None:
+    """Assert the two Catalonia resolutions reproduce the pinned wave codes.
+
+    With ``required=True`` (default build, ``--offline``, default ``--check``)
+    the wave reference produced by ``fetch_catalonia_rent_control.py`` must
+    exist; a missing reference refuses the run before any compare or write.
+    With ``required=False`` (scratch ``--boe-dir``) a missing reference is
+    reported as a skipped cross-check, never as approval.
+    """
     cat_path = PROCESSED / "catalonia_rent_control.parquet"
-    if not cat_path.exists():
+    try:
+        cat_path.stat()
+    except FileNotFoundError:
+        # A dangling symlink also fails stat with FileNotFoundError; lexists
+        # distinguishes it from a genuinely absent reference, and it is
+        # refused rather than reported as missing.
+        if os.path.lexists(cat_path):
+            raise SystemExit(
+                f"Catalonia wave reference {cat_path} is a dangling symlink; refusing"
+            ) from None
+        if required:
+            raise SystemExit(
+                f"Catalonia wave cross-check requires {cat_path}, not built; "
+                "run scripts/fetch_catalonia_rent_control.py first"
+            ) from None
         print("crosscheck skipped: catalonia_rent_control.parquet not built")
         return
+    # Other OS errors (permission, I/O) propagate; exists() would have
+    # suppressed them and treated the reference as missing.
     cat = pq.read_table(cat_path)
     pinned_w1 = {r["codi"] for r in cat.to_pylist() if r["wave"] == 1}
     pinned_w2 = {r["codi"] for r in cat.to_pylist() if r["wave"] == 2}
@@ -338,7 +366,10 @@ def main() -> None:
     ap.add_argument("--offline", action="store_true", help="rebuild from the pinned Catalonia XML")
     ap.add_argument("--check", action="store_true", help="verify without rewriting output")
     ap.add_argument(
-        "--boe-dir", type=Path, help="read all official XML files from a scratch directory"
+        "--boe-dir",
+        type=Path,
+        help="read all official XML files from a scratch directory; the Catalonia "
+        "wave cross-check is then skipped (reported) if its reference is missing",
     )
     ap.add_argument("--output", type=Path, help="write a scratch register")
     args = ap.parse_args()
@@ -354,7 +385,7 @@ def main() -> None:
         ap.error("--offline rebuilds the Catalonia snapshot and cannot be used with --boe-dir")
 
     table = build(boe_dir=args.boe_dir)
-    crosscheck_catalonia(table)
+    crosscheck_catalonia(table, required=args.boe_dir is None)
     if args.boe_dir is None:
         _require_whole_municipalities(table)
         # For these two pinned waves the resolution and effective quarters
