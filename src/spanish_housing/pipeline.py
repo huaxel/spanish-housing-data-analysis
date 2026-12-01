@@ -1,20 +1,19 @@
 """The pipeline's steps, declared once: what each script runs as, reads and writes.
 
-The analysis runner and freshness audit derive their contracts here.
-The Makefile still owns its phase lists, checked offline against this registry.
+The Makefile runner, analysis runner, and freshness audit use this registry.
 
 Pure data — no I/O at import — so tests and the audit can import it without
 the marts.
 
 A step is one command in one phase. A script that runs in several phases,
 such as `build_ecv_joint.py` (fetch, build --offline, verify --check), has
-one step per phase. Within a phase, the order of `STEPS` is the order the
-Makefile runs them; analysis steps are listed in stage order.
+one step per phase. `STEPS` is in execution order; `target` selects steps for
+a narrower Makefile recipe without changing that order.
 
 `inputs` and `outputs` are direct, repo-relative file dependencies, and so
 far only those an existing contract states: the freshness inputs, the
 analysis artifact edges, and the build-order edges the Makefile comments
-explain. Most fetch steps and all verify steps declare none yet. A step's `freshness` lists
+explain. Most fetch and verify steps declare none yet. A step's `freshness` lists
 the `(label, output)` pairs the audit's freshness gate checks; each such
 output must pin exactly the step's `inputs`.
 """
@@ -24,6 +23,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 PHASES = ("fetch", "build", "analysis", "sidecar", "verify")
+
+_RENTAL_REGISTER_INPUTS = (
+    "artifacts/occupancy_catalonia.json",
+    "artifacts/serpavi_deposit_contrast.json",
+    "artifacts/vut_seasonal_deposits.json",
+)
+_PROH_INPUTS = ("artifacts/proh_households.json", "data/raw/parquet/proh_hogares.parquet")
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,7 @@ class Step:
     freshness: tuple[tuple[str, str], ...] = ()
     # Analysis only: most jobs run in the batch after the instrument (stage 0).
     analysis_stage: int = 1
+    target: str | None = None
 
     @property
     def command(self) -> str:
@@ -96,8 +103,12 @@ STEPS: tuple[Step, ...] = (
     Step("fetch", "scripts/build_europe.py", args=("--refresh",)),
     Step("fetch", "scripts/fetch_adrh.py"),
     Step("fetch", "scripts/fetch_sevilla_income.py"),
-    Step("fetch", "scripts/build_sevilla_2021.py"),
-    Step("fetch", "scripts/fetch_cadastre_province.py"),
+    Step("fetch", "scripts/build_sevilla_2021.py", outputs=("data/processed/sevilla_2021.duckdb",)),
+    Step(
+        "fetch",
+        "scripts/fetch_cadastre_province.py",
+        inputs=("data/raw/cadastre_sevilla_feed.xml", "data/processed/sevilla_2021.duckdb"),
+    ),
     Step(
         "fetch",
         "scripts/inventory_province.py",
@@ -129,6 +140,7 @@ STEPS: tuple[Step, ...] = (
         args=("--offline",),
         inputs=("data/processed/housing_access.duckdb",),
     ),
+    # Regenerate chart provenance after fetch re-pins inputs and build rewrites marts.
     Step("build", "scripts/export_chart_provenance.py"),
     # make analysis (scripts/run_analysis.py), in stage order
     Step(
@@ -261,13 +273,14 @@ STEPS: tuple[Step, ...] = (
         outputs=("artifacts/desahucios_renta.json",),
         freshness=(("desahucios_renta", "artifacts/desahucios_renta.json"),),
     ),
-    Step("analysis", "scripts/analyze_stock_rent.py"),
+    Step("analysis", "scripts/analyze_stock_rent.py", target="stock-rent"),
     Step(
         "analysis",
         "explorations/cadastre_eras.py",
         inputs=("data/processed/stock.duckdb",),
         outputs=("artifacts/cadastre_eras.json",),
         freshness=(("cadastre_eras", "artifacts/cadastre_eras.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -275,6 +288,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock.duckdb", "data/processed/marts.duckdb"),
         outputs=("artifacts/cadastre_age_rent.json",),
         freshness=(("cadastre_age_rent", "artifacts/cadastre_age_rent.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -282,6 +296,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock.duckdb", "data/processed/marts.duckdb"),
         outputs=("artifacts/cadastre_era_rehab.json",),
         freshness=(("cadastre_era_rehab", "artifacts/cadastre_era_rehab.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -289,6 +304,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock.duckdb", "data/processed/marts.duckdb"),
         outputs=("artifacts/cadastre_era_quality.json",),
         freshness=(("cadastre_era_quality", "artifacts/cadastre_era_quality.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -296,6 +312,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock.duckdb",),
         outputs=("artifacts/cadastre_era_surface.json",),
         freshness=(("cadastre_era_surface", "artifacts/cadastre_era_surface.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -303,6 +320,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock.duckdb", "data/processed/marts.duckdb"),
         outputs=("artifacts/cadastre_vacancy_alignment.json",),
         freshness=(("cadastre_vacancy_alignment", "artifacts/cadastre_vacancy_alignment.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -316,6 +334,7 @@ STEPS: tuple[Step, ...] = (
         freshness=(
             ("cadastre_household_alignment", "artifacts/cadastre_household_alignment.json"),
         ),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -323,6 +342,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock_capitals.duckdb", "data/processed/stock.duckdb"),
         outputs=("artifacts/cadastre_capitals.json",),
         freshness=(("cadastre_capitals", "artifacts/cadastre_capitals.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -330,6 +350,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock_province.duckdb", "data/processed/sevilla_2021.duckdb"),
         outputs=("artifacts/cadastre_province.json",),
         freshness=(("cadastre_province", "artifacts/cadastre_province.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -337,6 +358,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock_capitals.duckdb",),
         outputs=("artifacts/cadastre_malaga_barrios.json",),
         freshness=(("malaga_barrios", "artifacts/cadastre_malaga_barrios.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -344,6 +366,7 @@ STEPS: tuple[Step, ...] = (
         inputs=("data/processed/stock_capitals.duckdb",),
         outputs=("artifacts/cadastre_granada_distritos.json",),
         freshness=(("granada_distritos", "artifacts/cadastre_granada_distritos.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -362,6 +385,7 @@ STEPS: tuple[Step, ...] = (
         ),
         outputs=("artifacts/deficit_vivienda.json",),
         freshness=(("deficit_vivienda", "artifacts/deficit_vivienda.json"),),
+        target="stock-rent",
     ),
     Step(
         "analysis",
@@ -546,8 +570,20 @@ STEPS: tuple[Step, ...] = (
         analysis_stage=4,
     ),
     # make rental-registers, make proh-households (between analysis and verify in gates)
-    Step("sidecar", "scripts/export_rental_registers.py", inputs=("data/processed/marts.duckdb",)),
-    Step("sidecar", "scripts/export_proh_households.py", inputs=("data/processed/marts.duckdb",)),
+    Step(
+        "sidecar",
+        "scripts/export_rental_registers.py",
+        inputs=_RENTAL_REGISTER_INPUTS,
+        outputs=("data/processed/rental_registers.duckdb",),
+        target="rental-registers",
+    ),
+    Step(
+        "sidecar",
+        "scripts/export_proh_households.py",
+        inputs=_PROH_INPUTS,
+        outputs=("data/processed/proh_households.duckdb",),
+        target="proh-households",
+    ),
     # make verify
     Step("verify", "scripts/build_europe.py", args=("--check",)),
     Step("verify", "scripts/verify_data.py"),
@@ -584,9 +620,19 @@ STEPS: tuple[Step, ...] = (
     Step("verify", "explorations/vut_stock.py", args=("--check",)),
     Step("verify", "explorations/vut_rent_overlap.py", args=("--check",)),
     Step("verify", "scripts/fetch_catalonia_occupancy.py", args=("--check",)),
-    Step("verify", "scripts/export_rental_registers.py", args=("--check",)),
+    Step(
+        "verify",
+        "scripts/export_rental_registers.py",
+        args=("--check",),
+        inputs=(*_RENTAL_REGISTER_INPUTS, "data/processed/rental_registers.duckdb"),
+    ),
     Step("verify", "scripts/export_external_claims.py", args=("--check",)),
-    Step("verify", "scripts/export_proh_households.py", args=("--check",)),
+    Step(
+        "verify",
+        "scripts/export_proh_households.py",
+        args=("--check",),
+        inputs=(*_PROH_INPUTS, "data/processed/proh_households.duckdb"),
+    ),
     Step("verify", "scripts/build_claim_ledger.py", args=("--check",)),
     Step("verify", "scripts/export_chart_provenance.py", args=("--check",)),
 )

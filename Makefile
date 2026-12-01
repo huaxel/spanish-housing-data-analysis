@@ -12,76 +12,7 @@ lint:
 	uv run python -m ruff format --check --no-cache
 
 fetch:
-	uv run python scripts/fetch_parque.py
-	uv run python scripts/fetch_ipv.py
-	uv run python scripts/fetch_padron.py
-	uv run python scripts/fetch_censo_viviendas.py
-	uv run python scripts/fetch_ecp.py
-	uv run python scripts/fetch_ecp_family_population.py
-	uv run python scripts/fetch_catalonia_occupancy.py
-	uv run python scripts/fetch_censo_anual.py
-	uv run python scripts/fetch_valor_tasado.py
-	uv run python scripts/fetch_renta.py
-	uv run python scripts/parse_edad.py
-	uv run python scripts/fetch_hipotecas.py
-	uv run python scripts/fetch_ipc.py
-	uv run python scripts/fetch_ech.py
-	uv run python scripts/fetch_censo2021.py
-	uv run python scripts/fetch_intensidad.py
-	uv run python scripts/fetch_serpavi.py
-	uv run python scripts/fetch_migracion.py
-	uv run python scripts/fetch_padron_extranjeros.py
-	uv run python scripts/fetch_turisticas.py
-	uv run python scripts/fetch_municipios_mad.py
-	uv run python scripts/fetch_padron_municipios_mad.py
-	uv run python scripts/fetch_censo2011_municipios.py
-	uv run python scripts/fetch_transmisiones.py
-	uv run python scripts/fetch_censo2011_vintage.py
-	uv run python scripts/fetch_censo2011_tenencia.py
-	uv run python scripts/fetch_diba.py
-	uv run python scripts/fetch_padron_municipios_bcn.py
-	uv run python scripts/fetch_padron_municipios_vlc.py
-	uv run python scripts/fetch_padron_municipios_sev.py
-	uv run python scripts/fetch_padron_municipios_all.py
-	uv run python scripts/fetch_barrios_mad.py
-	uv run python scripts/fetch_barrios_sev.py
-	uv run python scripts/fetch_sevilla_oferta.py
-	uv run python scripts/fetch_sevilla_context.py
-	uv run python scripts/fetch_barrios_bcn.py
-	uv run python scripts/fetch_barrios_bcn_compra.py
-	uv run python scripts/fetch_desahucios.py
-	uv run python scripts/fetch_housing_overburden.py
-	uv run python scripts/fetch_housing_conditions.py
-	uv run python scripts/fetch_ecv_access.py
-	uv run python scripts/fetch_cadastre_stock.py
-	uv run python scripts/fetch_cadastre_capitals.py
-	uv run python scripts/fetch_aeat_viviendas.py
-	uv run python scripts/fetch_censo_secciones.py
-	uv run python scripts/fetch_rmdvp.py
-	uv run python scripts/fetch_mivau_terminadas.py
-	uv run python scripts/build_europe.py --refresh
-	uv run python scripts/fetch_adrh.py
-	uv run python scripts/fetch_sevilla_income.py
-	uv run python scripts/build_sevilla_2021.py
-	uv run python scripts/fetch_cadastre_province.py
-	uv run python scripts/inventory_province.py
-	uv run python scripts/build_ecv_joint.py
-	# Catalonia rent-control evaluation inputs (INCASÒL deposits + BOE ZMRT lists).
-	uv run python scripts/fetch_catalonia_rent_control.py
-	# ZMRT estimator snapshot: pinned Catalonia waves only.
-	uv run python scripts/fetch_zmrt_national.py
-	# Eurostat NUTS-2 comparison series (ES/PT/IE/GR): HPI, permits, population.
-	uv run python scripts/fetch_eurostat_nuts2.py
-	# All 52 provincial capitals: INSPIRE cadastral buildings.
-	uv run python scripts/fetch_cadastre_all_capitals.py
-	# INE statutory rent-update reference index (IRAV, operation 481).
-	uv run python scripts/fetch_irav.py
-	# INE rent price index at municipal grain (IPVA, table 59060).
-	uv run python scripts/fetch_ipva.py
-	# INE household projection 2026-2040 (PROH, table 54562).
-	uv run python scripts/fetch_proh.py
-	# INE municipal tourist-dwelling register (VTE, tables 39363/39366).
-	uv run python scripts/fetch_vut_municipal.py
+	uv run python scripts/pipeline.py run fetch
 
 # Frontend geography (vendored evidence/static asset, not an analysis input):
 # Eurostat GISCO LAU polygons simplified to municipal CODIGOINE join keys.
@@ -91,58 +22,10 @@ geo:
 	uv run python scripts/fetch_muni_geo.py
 
 build:
-	uv run python scripts/build_marts.py
-	uv run python scripts/build_rent_income.py
-	uv run python scripts/export_profile_income.py
-	# build_rent_income rewrites housing_access.duckdb, whose bytes the ECV
-	# joint proof pins, so the proof is rebuilt afterwards.
-	uv run python scripts/build_ecv_joint.py --offline
-	# A fetch re-pins raw bytes and the duckdb builds are not byte-stable, so
-	# the chart provenance manifest has to be regenerated here; otherwise a
-	# full `make gates` ends red in test_chart_provenance (measured 2026-11-28).
-	uv run python scripts/export_chart_provenance.py
+	uv run python scripts/pipeline.py run build
 
 verify:
-	uv run python scripts/build_europe.py --check
-	uv run python scripts/verify_data.py
-	uv run python scripts/verify_housing_overburden.py
-	uv run python scripts/verify_housing_conditions.py
-	uv run python scripts/verify_ecv_access.py
-	uv run python scripts/build_ecv_joint.py --check
-	uv run python scripts/fetch_cadastre_stock.py --check
-	uv run python scripts/fetch_cadastre_capitals.py --check
-	uv run python scripts/fetch_cadastre_province.py --check
-	uv run python scripts/fetch_mivau_terminadas.py --check
-	uv run python scripts/fetch_adrh.py --check
-	uv run python scripts/export_profile_income.py --check
-	uv run python scripts/build_rent_income.py --check
-	uv run python scripts/build_sevilla_2021.py --check
-	uv run python scripts/analyze_stock_rent.py --check
-	uv run python scripts/export_inference.py --check
-	uv run python scripts/export_deficit.py --check
-	uv run python scripts/invert_tourist.py --check
-	uv run python scripts/fetch_catalonia_rent_control.py --check
-	uv run python explorations/catalonia_rent_control.py --check
-	uv run python scripts/build_ecv_microsim.py --check
-	uv run python scripts/fetch_irav.py --check
-	uv run python scripts/build_irav_index.py --check
-	uv run python scripts/fetch_ipva.py --check
-	uv run python explorations/ipva_rent_index.py --check
-	uv run python scripts/fetch_proh.py --check
-	uv run python explorations/proh_households.py --check
-	uv run python explorations/ecp_households.py --check
-	uv run python explorations/occupancy_catalonia.py --check
-	uv run python explorations/serpavi_deposit_contrast.py --check
-	uv run python explorations/vut_seasonal_deposits.py --check
-	uv run python scripts/fetch_vut_municipal.py --check
-	uv run python explorations/vut_stock.py --check
-	uv run python explorations/vut_rent_overlap.py --check
-	uv run python scripts/fetch_catalonia_occupancy.py --check
-	uv run python scripts/export_rental_registers.py --check
-	uv run python scripts/export_external_claims.py --check
-	uv run python scripts/export_proh_households.py --check
-	uv run python scripts/build_claim_ledger.py --check
-	uv run python scripts/export_chart_provenance.py --check
+	uv run python scripts/pipeline.py run verify
 
 europe:
 	uv run python scripts/build_europe.py
@@ -179,19 +62,7 @@ analysis-serial:
 	uv run python scripts/run_analysis.py --serial
 
 stock-rent:
-	uv run python scripts/analyze_stock_rent.py
-	uv run python explorations/cadastre_eras.py
-	uv run python explorations/cadastre_age_rent.py
-	uv run python explorations/cadastre_era_rehab.py
-	uv run python explorations/cadastre_era_quality.py
-	uv run python explorations/cadastre_era_surface.py
-	uv run python explorations/cadastre_vacancy_alignment.py
-	uv run python explorations/cadastre_household_alignment.py
-	uv run python explorations/cadastre_capitals.py
-	uv run python explorations/cadastre_province.py
-	uv run python explorations/cadastre_malaga_barrios.py
-	uv run python explorations/cadastre_granada_distritos.py
-	uv run python explorations/deficit_vivienda.py
+	uv run python scripts/pipeline.py run stock-rent
 
 chart-provenance:
 	uv run python scripts/export_chart_provenance.py
@@ -200,13 +71,13 @@ profile-income:
 	uv run python scripts/export_profile_income.py
 
 rental-registers:
-	uv run python scripts/export_rental_registers.py
+	uv run python scripts/pipeline.py run rental-registers
 
 external-claims:
 	uv run python scripts/export_external_claims.py
 
 proh-households:
-	uv run python scripts/export_proh_households.py
+	uv run python scripts/pipeline.py run proh-households
 
 deficit:
 	uv run python scripts/export_deficit.py
@@ -215,11 +86,7 @@ inference:
 	uv run python scripts/invert_tourist.py
 	uv run python scripts/export_inference.py
 
-# Full local gate: lint -> fetch -> build -> analysis -> verify -> audit -> test
-# rental-registers and proh-households regenerate DuckDB sidecars derived from
-# the marts. `build` rebuilds those marts and they are not byte-stable, so
-# verify's --check fails on a clean run unless they are regenerated in between
-# (measured 2026-11-29: build then verify went red on both).
+# The registry's sidecar recipes export analysis results before verify checks them.
 # One $(MAKE) invocation per stage: under -j (or an inherited MAKEFLAGS) the
 # sibling prerequisites above could interleave, so each stage runs sequentially
 # and the first failure stops the gate. Standalone `make <stage>` is unchanged.

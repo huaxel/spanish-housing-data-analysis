@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import fetch_municipios_mad  # noqa: E402
 import fetch_parque  # noqa: E402
 from build_marts import pivot_parque  # noqa: E402
+from spanish_housing import pipeline  # noqa: E402
 
 PARQUE_HEADER = "COD_CCAA;NOM_CCAA;COD_PROV;NOM_PROV;ANIO;CATEGORIA_PARQUE;NUM_VIVIENDAS"
 
@@ -120,16 +121,14 @@ def test_madrid_rejects_other_encoding_or_header():
 
 
 def test_cadastre_province_runs_after_the_database_it_reads():
-    recipe = (ROOT / "Makefile").read_text().split("\nfetch:\n", 1)[1].split("\n\n", 1)[0]
-    steps = [line.split()[3] for line in recipe.splitlines()]
+    steps = [step.script for step in pipeline.steps("fetch")]
     assert steps.index("scripts/build_sevilla_2021.py") < steps.index(
         "scripts/fetch_cadastre_province.py"
     )
 
 
 def test_build_rebuilds_the_ecv_proof_after_rewriting_the_access_database():
-    recipe = (ROOT / "Makefile").read_text().split("\nbuild:\n", 1)[1].split("\n\n", 1)[0]
-    commands = [line.strip() for line in recipe.splitlines() if "uv run python" in line]
-    assert commands.index("uv run python scripts/build_rent_income.py") < commands.index(
-        "uv run python scripts/build_ecv_joint.py --offline"
+    commands = [step.command for step in pipeline.steps("build")]
+    assert commands.index("scripts/build_rent_income.py") < commands.index(
+        "scripts/build_ecv_joint.py --offline"
     )
