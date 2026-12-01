@@ -64,6 +64,7 @@ fetch:
 	uv run python scripts/fetch_sevilla_income.py
 	uv run python scripts/build_sevilla_2021.py
 	uv run python scripts/fetch_cadastre_province.py
+	uv run python scripts/inventory_province.py
 	uv run python scripts/build_ecv_joint.py
 	# Catalonia rent-control evaluation inputs (INCASÒL deposits + BOE ZMRT lists).
 	uv run python scripts/fetch_catalonia_rent_control.py

@@ -8,10 +8,10 @@ artifact edges force an order, and those edges are the stage boundaries
 below:
 
   bartik_predict            -> iv_migration, panel_saiz, wild_ar_bust
-  panel_saiz_madrid         -> panel_saiz_madrid_vacancy
   panel_tourist             -> invert_tourist, export_inference
   invert_tourist            -> export_inference (via tourist_inversion.json)
   deficit_vivienda          -> export_deficit
+  export_deficit            -> build_claim_ledger (via deficit.duckdb)
   catalonia_rent_control, panel_tourist, tourist_rents -> build_claim_ledger
 
 `scripts/build_claim_ledger.py` stays alone in the last stage: it hashes both
@@ -127,11 +127,6 @@ DEPENDENCIES: list[tuple[str, str, list[str]]] = [
         ],
     ),
     (
-        "explorations/saiz_municipal_mad.json",
-        "explorations/panel_saiz_madrid.py",
-        ["explorations/panel_saiz_madrid_vacancy.py"],
-    ),
-    (
         "artifacts/panel_tourist.json",
         "explorations/panel_tourist.py",
         [
@@ -159,6 +154,11 @@ DEPENDENCIES: list[tuple[str, str, list[str]]] = [
         "artifacts/deficit_vivienda.json",
         "explorations/deficit_vivienda.py",
         ["scripts/export_deficit.py"],
+    ),
+    (
+        "data/processed/deficit.duckdb",
+        "scripts/export_deficit.py",
+        ["scripts/build_claim_ledger.py"],
     ),
     (
         "artifacts/occupancy_catalonia.json",

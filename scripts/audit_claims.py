@@ -129,11 +129,6 @@ MODEL_FRESHNESS = [
         "explorations/test_absorption_hypothesis.py",
     ),
     (
-        "panel_tourist",
-        "artifacts/panel_tourist.json",
-        "explorations/panel_tourist.py",
-    ),
-    (
         "deficit_vivienda",
         "artifacts/deficit_vivienda.json",
         "explorations/deficit_vivienda.py",

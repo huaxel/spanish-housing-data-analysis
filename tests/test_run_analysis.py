@@ -4,8 +4,8 @@
 independent ones run concurrently. That is only safe while every producer of
 an artifact used downstream sits in an earlier stage. The edges are declared
 there as `DEPENDENCIES`; this module proves the stage list honours them, and
-that no *undeclared* pair of scripts touches the same artifact — a new
-estimator reading another's output would otherwise race on a parallel run.
+that no *undeclared* pair of scripts shares a generated JSON artifact — a
+new estimator reading another's output would otherwise race on a parallel run.
 
 Artifacts are found by the paths a script mentions, so a coupling expressed
 through a path constant is caught too (that is how `invert_tourist` reads the
@@ -23,11 +23,18 @@ import run_analysis  # noqa: E402
 ARTIFACT = re.compile(r"(?:artifacts|explorations)/[\w.]+\.json")
 # Path constants spell the same thing as `ROOT / "artifacts" / "name.json"`.
 JOINED = re.compile(r'"(artifacts|explorations)"\s*/\s*"([\w.]+\.json)"')
+PROCESSED_DB = re.compile(r'PROCESSED\s*/\s*"([\w.]+\.duckdb)"')
+# Both Madrid analyses read this checked-in terrain snapshot; neither writes it.
+SHARED_JSON_INPUTS = {"explorations/saiz_municipal_mad.json"}
 
 
 def _mentions(script: str) -> set[str]:
     src = (ROOT / script).read_text(encoding="utf-8")
-    return set(ARTIFACT.findall(src)) | {f"{folder}/{name}" for folder, name in JOINED.findall(src)}
+    return (
+        set(ARTIFACT.findall(src))
+        | {f"{folder}/{name}" for folder, name in JOINED.findall(src)}
+        | {f"data/processed/{name}" for name in PROCESSED_DB.findall(src)}
+    )
 
 
 def _stage_of() -> dict[str, int]:
@@ -66,7 +73,9 @@ def test_no_undeclared_pair_of_scripts_touches_the_same_artifact():
     }
     by_artifact: dict[str, set[str]] = {}
     for script in _stage_of():
-        for artifact in _mentions(script):
+        for artifact in _mentions(script) - SHARED_JSON_INPUTS:
+            if not artifact.endswith(".json"):
+                continue  # Many analyses read the same marts without writing them.
             by_artifact.setdefault(artifact, set()).add(script)
 
     undeclared = {

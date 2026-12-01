@@ -147,8 +147,7 @@ def _registry_declarations() -> tuple[list[tuple[str, str, str]], dict[str, tupl
 def test_registry_covers_exactly_the_registered_outputs():
     freshness, expected = _registry_declarations()
     registered = [rel_json for _, rel_json, _ in freshness]
-    assert len(registered) == 48  # panel_tourist.json registered twice
-    assert len(expected) == 47
+    assert len(registered) == len(set(registered))
     assert model_freshness.contract_coverage_problems(registered, expected) == []
 
 
