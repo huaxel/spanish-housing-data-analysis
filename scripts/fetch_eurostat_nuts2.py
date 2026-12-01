@@ -6,10 +6,10 @@ Datasets (JSON-stat API, same pattern as fetch_housing_conditions.py):
 - demo_r_d2jan: population on 1 January by NUTS-2 (age=TOTAL, sex=T, unit=NR)
 
 Countries: ES, PT, IE, GR. Grain: NUTS-2 (geo codes as published, NUTS 2021).
-All dimensions except geo/time are kept as columns; cells melt to long form.
+Cells melt to long form; the mirror retains the dimensions used in the comparison.
 
 Writes data/raw/parquet/eurostat_nuts2.parquet:
-  dataset, geo, time, plus one column per remaining dimension, value.
+  dataset, geo, time, value, purchase, unit.
 Pins each dataset URL in data/input_manifest.json.
 
 Use --offline to re-parse pinned JSON; --check to verify without rewriting.
@@ -27,10 +27,10 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 from spanish_housing import manifest  # noqa: E402
-from spanish_housing.data_paths import RAW  # noqa: E402
 
 BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/"
 # Eurostat geo code for Greece is EL. Verified 2026-11 against the live API:
@@ -58,8 +58,20 @@ DATASETS = {
     },
 }
 
-OUT = RAW / "parquet" / "eurostat_nuts2.parquet"
-CACHE = RAW / "eurostat"
+CACHE = ROOT / "data/raw/eurostat"
+OUT = ROOT / "data/raw/parquet/eurostat_nuts2.parquet"
+# The original mirror inferred its columns from the first (HPI) row.
+# Keep those columns but fix their order, previously dependent on set iteration.
+SCHEMA = pa.schema(
+    [
+        ("dataset", pa.string()),
+        ("geo", pa.string()),
+        ("time", pa.string()),
+        ("value", pa.float64()),
+        ("purchase", pa.string()),
+        ("unit", pa.string()),
+    ]
+)
 
 
 def url(code: str) -> str:
@@ -75,12 +87,14 @@ def fetch(code: str) -> Path:
     with urllib.request.urlopen(req, timeout=300) as resp:  # noqa: S310
         payload = resp.read()
     dest.write_bytes(payload)
-    manifest.pin(
-        dest,
-        url=url(code),
-        publisher="Eurostat",
-        accessed=date.today().isoformat(),
-        note=f"Eurostat {code} NUTS-2 annual, countries {','.join(COUNTRIES)}",
+    manifest.record(
+        dest.relative_to(ROOT).as_posix(),
+        {
+            "url": url(code),
+            "publisher": "Eurostat",
+            "accessed": date.today().isoformat(),
+            "note": f"Eurostat {code} NUTS-2 annual, countries {','.join(COUNTRIES)}",
+        },
     )
     print(f"fetched {code} ({len(payload):,} bytes)")
     return dest
@@ -145,27 +159,35 @@ def sanity(rows: list[dict]) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--offline", action="store_true")
-    ap.add_argument("--check", action="store_true")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true")
+    mode.add_argument("--check", action="store_true")
     args = ap.parse_args()
+    if args.offline or args.check:
+        pins = manifest.load()["sha256"]
+        keys = [(CACHE / f"{code}.json").relative_to(ROOT).as_posix() for code in DATASETS]
+        missing, changed = manifest.check({k: pins.get(k, "") for k in keys})
+        if missing or changed:
+            raise SystemExit(f"Eurostat: missing or changed pins: {missing + changed}")
+
     all_rows: list[dict] = []
     for code in DATASETS:
-        path = CACHE / f"{code}.json"
-        if args.offline:
-            if not path.exists():
-                print(f"offline: {code} not pinned — skipping")
-                continue
-        else:
-            path = fetch(code)
+        path = CACHE / f"{code}.json" if args.offline or args.check else fetch(code)
         rows = parse(json.loads(path.read_text()), code)
         all_rows.extend(rows)
-    if not all_rows:
-        raise SystemExit("no rows — run make fetch first")
     sanity(all_rows)
-    table = pa.Table.from_pylist(all_rows)
-    if not args.check:
-        pq.write_table(table, OUT)
-        print(f"wrote {OUT} ({table.num_rows} rows, cols {table.schema.names})")
+    table = pa.Table.from_pylist(all_rows, schema=SCHEMA)
+    if args.check:
+        if not OUT.is_file():
+            raise SystemExit(f"Eurostat: missing mirror {OUT}")
+        if not table.equals(pq.read_table(OUT)):
+            raise SystemExit("Eurostat: parquet schema or rows differ from pinned JSON")
+        print(f"Eurostat: {table.num_rows} cells; input pins and mirror verified")
+        return
+
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(table, OUT)
+    print(f"wrote {OUT} ({table.num_rows} rows, cols {table.schema.names})")
 
 
 if __name__ == "__main__":

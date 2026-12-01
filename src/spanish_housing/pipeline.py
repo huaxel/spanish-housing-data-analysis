@@ -22,8 +22,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-PHASES = ("fetch", "build", "analysis", "sidecar", "verify")
+PHASES = ("fetch", "replay-inputs", "build", "analysis", "sidecar", "verify")
 
+_EUROSTAT_NUTS2 = "data/raw/parquet/eurostat_nuts2.parquet"
 _RENTAL_REGISTER_INPUTS = (
     "artifacts/occupancy_catalonia.json",
     "artifacts/serpavi_deposit_contrast.json",
@@ -113,8 +114,6 @@ STEPS: tuple[Step, ...] = (
         "fetch",
         "scripts/inventory_province.py",
         inputs=("data/raw/cadastre_sevilla_feed.xml",),
-        outputs=("artifacts/province_inventory.json",),
-        freshness=(("province_inventory", "artifacts/province_inventory.json"),),
     ),
     Step("fetch", "scripts/build_ecv_joint.py"),
     Step("fetch", "scripts/fetch_catalonia_rent_control.py"),
@@ -125,6 +124,29 @@ STEPS: tuple[Step, ...] = (
     Step("fetch", "scripts/fetch_ipva.py"),
     Step("fetch", "scripts/fetch_proh.py"),
     Step("fetch", "scripts/fetch_vut_municipal.py"),
+    # Replay owns the output contracts shared with the live refresh commands.
+    Step(
+        "replay-inputs",
+        "scripts/fetch_eurostat_nuts2.py",
+        args=("--offline",),
+        inputs=(
+            "data/raw/eurostat/prc_hpi_a.json",
+            "data/raw/eurostat/sts_cobp_a.json",
+            "data/raw/eurostat/demo_r_d2jan.json",
+        ),
+        outputs=(_EUROSTAT_NUTS2,),
+    ),
+    Step(
+        "replay-inputs",
+        "scripts/inventory_province.py",
+        args=("--offline",),
+        inputs=(
+            "data/raw/cadastre_sevilla_feed.xml",
+            "data/raw/cadastre_sevilla_archive_sizes.json",
+        ),
+        outputs=("artifacts/province_inventory.json",),
+        freshness=(("province_inventory", "artifacts/province_inventory.json"),),
+    ),
     # make build
     Step("build", "scripts/build_marts.py", outputs=("data/processed/marts.duckdb",)),
     Step(
@@ -500,7 +522,7 @@ STEPS: tuple[Step, ...] = (
         outputs=("artifacts/zmrt_national.json",),
         freshness=(("zmrt_national", "artifacts/zmrt_national.json"),),
     ),
-    Step("analysis", "explorations/eurostat_comparison.py"),
+    Step("analysis", "explorations/eurostat_comparison.py", inputs=(_EUROSTAT_NUTS2,)),
     Step("analysis", "explorations/cadastre_all_capitals.py"),
     Step(
         "analysis",
