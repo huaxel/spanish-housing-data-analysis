@@ -107,6 +107,8 @@ evidence panels: definition, coverage, pinned source versions, resolved SQL,
 and CSV/JSON downloads of the current selection (not rounded chart labels).
 `make evidence-build` produces a static site in `evidence/build/`.
 See [reproducible setup](docs/reproducibility.md#evidence-explorer) for details.
+For a focused check of a published number, use the project-local
+[`audit-chart-evidence` skill](.agents/skills/audit-chart-evidence/SKILL.md).
 
 The lightweight static alternative remains available via `make dashboard`
 at port 8091 (binds to all interfaces).

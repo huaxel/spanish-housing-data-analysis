@@ -1,0 +1,5 @@
+interface:
+  display_name: "Audit Chart Evidence"
+  short_description: "Verify one housing chart against its inputs and metric definition"
+policy:
+  allow_implicit_invocation: false
