@@ -27,7 +27,7 @@ DESCRIPTIONS = {
     ),
     "europa/autorizaciones/index.html": (
         "Viviendas autorizadas por cada 1.000 habitantes en España, Portugal, Irlanda y "
-        "Grecia: la caída tras el auge y la recuperación, 2005–2025."
+        "Grecia: la caída tras el auge y la recuperación posterior."
     ),
     "alquiler/index.html": (
         "Registro del alquiler en España: contratos declarados en el IRPF (SERPAVI "
