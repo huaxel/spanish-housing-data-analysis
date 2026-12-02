@@ -1,6 +1,6 @@
 # Housing data pipeline improvement plans
 
-Plans 001–003 were prepared against `c2042dc`; plans 004–008 were prepared against `3da5668`; plan 009 was prepared against `5fa0977`. All nine implementations have landed on local `main`. The review notes below preserve the pre-integration history.
+Plans 001–003 were prepared against `c2042dc`; plans 004–008 were prepared against `3da5668`; plan 009 was prepared against `5fa0977`. Those nine implementations have landed on local `main`. Plan 010 was prepared against `75638a2`. The review notes below preserve the pre-integration history.
 
 | Plan | Priority | Effort | Execution order | Status |
 |---|---|---|---|---|
@@ -13,10 +13,14 @@ Plans 001–003 were prepared against `c2042dc`; plans 004–008 were prepared a
 | [007 — Label ZMRT export coverage and readiness inputs](007-label-zmrt-register-coverage.md) | P1 | S | First in ZMRT batch | DONE — landed on `main` as `7d44f15` |
 | [008 — Require the ZMRT wave cross-check](008-require-zmrt-wave-crosscheck.md) | P1 | S | Independent of 007 | DONE — landed on `main` as `7d44f15` |
 | [009 — Declare the producer graph once](009-declare-producer-graph.md) | P2 | L (3 phases) | After 001/002; phases A → B → C | DONE — landed on local `main` through `a7fe663`, not pushed |
+| [010 — Replay a pinned snapshot without refreshing it](010-replay-pinned-snapshot.md) | P1 | L (2 phases) | After 001/005/009; phases A → B | BLOCKED — real-data acceptance needs four missing source pins. Both phases landed on local `main` as `0b8968e` and `15ecd78`, not pushed |
 
 - **009 Phase A (2026-12-01):** worktree `/home/juan/projects/housing-data-analysis.009-producer-graph`, branch `plan/009-producer-graph-a`. The 161-step registry and offline parity checks landed on the branch with four reconciliations: `make fetch` refreshes the province inventory after the Sevilla feed is available, the ledger declares its `deficit.duckdb` dependency, the shared Madrid terrain input no longer implies a producer edge, and `panel_tourist` is freshness-checked once. Analysis stage membership is unchanged. The initial drift injections caught missing inputs, edges and recipe lines, out-of-order build commands, and same-stage consumers. Final checks: 29 focused tests, `make lint`, `git diff --check`, and `make test` (1308 passed, 120 skipped). `make -n fetch` confirmed ordering; no live fetch, merge, or push.
 - **009 Phases B and C:** `198435f` switched analysis and freshness to the registry, preserving all 52 ordered jobs, 15 analysis edges, and 47 freshness contracts. Parallel and serial results matched for the 51 jobs with available inputs; the local snapshot lacked the pinned Eurostat NUTS-2 input. `a7fe663` switched the six sequential Make targets to the registry: all 122 commands matched exactly in dry-run and stubbed execution, both sidecar exports passed their real checks on disposable data, and `gates` ordering was unchanged.
 - **009 integration:** local `main` fast-forwarded from `5fa0977` to `a7fe663`, including `61aef14` and `198435f`. The 45 focused tests passed on `main`; lint and the full offline suite passed on a clean checkout of the same commit (1306 passed, 120 skipped). No live fetch, full release gate, or push.
+- **010 Phase A:** The two replay commands verified all source pins with HTTP disabled in the offline fixtures. Legacy command lists and analysis stage assignments were unchanged. `make lint`, 51 focused tests, and the full offline suite (1335 passed, 120 skipped) passed in the isolated worktree. No publisher fetch, manifest changes, or replay of a real snapshot.
+- **010 Phase B:** The synthetic CLI replay exercised stage ordering, fail-fast behavior, reference identity, and the permitted derived-pin updates. The real preflight for the snapshot at `36ca4a5` refused to start any stage: the tracked manifest lacks the three Eurostat NUTS-2 JSON pins and the Sevilla archive-size capture pin. The implementation does not re-pin those inputs or claim a historical replay.
+- **010 integration:** Phase A (`36ca4a5`) and Phase B (`e200ae3`) were cherry-picked onto local `main` as `0b8968e` and `15ecd78`, preserving the front-page commit `30e5493`. All 91 focused tests, `make lint`, and `git diff --check` passed on the integrated state. No publisher data was fetched, no pins changed, and nothing was pushed.
 
 007 changes how consumers describe an existing register; 008 changes when the producer may accept a snapshot. They have disjoint write scopes and neither depends on dashboard release work.
 
