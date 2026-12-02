@@ -1,0 +1,16 @@
+{
+  "demo_pjan": {
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjan?lang=EN&freq=A&age=TOTAL&sex=T&unit=NR&geo=ES&geo=PT&geo=IE&geo=EL&sinceTimePeriod=2005&untilTimePeriod=2025",
+    "publisher": "Eurostat",
+    "accessed_utc": "2026-12-02T10:52:36.375012+00:00",
+    "publisher_updated": "2026-11-26T11:00:00+0100",
+    "sha256": "ae6b100b459477f86f58d28f0595909104b6b0ce72a29150d1ce6b1dcf50301d"
+  },
+  "sts_cobp_a": {
+    "url": "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/sts_cobp_a?lang=EN&freq=A&indic_bt=BPRM_DW&cpa2_1=CPA_F41001_X_410014&s_adj=NSA&unit=THS&geo=ES&geo=PT&geo=IE&geo=EL&sinceTimePeriod=2005&untilTimePeriod=2025",
+    "publisher": "Eurostat",
+    "accessed_utc": "2026-12-02T10:52:36.471687+00:00",
+    "publisher_updated": "2026-12-02T11:00:00+0100",
+    "sha256": "e4f63425a45b03b7eb40ff8a21ba48ea81ac8108ce0549db190c88cd1c7f519b"
+  }
+}

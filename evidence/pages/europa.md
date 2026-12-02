@@ -778,6 +778,8 @@ from ${corte_ue} order by autorizadas_por_mil desc nulls last, pais
   definition="Autorizaciones del año y cambio de hogares privados de la Encuesta de Población Activa europea, escalados por mil habitantes a 1 de enero. No se restan entre sí."
   coverage="Países miembros de la UE. El cambio de hogares es neto y omite rupturas y pares incompletos; las autorizaciones no son viviendas terminadas." />
 
+**[¿Qué pasó antes de 2015?](/europa/autorizaciones/)** Cómo cayeron y se recuperaron las autorizaciones de vivienda en España, Portugal, Irlanda y Grecia.
+
 ### Los datos del año, país por país
 
 Un guion indica que no hay un valor comparable; un cero sí es un dato.

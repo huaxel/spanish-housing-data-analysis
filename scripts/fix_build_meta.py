@@ -25,6 +25,10 @@ DESCRIPTIONS = {
         "Compara vivienda en la UE con Eurostat: precios de compra, autorizaciones, "
         "hogares y sobrecarga de costes en el alquiler de mercado."
     ),
+    "europa/autorizaciones/index.html": (
+        "Viviendas autorizadas por cada 1.000 habitantes en España, Portugal, Irlanda y "
+        "Grecia: la caída tras el auge y la recuperación, 2005–2025."
+    ),
     "alquiler/index.html": (
         "Registro del alquiler en España: contratos declarados en el IRPF (SERPAVI "
         "2011–2024) frente a altas y bajas de fianzas (INCASÒL), con sus límites."
