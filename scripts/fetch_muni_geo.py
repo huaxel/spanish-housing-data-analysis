@@ -14,10 +14,12 @@ count drifts or fewer than 3,139 vacancy codigos join (46 'xx999' Resto
 aggregates have no polygon by design).
 
 Writes data/raw/geo/lau_2021.json (pinned) + evidence/static/geo/municipios.geojson.
+Use --raw-only to fetch and verify the existing pin without rebuilding the map.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import subprocess
 import sys
@@ -41,7 +43,7 @@ RAW_GEO = RAW / "geo" / "lau_2021.json"
 OUT = ROOT / "evidence" / "static" / "geo" / "municipios.geojson"
 
 
-def download(url: str, dest: Path) -> None:
+def download(url: str, dest: Path, *, expected_sha: str | None = None) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(".tmp")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
@@ -51,13 +53,32 @@ def download(url: str, dest: Path) -> None:
             if not chunk:
                 break
             out.write(chunk)
+    if expected_sha is not None and manifest.sha256(tmp) != expected_sha:
+        tmp.unlink()
+        raise SystemExit(
+            "GISCO LAU source differs from its pin; review and rebuild with `make geo`"
+        )
     tmp.replace(dest)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--raw-only", action="store_true", help="verify the source for the vendored map"
+    )
+    args = parser.parse_args()
+    pin = str(RAW_GEO.relative_to(ROOT))
+    if args.raw_only:
+        expected_sha = manifest.load().get("sha256", {}).get(pin)
+        if not expected_sha:
+            raise SystemExit("GISCO LAU source has no pin; review and build it with `make geo`")
+        download(URL, RAW_GEO, expected_sha=expected_sha)
+        print(f"GISCO LAU source matches its pin: {pin}")
+        return
+
     download(URL, RAW_GEO)
     manifest.record(
-        "data/raw/geo/lau_2021.json",
+        pin,
         {"publisher": "Eurostat GISCO", "table": "LAU 2021 RG 01M 4326", "accessed": ACCESSED},
     )
     OUT.parent.mkdir(parents=True, exist_ok=True)

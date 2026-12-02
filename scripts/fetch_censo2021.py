@@ -85,8 +85,11 @@ def main() -> None:
     subprocess.run(["playwright-cli", f"-s={SESSION}", "close"], capture_output=True)
     if raw_bytes is None:
         raise SystemExit(f"viewer export failed after 3 attempts:\n{last_err}")
-    # Viewer exports cp1252; normalize to UTF-8 at pin time.
-    text = raw_bytes.decode("cp1252")
+    # The viewer serves both UTF-8 and legacy Windows-1252 exports.
+    try:
+        text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        text = raw_bytes.decode("cp1252")
     if "Almer" not in text or "Total" not in text.splitlines()[0]:
         raise SystemExit("export looks wrong — viewer format changed?")
     RAW_CSV.write_text(text, encoding="utf-8")
@@ -117,7 +120,7 @@ def main() -> None:
             "publisher": "INE",
             "operation": "Censo 2021 tpx=59521",
             "accessed": date.today().isoformat(),
-            "note": "browser-exported CSV via playwright-cli; normalized cp1252->UTF-8",
+            "note": "browser-exported CSV via playwright-cli; normalized to UTF-8",
         },
     )
     manifest.record(

@@ -576,9 +576,7 @@
     "data/raw/valor_municipal_madrid.csv": "5b61a14a42e42210adb471784dac86648844c004367f1bca234379ecf5a13714",
     "data/raw/valor_tasado.csv": "21af4264fd80d617857885032a9a3164c19935dfb18afacf3d9b08647ba68a0b",
     "data/raw/vut_municipal_39363.csv": "6e25d323d74308416c5cc80bcfc9e096e60a792d7ac95eeb19c2003f047ef476",
-    "data/raw/vut_municipal_39363.json": "52fc75b853f219830dc950ece00d35b52383b72e3708d230f65b8e9ce0008717",
     "data/raw/vut_municipal_39366.csv": "141e193a4196a29d933fd8cd77c8d34b9ba8ca18b71ddb3b2cc213a8060fc3e6",
-    "data/raw/vut_municipal_39366.json": "3525a09bcb4b55f8f2eb59dc47c89b8b44cc41930a4136020bd51bd40e7bd299",
     "evidence/static/geo/sevilla_barrios.geojson": "bef1b37033d41b4c9a7aa35fe98a4245a73623dc789e8ac538ee5a6f7906c396"
   },
   "snapshot_date": "2026-11-30",
@@ -3761,25 +3759,11 @@
       "publisher": "INE · Viviendas turísticas en España (VTE)",
       "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/39363.csv"
     },
-    "data/raw/vut_municipal_39363.json": {
-      "accessed": "2026-11-27",
-      "api": "wstempus/DATOS_TABLA/39363",
-      "note": "Semiannual estimates from deduplicated platform listings; not a register of licensed dwellings",
-      "publisher": "INE · Viviendas turísticas en España (VTE), municipal",
-      "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=39363"
-    },
     "data/raw/vut_municipal_39366.csv": {
       "accessed": "2026-11-28",
       "note": "JAXI CSV with official municipality codes and explicit geographic levels",
       "publisher": "INE · Viviendas turísticas en España (VTE)",
       "url": "https://www.ine.es/jaxiT3/files/t/es/csv_bdsc/39366.csv"
-    },
-    "data/raw/vut_municipal_39366.json": {
-      "accessed": "2026-11-27",
-      "api": "wstempus/DATOS_TABLA/39366",
-      "note": "Semiannual estimates from deduplicated platform listings; not a register of licensed dwellings",
-      "publisher": "INE · Viviendas turísticas en España (VTE), municipal",
-      "url": "https://www.ine.es/jaxiT3/Tabla.htm?t=39366"
     },
     "evidence/static/geo/sevilla_barrios.geojson": {
       "accessed": "2026-11-28",

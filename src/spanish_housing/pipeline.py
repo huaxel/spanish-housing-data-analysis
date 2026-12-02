@@ -126,6 +126,12 @@ STEPS: tuple[Step, ...] = (
     Step("fetch", "scripts/fetch_ipva.py"),
     Step("fetch", "scripts/fetch_proh.py"),
     Step("fetch", "scripts/fetch_vut_municipal.py"),
+    Step(
+        "fetch",
+        "scripts/fetch_muni_geo.py",
+        args=("--raw-only",),
+        outputs=("data/raw/geo/lau_2021.json",),
+    ),
     # Replay owns the output contracts shared with the live refresh commands.
     Step(
         "replay-inputs",

@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
+import json
+import subprocess
 import sys
 from pathlib import Path
 
+import pyarrow.parquet as pq
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import fetch_censo2021  # noqa: E402
+import fetch_muni_geo  # noqa: E402
 import fetch_municipios_mad  # noqa: E402
 import fetch_parque  # noqa: E402
 from build_marts import pivot_parque  # noqa: E402
@@ -118,6 +124,76 @@ def test_madrid_rejects_other_encoding_or_header():
         fetch_municipios_mad.decode(header.encode("cp1252"))
     with pytest.raises(ValueError, match="unexpected header"):
         fetch_municipios_mad.decode(b"a;b\n1;2\n")
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "cp1252"])
+def test_census_viewer_export_preserves_accented_fields(tmp_path, monkeypatch, encoding):
+    text = (
+        "Provincias\tTipo de vivienda (principal o no)\tAño de construcción del edificio\tTotal\n"
+        "04 Almería\tPrincipal\tAntes de 1900\t1.234\n"
+    )
+    raw = tmp_path / "census.csv"
+    parquet = tmp_path / "parquet" / "census.parquet"
+
+    def browser(command, **kwargs):
+        if command[2] == "run-code":
+            Path(command[3]).write_bytes(text.encode(encoding))
+        return subprocess.CompletedProcess(command, 0, "saved", "")
+
+    monkeypatch.setattr(fetch_censo2021, "RAW_CSV", raw)
+    monkeypatch.setattr(fetch_censo2021, "RAW_PARQUET", parquet)
+    monkeypatch.setattr(fetch_censo2021, "JS", "%OUT%")
+    monkeypatch.setattr(fetch_censo2021.shutil, "which", lambda _: "/usr/bin/playwright-cli")
+    monkeypatch.setattr(fetch_censo2021.subprocess, "run", browser)
+    monkeypatch.setattr(fetch_censo2021.manifest, "record", lambda *args: None)
+
+    fetch_censo2021.main()
+
+    assert raw.read_bytes() == text.encode("utf-8")
+    assert pq.read_table(parquet).to_pylist() == [
+        {
+            "cpro": "04",
+            "provincia": "Almería",
+            "tipo": "Principal",
+            "banda": "Antes de 1900",
+            "viviendas": 1234,
+        }
+    ]
+
+
+def test_clean_fetch_restores_only_the_pinned_lau_source(tmp_path, monkeypatch):
+    pin = "data/raw/geo/lau_2021.json"
+    raw = tmp_path / pin
+    payload = b'{"type":"Topology","arcs":[]}'
+    manifest = tmp_path / "input_manifest.json"
+    pinned = json.dumps({"sha256": {pin: hashlib.sha256(payload).hexdigest()}})
+    manifest.write_text(pinned, encoding="utf-8")
+    geo = tmp_path / "municipios.geojson"
+    geo.write_bytes(b"vendored map")
+    responses = iter((payload, b'{"type":"Topology","arcs":[[]]}'))
+    (step,) = [
+        step for step in pipeline.steps("fetch") if step.script == "scripts/fetch_muni_geo.py"
+    ]
+
+    monkeypatch.setattr(fetch_muni_geo, "ROOT", tmp_path)
+    monkeypatch.setattr(fetch_muni_geo, "RAW_GEO", raw)
+    monkeypatch.setattr(fetch_muni_geo, "OUT", geo)
+    monkeypatch.setattr(fetch_muni_geo.manifest, "MANIFEST", manifest)
+    monkeypatch.setattr(
+        fetch_muni_geo.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(next(responses))
+    )
+    monkeypatch.setattr(sys, "argv", [step.script, *step.args])
+
+    fetch_muni_geo.main()
+    assert raw.read_bytes() == payload
+    assert manifest.read_text(encoding="utf-8") == pinned
+    assert geo.read_bytes() == b"vendored map"
+
+    with pytest.raises(SystemExit, match="differs from its pin"):
+        fetch_muni_geo.main()
+    assert raw.read_bytes() == payload
+    assert manifest.read_text(encoding="utf-8") == pinned
+    assert geo.read_bytes() == b"vendored map"
 
 
 def test_cadastre_province_runs_after_the_database_it_reads():
