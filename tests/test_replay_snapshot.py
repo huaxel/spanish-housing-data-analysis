@@ -116,10 +116,11 @@ def eurostat_data():
     regions = [f"ES{i:02}" for i in range(1, 20)]
     payloads = {
         "prc_hpi_a": json_stat(
-            {"0": 71.25, "1": 93.5, "2": 124.75, "3": None},
+            # Time varies fastest: offset 1 is ES/2023; offset 3 starts PT.
+            {"0": 71.25, "1": 124.75, "3": 93.5, "5": None},
             freq=["A"],
             geo=["ES", "PT"],
-            time=["2010", "2023"],
+            time=["2010", "2023", "2025"],
             purchase=["TOTAL"],
             unit=["I15_A_AVG"],
         ),
@@ -155,8 +156,8 @@ def eurostat_data():
     )
     rows = [
         ("prc_hpi_a", "ES", "2010", 71.25, "TOTAL", "I15_A_AVG"),
-        ("prc_hpi_a", "PT", "2010", 93.5, "TOTAL", "I15_A_AVG"),
         ("prc_hpi_a", "ES", "2023", 124.75, "TOTAL", "I15_A_AVG"),
+        ("prc_hpi_a", "PT", "2010", 93.5, "TOTAL", "I15_A_AVG"),
         ("sts_cobp_a", "IE04", "2021", 47.0, None, "NR"),
         *(
             ("demo_r_d2jan", geo, "2014", 1973 + i * 11, None, "NR")

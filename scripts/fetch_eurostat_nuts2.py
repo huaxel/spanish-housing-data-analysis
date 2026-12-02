@@ -119,19 +119,15 @@ def parse(payload: dict, code: str) -> list[dict]:
     categories = {d: payload["dimension"][d]["category"]["index"] for d in ids}
     value = payload["value"]
     rows: list[dict] = []
-    total_cells = 1
-    for s in sizes:
-        total_cells *= s
+    # JSON-stat is row-major: the last dimension varies fastest.
+    axes = list(zip(ids, sizes, strict=True))[::-1]
     for flat, v in value.items():
         if v is None:
             continue
-        idx = int(flat)
-        # JSON-stat category["index"] maps label -> flat index within the dim.
         combo: dict[str, str] = {}
-        rem = idx
-        for d, s in zip(ids, sizes, strict=True):
-            i = rem % s
-            rem //= s
+        rem = int(flat)
+        for d, s in axes:
+            rem, i = divmod(rem, s)
             inv = {v: k for k, v in categories[d].items()}
             combo[d] = inv.get(i, str(i))
         row = {"dataset": code, "geo": combo["geo"], "time": combo["time"], "value": float(v)}
