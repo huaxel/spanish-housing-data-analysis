@@ -3,7 +3,31 @@ title: Vivienda en Europa
 ---
 
 <script>
+  import { onMount as onEuropeMount } from 'svelte';
   import { ajusteGrafico } from '../../components/chartOptions.js';
+
+  onEuropeMount(() => {
+    const id = 'cuántas-viviendas-se-autorizan-mientras-cambia-el-número-de-hogares';
+    if (location.hash !== '#' + encodeURIComponent(id)) return;
+    const heading = document.getElementById(id);
+    if (!heading) return;
+
+    // Charts and tables above Construir grow after the browser follows the fragment.
+    const observer = new ResizeObserver(() => {
+      const { top, bottom } = heading.getBoundingClientRect();
+      if (top < 0 || bottom > window.innerHeight) heading.scrollIntoView({ behavior: 'instant' });
+    });
+    const listeners = new AbortController();
+    const stop = () => {
+      observer.disconnect();
+      listeners.abort();
+    };
+    for (const event of ['pointerdown', 'wheel', 'keydown', 'hashchange']) {
+      window.addEventListener(event, stop, { passive: true, signal: listeners.signal });
+    }
+    observer.observe(heading.parentElement);
+    return stop;
+  });
 </script>
 
 # Vivienda en Europa: ¿en qué se distingue España?

@@ -3,7 +3,7 @@ title: Autorizaciones
 hide_title: true
 ---
 
-[← Volver a Construir: autorizaciones y hogares](/europa/#cuántas-viviendas-se-autorizan-mientras-cambia-el-número-de-hogares)
+<p class="markdown"><a class="markdown" href="/europa/#cuántas-viviendas-se-autorizan-mientras-cambia-el-número-de-hogares" data-sveltekit-reload>← Volver a Construir: autorizaciones y hogares</a></p>
 
 # El desplome de las autorizaciones de vivienda empezó antes de 2015
 

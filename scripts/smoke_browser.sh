@@ -53,13 +53,13 @@ check_editorial_journey() {
 	local output
 	output="$(playwright-cli -s="$SESSION" run-code "async (page) => {
 		const viewport = page.viewportSize();
-		const waitForSection = async (id) => {
-			await page.waitForURL('**/nacional/#' + id);
+		const waitForSection = async (path, id, viewportFraction = 0.5) => {
+			await page.waitForURL(url => url.pathname === path && decodeURIComponent(url.hash.slice(1)) === id);
 			await page.locator('canvas').first().waitFor();
-			await page.waitForFunction((id) => {
+			await page.waitForFunction(({ id, viewportFraction }) => {
 				const heading = document.getElementById(id)?.getBoundingClientRect();
-				return heading && heading.bottom > 0 && heading.top < innerHeight / 2;
-			}, id, { timeout:15000 });
+				return heading && heading.bottom > 0 && heading.top < innerHeight * viewportFraction;
+			}, { id, viewportFraction }, { timeout:15000 });
 		};
 		try {
 			await page.setViewportSize({width:390,height:844});
@@ -71,21 +71,29 @@ check_editorial_journey() {
 			await page.waitForURL('**/reportaje/');
 			await page.locator('canvas').first().waitFor();
 			await page.getByRole('link', { name:'serie histórica de viviendas por hogar' }).click();
-			await waitForSection('stock-y-hogares');
+			await waitForSection('/nacional/', 'stock-y-hogares');
 			await page.goto('$BASE/europa/', { waitUntil:'domcontentloaded' });
 			await page.locator('canvas').first().waitFor();
 			await page.getByRole('link', { name:'detalle de España', exact:true }).click();
-			await waitForSection('el-precio-cae-el-stock-por-habitante-no');
-			return 'Both national sections reached';
+			await waitForSection('/nacional/', 'el-precio-cae-el-stock-por-habitante-no');
+			await page.goto('$BASE/europa/', { waitUntil:'domcontentloaded' });
+			await page.locator('canvas').first().waitFor();
+			await page.getByRole('link', { name:'¿Qué pasó antes de 2015?', exact:true }).click();
+			await page.waitForURL('**/europa/autorizaciones/');
+			await page.getByRole('link', { name:/Volver a Construir/ }).click();
+			await page.waitForURL('**/europa/#*');
+			await page.waitForFunction(() => document.querySelectorAll('canvas').length >= 8);
+			await waitForSection('/europa/', 'cuántas-viviendas-se-autorizan-mientras-cambia-el-número-de-hogares', 1);
+			return 'All three sections reached';
 		} finally {
 			if (viewport) await page.setViewportSize(viewport);
 		}
 	}")"
-	if grep -q '^### Error' <<<"$output" || ! grep -A1 '^### Result' <<<"$output" | grep -q 'Both national sections reached'; then
+	if grep -q '^### Error' <<<"$output" || ! grep -A1 '^### Result' <<<"$output" | grep -q 'All three sections reached'; then
 		printf 'FAIL mobile editorial journey\n%s\n' "$output"
 		return 1
 	fi
-	echo 'OK   mobile journeys from home and Europe to national sections'
+	echo 'OK   mobile editorial journeys to both national sections and back to Construir'
 }
 
 check_map() { # check_map <path> [min_polygons]: Leaflet container + polygons, no page errors
