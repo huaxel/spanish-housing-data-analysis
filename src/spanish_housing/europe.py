@@ -167,7 +167,9 @@ def _cells(container, size):
             yield index, value
 
 
-def decode(payload: dict, series: Series) -> dict:
+def decode(
+    payload: dict, series: Series, *, years: range = range(FIRST_YEAR, LAST_YEAR + 1)
+) -> dict:
     """Decode sparse values and flags, including flags without a numeric observation."""
     dims, sizes = payload["id"], payload["size"]
     if set(dims) != {"geo", "time", "freq", *series.filters} or len(dims) != len(set(dims)):
@@ -180,7 +182,7 @@ def decode(payload: dict, series: Series) -> dict:
             raise ValueError(f"{series.dataset}: unexpected {dimension}: {axes[dimension]}")
     if not set(axes["geo"]) <= COUNTRIES.keys():
         raise ValueError(f"{series.dataset}: unexpected geographies")
-    if not set(axes["time"]) <= {str(y) for y in range(FIRST_YEAR, LAST_YEAR + 1)}:
+    if not set(axes["time"]) <= {str(y) for y in years}:
         raise ValueError(f"{series.dataset}: unexpected years")
 
     size = math.prod(sizes)
