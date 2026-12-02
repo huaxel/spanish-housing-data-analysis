@@ -22,6 +22,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .mart_inputs import REQUIRED_RAW
+
 PHASES = ("fetch", "replay-inputs", "build", "analysis", "sidecar", "verify")
 
 _EUROSTAT_NUTS2 = "data/raw/parquet/eurostat_nuts2.parquet"
@@ -148,22 +150,44 @@ STEPS: tuple[Step, ...] = (
         freshness=(("province_inventory", "artifacts/province_inventory.json"),),
     ),
     # make build
-    Step("build", "scripts/build_marts.py", outputs=("data/processed/marts.duckdb",)),
+    Step(
+        "build",
+        "scripts/build_marts.py",
+        inputs=tuple(REQUIRED_RAW),
+        outputs=("data/processed/marts.duckdb",),
+    ),
     Step(
         "build",
         "scripts/build_rent_income.py",
-        inputs=("data/processed/marts.duckdb",),
+        inputs=(
+            "data/processed/marts.duckdb",
+            "data/raw/parquet/adrh_renta_municipal.parquet",
+            "data/processed/housing_access.duckdb",  # updates only one table in the seed
+        ),
         outputs=("data/processed/housing_access.duckdb",),
     ),
-    Step("build", "scripts/export_profile_income.py"),
+    Step(
+        "build",
+        "scripts/export_profile_income.py",
+        inputs=("data/raw/parquet/adrh_renta_municipal.parquet",),
+        outputs=("data/processed/profile_income.duckdb",),
+    ),
     Step(
         "build",
         "scripts/build_ecv_joint.py",
         args=("--offline",),
-        inputs=("data/processed/housing_access.duckdb",),
+        inputs=("data/raw/ine_ecv_2025.zip", "data/processed/housing_access.duckdb"),
+        outputs=(
+            "data/raw/parquet/ecv_joint_burden.parquet",
+            "data/processed/ecv_joint_burden.duckdb",
+        ),
     ),
     # Regenerate chart provenance after fetch re-pins inputs and build rewrites marts.
-    Step("build", "scripts/export_chart_provenance.py"),
+    Step(
+        "build",
+        "scripts/export_chart_provenance.py",
+        outputs=("evidence/components/provenance.generated.json",),
+    ),
     # make analysis (scripts/run_analysis.py), in stage order
     Step(
         "analysis",
@@ -427,7 +451,7 @@ STEPS: tuple[Step, ...] = (
         "analysis",
         "scripts/build_irav_index.py",
         inputs=("data/raw/parquet/irav.parquet",),
-        outputs=("artifacts/irav.json",),
+        outputs=("artifacts/irav.json", "data/processed/irav.duckdb"),
         freshness=(("irav_index", "artifacts/irav.json"),),
     ),
     Step(
@@ -607,7 +631,12 @@ STEPS: tuple[Step, ...] = (
         target="proh-households",
     ),
     # make verify
-    Step("verify", "scripts/build_europe.py", args=("--check",)),
+    Step(
+        "verify",
+        "scripts/build_europe.py",
+        args=("--check",),
+        inputs=("data/processed/europe.duckdb",),
+    ),
     Step("verify", "scripts/verify_data.py"),
     Step("verify", "scripts/verify_housing_overburden.py"),
     Step("verify", "scripts/verify_housing_conditions.py"),
@@ -629,7 +658,12 @@ STEPS: tuple[Step, ...] = (
     Step("verify", "explorations/catalonia_rent_control.py", args=("--check",)),
     Step("verify", "scripts/build_ecv_microsim.py", args=("--check",)),
     Step("verify", "scripts/fetch_irav.py", args=("--check",)),
-    Step("verify", "scripts/build_irav_index.py", args=("--check",)),
+    Step(
+        "verify",
+        "scripts/build_irav_index.py",
+        args=("--check",),
+        inputs=("artifacts/irav.json", "data/processed/irav.duckdb"),
+    ),
     Step("verify", "scripts/fetch_ipva.py", args=("--check",)),
     Step("verify", "explorations/ipva_rent_index.py", args=("--check",)),
     Step("verify", "scripts/fetch_proh.py", args=("--check",)),
@@ -648,7 +682,12 @@ STEPS: tuple[Step, ...] = (
         args=("--check",),
         inputs=(*_RENTAL_REGISTER_INPUTS, "data/processed/rental_registers.duckdb"),
     ),
-    Step("verify", "scripts/export_external_claims.py", args=("--check",)),
+    Step(
+        "verify",
+        "scripts/export_external_claims.py",
+        args=("--check",),
+        inputs=("artifacts/external_claims.json", "data/processed/external_claims.duckdb"),
+    ),
     Step(
         "verify",
         "scripts/export_proh_households.py",

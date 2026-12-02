@@ -34,6 +34,7 @@ import pyarrow.parquet as pq  # noqa: E402
 
 from spanish_housing import ine_api, manifest  # noqa: E402
 from spanish_housing.data_paths import MARTS_DB, PROCESSED, RAW  # noqa: E402
+from spanish_housing.mart_inputs import REQUIRED_RAW  # noqa: E402
 
 N = ine_api.norm_name
 
@@ -91,67 +92,6 @@ CPRO_CCAA = {
     "26": "Rioja, La",
 }
 
-REQUIRED_RAW = [
-    "data/raw/parquet/parque_viviendas.parquet",
-    "data/raw/parquet/ipv_ccaa_anual.parquet",
-    "data/raw/parquet/padron_provincia.parquet",
-    "data/raw/parquet/padron_ccaa.parquet",
-    "data/raw/parquet/ecp_pob_ccaa.parquet",
-    "data/raw/parquet/censo_anual_pob_prov.parquet",
-    "data/raw/parquet/ecp_hog_ccaa.parquet",
-    "data/raw/parquet/ecp_hog_prov.parquet",
-    "data/raw/parquet/valor_tasado.parquet",
-    "data/raw/parquet/renta_hogar_ccaa.parquet",
-    "data/raw/parquet/ecp_edad_ccaa.parquet",
-    "data/raw/parquet/hipotecas_ccaa.parquet",
-    "data/raw/parquet/hipotecas_prov.parquet",
-    "data/raw/parquet/hipotecas_rates.parquet",
-    "data/raw/parquet/turisticas_counts.parquet",
-    "data/raw/parquet/valor_municipal_madrid.parquet",
-    "data/raw/parquet/barrios_madrid.parquet",
-    "data/raw/parquet/barrios_sevilla_ipra.parquet",
-    "data/raw/parquet/barrios_sevilla_compra.parquet",
-    "data/raw/parquet/sevilla_oferta_zona_2024.parquet",
-    "data/raw/parquet/sevilla_sim_pob_hog.parquet",
-    "data/raw/parquet/sevilla_sim_vivienda.parquet",
-    "data/raw/parquet/sevilla_sim_turismo.parquet",
-    "data/raw/parquet/barrios_bcn_lloguer_anual.parquet",
-    "data/raw/parquet/barrios_bcn_lloguer_trimestral.parquet",
-    "data/raw/parquet/barrios_bcn_compraventes.parquet",
-    "data/raw/parquet/serpavi_distritos.parquet",
-    "data/raw/parquet/desahucios_provincia.parquet",
-    "data/raw/parquet/serpavi_provincial.parquet",
-    "data/raw/parquet/ipc_ccaa.parquet",
-    "data/raw/parquet/ech_hogares.parquet",
-    "data/raw/parquet/censo2021_viviendas.parquet",
-    "data/raw/parquet/censo2021_intensidad.parquet",
-    "data/raw/parquet/censo_viviendas_2001_2011.parquet",
-    "data/raw/parquet/aeat_viviendas_uso.parquet",
-    "data/raw/parquet/censo2021_secciones.parquet",
-    "data/raw/parquet/rmdvp_inscripciones.parquet",
-    "data/raw/parquet/serpavi_municipal.parquet",
-    "data/raw/parquet/migracion_flujos.parquet",
-    "data/raw/parquet/padron_extranjeros.parquet",
-    "data/raw/parquet/padron_extranjeros_origen.parquet",
-    "data/raw/parquet/padron_municipios_mad.parquet",
-    "data/raw/parquet/censo2011_municipios.parquet",
-    "data/raw/parquet/transmisiones.parquet",
-    "data/raw/parquet/censo2011_vintage.parquet",
-    "data/raw/parquet/censo2011_tenencia.parquet",
-    "data/raw/diba_opendata.zip",
-    "data/raw/parquet/diba_m19.parquet",
-    "data/raw/parquet/diba_m23.parquet",
-    "data/raw/parquet/diba_h9a.parquet",
-    "data/raw/parquet/diba_h18a.parquet",
-    "data/raw/parquet/diba_m11d.parquet",
-    "data/raw/parquet/diba_m11e.parquet",
-    "data/raw/parquet/diba_m12.parquet",
-    "data/raw/parquet/diba_m13.parquet",
-    "data/raw/parquet/padron_municipios_bcn.parquet",
-    "data/raw/parquet/padron_municipios_vlc.parquet",
-    "data/raw/parquet/padron_municipios_sev.parquet",
-    "data/raw/parquet/padron_municipios_all.parquet",
-]
 # Affordability reference dwelling. A single explicit assumption (documented
 # in methods §2), not an empirical claim about what households buy.
 AFFORD_M2 = 90

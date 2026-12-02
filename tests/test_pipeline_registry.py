@@ -90,6 +90,10 @@ def test_every_declared_read_runs_after_its_producer():
             producer = producers.get(path)
             if producer is None:
                 continue
+            if producer is step and path == "data/processed/housing_access.duckdb":
+                # Rent-income updates a table in the existing pinned database.
+                assert step.command == "scripts/build_rent_income.py"
+                continue
             assert (
                 position[(producer.phase, producer.script)] < position[(step.phase, step.script)]
             ), f"{step.command} reads {path} before {producer.command} writes it"
