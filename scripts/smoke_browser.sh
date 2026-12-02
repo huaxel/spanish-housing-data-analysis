@@ -53,6 +53,14 @@ check_editorial_journey() {
 	local output
 	output="$(playwright-cli -s="$SESSION" run-code "async (page) => {
 		const viewport = page.viewportSize();
+		const waitForSection = async (id) => {
+			await page.waitForURL('**/nacional/#' + id);
+			await page.locator('canvas').first().waitFor();
+			await page.waitForFunction((id) => {
+				const heading = document.getElementById(id)?.getBoundingClientRect();
+				return heading && heading.bottom > 0 && heading.top < innerHeight / 2;
+			}, id, { timeout:15000 });
+		};
 		try {
 			await page.setViewportSize({width:390,height:844});
 			await page.goto('$BASE/', { waitUntil:'domcontentloaded' });
@@ -63,21 +71,21 @@ check_editorial_journey() {
 			await page.waitForURL('**/reportaje/');
 			await page.locator('canvas').first().waitFor();
 			await page.getByRole('link', { name:'serie histórica de viviendas por hogar' }).click();
-			await page.waitForURL('**/nacional/#stock-y-hogares');
-			await page.waitForFunction(() => {
-				const heading = document.getElementById('stock-y-hogares')?.getBoundingClientRect();
-				return heading && heading.bottom > 0 && heading.top < innerHeight / 2;
-			}, null, { timeout:15000 });
-			return 'Editorial journey reached Stock y hogares';
+			await waitForSection('stock-y-hogares');
+			await page.goto('$BASE/europa/', { waitUntil:'domcontentloaded' });
+			await page.locator('canvas').first().waitFor();
+			await page.getByRole('link', { name:'detalle de España', exact:true }).click();
+			await waitForSection('el-precio-cae-el-stock-por-habitante-no');
+			return 'Both national sections reached';
 		} finally {
 			if (viewport) await page.setViewportSize(viewport);
 		}
 	}")"
-	if grep -q '^### Error' <<<"$output" || ! grep -A1 '^### Result' <<<"$output" | grep -q 'Editorial journey reached Stock y hogares'; then
+	if grep -q '^### Error' <<<"$output" || ! grep -A1 '^### Result' <<<"$output" | grep -q 'Both national sections reached'; then
 		printf 'FAIL mobile editorial journey\n%s\n' "$output"
 		return 1
 	fi
-	echo 'OK   mobile editorial journey from home to Stock y hogares'
+	echo 'OK   mobile journeys from home and Europe to national sections'
 }
 
 check_map() { # check_map <path> [min_polygons]: Leaflet container + polygons, no page errors

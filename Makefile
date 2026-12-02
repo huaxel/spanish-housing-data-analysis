@@ -86,7 +86,7 @@ inference:
 	uv run python scripts/invert_tourist.py
 	uv run python scripts/export_inference.py
 
-# The registry's sidecar recipes export analysis results before verify checks them.
+# The sidecar recipes and audit generate artifacts before verify checks them.
 # One $(MAKE) invocation per stage: under -j (or an inherited MAKEFLAGS) the
 # sibling prerequisites above could interleave, so each stage runs sequentially
 # and the first failure stops the gate. Standalone `make <stage>` is unchanged.
@@ -97,8 +97,8 @@ gates:
 	$(MAKE) analysis
 	$(MAKE) rental-registers
 	$(MAKE) proh-households
-	$(MAKE) verify
 	$(MAKE) audit
+	$(MAKE) verify
 	$(MAKE) test
 
 dashboard:

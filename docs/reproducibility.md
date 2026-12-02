@@ -5,8 +5,11 @@
 ```bash
 uv sync --group dev
 make gates   # lint -> fetch -> build -> analysis -> rental-registers ->
-             # proh-households -> verify -> audit -> test
+             # proh-households -> audit -> verify -> test
 ```
+
+The gate stages run in order even with parallel Make. `audit` regenerates the
+external-claims JSON and DuckDB before `verify` checks them.
 
 - `make fetch` — downloads all pinned sources into `data/raw`
   (+ Parquet mirrors). Re-running re-pins bytes in `data/input_manifest.json`.
@@ -179,9 +182,9 @@ unshare --user --map-root-user --net -- sh -ec '
 
 Replay stops on the first failing stage. It never runs `fetch`: the order is
 lint → replay inputs → Europe → build → analysis → rental registers → PROH
-households → audit → verify → test. Audit is before verify **only in replay**
-so the external-claims artifact and sidecar are generated before checking
-them. The wrapper logs the Git revision, reference digest, installed package
+households → audit → verify → test. As in `make gates`, audit generates the
+external-claims artifact and sidecar before verify checks them.
+The wrapper logs the Git revision, reference digest, installed package
 versions and any seed digests. It checks working manifest metadata after
 each stage and rehashes input and seed bytes after build and at the end. Only
 build may change `snapshot_date` and the hash/source entries for
