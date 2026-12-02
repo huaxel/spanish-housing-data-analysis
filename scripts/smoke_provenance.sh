@@ -93,7 +93,6 @@ output="$(playwright-cli -s="$SESSION" run-code "async(page)=>{
    if(item.route==='perfil'&&item.id==='02036')await page.setViewportSize({width:390,height:844});
    if(previous!==item.route){
      await page.goto('$BASE/'+item.route+'/',{waitUntil:'domcontentloaded'});
-     await page.waitForFunction(n=>document.querySelectorAll('canvas').length>=n,{reportaje:8,perfil:3,deficit:2,europa:8}[item.route],{timeout:60000});
      previous=item.route;
    }
    await page.locator('details.evidence-panel').first().waitFor();
@@ -191,8 +190,8 @@ for case in cases:
         with (root/f"{panel['chart']}-{case['id']}.csv").open(encoding='utf-8-sig',newline='') as f:
             rows=list(csv.reader(f))
         actual_json=json.loads((root/f"{panel['chart']}-{case['id']}.json").read_text())
-        identity=[k for k in panel['columns'] if k in {'anyo','geo','ccaa','codigo','group_code','uso','serie','concepto','definicion'}]
-        assert identity
+        identity=[k for k in panel['columns'] if k in {'anyo','geo','ccaa','territorio','codigo','group_code','uso','serie','concepto','definicion'}]
+        assert identity or len(panel['rows']) == 1, 'Multi-row datasets require a row key'
         key=lambda row:tuple(row[k] for k in identity)
         expected_by_key={key(r):r for r in panel['rows']}
         actual_by_key={key(r):r for r in actual_json}

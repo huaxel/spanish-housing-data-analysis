@@ -49,11 +49,7 @@ def database():
         ('No household growth',2021,900,50,70,500,200,18),
         ('No household growth',2024,120,999,100,500,200,NULL),
         ('No household growth',2025,9000,50,100,500,200,180);
-        create table housing.vacancy_municipal (
-            codigo varchar, municipio varchar, vac_pct double
-        );
-        insert into housing.vacancy_municipal values
-        ('28079','Madrid',0), ('03031','Benidorm',NULL);
+        alter table housing.mart_ccaa_anual add column poblacion double;
         create table housing.aeat_viviendas_uso (
             anyo integer, grano varchar, n_total double, n_habitual double,
             n_arrendadas double, n_disposicion double
@@ -155,9 +151,16 @@ def test_burden_uses_latest_income_year_and_keeps_nulls_flags_and_zero(database)
     assert next(row for row in rows if row[0] == "QU2")[-2:] == (0, "")
 
 
-def test_vacancy_preserves_codes_and_missing_values(database):
-    rows = database.execute(QUERIES["vac_municipios"]).fetchall()
-    assert rows == [("28079", "Madrid", 0, 0), ("03031", "Benidorm", None, None)]
+def test_regional_change_uses_each_series_own_starting_level(database):
+    database.execute("""
+        insert into housing.mart_ccaa_anual (ccaa, anyo, viviendas_total, poblacion) values
+        ('Galicia', 2007, 80, 400), ('Galicia', 2013, 130, 430), ('Galicia', 2025, 100, 380)
+    """)
+    ((territory, *levels, stock_change, pop_change),) = database.execute(
+        QUERIES["stock_geo"]
+    ).fetchall()
+    assert (territory, levels) == ("Galicia", [80, 100, 400, 380])
+    assert (stock_change, pop_change) == pytest.approx((0.25, -0.05))
 
 
 def test_editorial_entry_point_is_linked_audited_and_has_metadata():
