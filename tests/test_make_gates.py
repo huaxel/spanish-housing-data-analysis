@@ -1,7 +1,9 @@
-"""Exercise release-gate orchestration without running the data pipeline."""
+"""Exercise release-gate orchestration without running data jobs."""
 
 import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -19,16 +21,23 @@ def run_make(tmp_path):
         for step in (*STEPS, "test")
     )
     (tmp_path / "Makefile").write_text(MAKEFILE.read_text() + "\n" + stubs + "\n")
+    # Run the real verify dispatcher with its working directory in the fixture.
+    (tmp_path / "scripts").mkdir()
+    shutil.copyfile(MAKEFILE.parent / "scripts/pipeline.py", tmp_path / "scripts/pipeline.py")
+    (tmp_path / "src").symlink_to(MAKEFILE.parent / "src", target_is_directory=True)
     uv = tmp_path / "uv"
     uv.write_text(
         """#!/bin/sh
 set -eu
-case "$3 ${4-}" in
-    'scripts/audit_external_claims.py ')
+shift 2
+case "$*" in
+    'scripts/pipeline.py run verify')
+        exec "$GATE_TEST_PYTHON" "$@" ;;
+    'scripts/audit_external_claims.py')
         echo audit >> steps
         mkdir -p artifacts
         touch artifacts/external_claims.json ;;
-    'scripts/export_external_claims.py ')
+    'scripts/export_external_claims.py')
         test -f artifacts/external_claims.json
         mkdir -p data/processed
         touch data/processed/external_claims.duckdb ;;
@@ -40,7 +49,11 @@ esac
 """
     )
     uv.chmod(0o755)
-    env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"}
+    env = {
+        **os.environ,
+        "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}",
+        "GATE_TEST_PYTHON": sys.executable,
+    }
     for var in ("MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEFILES"):
         env.pop(var, None)
 
