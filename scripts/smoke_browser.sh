@@ -26,6 +26,9 @@ check_page() { # check_page <path> <min canvases> <snippet> [snippet...]
 		await page.waitForFunction(
 			(n) => document.querySelectorAll('canvas').length >= n && (document.querySelector('h1')?.innerText.length ?? 0) > 0,
 			$min_canvases, { timeout: 30000 });
+		// The editorial figures render data as text, independently of canvas hydration.
+		await page.waitForFunction(ss => ss.every(s => document.body.innerText.includes(s)),
+			$snippets_json, { timeout: 30000 }).catch(() => {});
 		const text = await page.evaluate(() => document.body.innerText);
 		const canvases = await page.evaluate(() => document.querySelectorAll('canvas').length);
 		const missing = $snippets_json.filter((s) => !text.includes(s));
@@ -44,6 +47,45 @@ if problems:
     sys.exit(1)
 print(f"OK   browser {path} (canvases={result['canvases']})")
 PY
+}
+
+check_editorial_journey() {
+	local output
+	output="$(playwright-cli -s="$SESSION" run-code "async (page) => {
+		const viewport = page.viewportSize();
+		const waitForSection = async (id) => {
+			await page.waitForURL('**/nacional/#' + id);
+			await page.locator('canvas').first().waitFor();
+			await page.waitForFunction((id) => {
+				const heading = document.getElementById(id)?.getBoundingClientRect();
+				return heading && heading.bottom > 0 && heading.top < innerHeight / 2;
+			}, id, { timeout:15000 });
+		};
+		try {
+			await page.setViewportSize({width:390,height:844});
+			await page.goto('$BASE/', { waitUntil:'domcontentloaded' });
+			const read = page.getByRole('link', { name:'Leer el reportaje →', exact:true });
+			const box = await read.boundingBox();
+			if (!box || box.y < 0 || box.y + box.height > 844) throw Error('Reportaje link is below the fold');
+			await read.click();
+			await page.waitForURL('**/reportaje/');
+			await page.locator('canvas').first().waitFor();
+			await page.getByRole('link', { name:'serie histórica de viviendas por hogar' }).click();
+			await waitForSection('stock-y-hogares');
+			await page.goto('$BASE/europa/', { waitUntil:'domcontentloaded' });
+			await page.locator('canvas').first().waitFor();
+			await page.getByRole('link', { name:'detalle de España', exact:true }).click();
+			await waitForSection('el-precio-cae-el-stock-por-habitante-no');
+			return 'Both national sections reached';
+		} finally {
+			if (viewport) await page.setViewportSize(viewport);
+		}
+	}")"
+	if grep -q '^### Error' <<<"$output" || ! grep -A1 '^### Result' <<<"$output" | grep -q 'Both national sections reached'; then
+		printf 'FAIL mobile editorial journey\n%s\n' "$output"
+		return 1
+	fi
+	echo 'OK   mobile journeys from home and Europe to national sections'
 }
 
 check_map() { # check_map <path> [min_polygons]: Leaflet container + polygons, no page errors
@@ -92,7 +134,9 @@ for _ in 1 2 3; do
 done
 
 fail=0
-check_page "/"           8 "precios, stock y población" "Datos y cobertura" "Sigue la historia" "El dato de 2021 cambia a ECP" || fail=1
+check_page "/"           0 "Cuenta viviendas, no viviendas disponibles" "Asturias" "Comunitat Valenciana" "Leer el reportaje" || fail=1
+check_editorial_journey || fail=1
+check_page "/nacional/"   8 "precios, stock y población" "Datos y cobertura" "Sigue la historia" "El dato de 2021 cambia a ECP" || fail=1
 check_page "/europa/" 8 "España en el tiempo" "Países de referencia" "Año de comparación" "Grecia" || fail=1
 check_page "/ccaa/"      7 "Comunidades autónomas" "Madrid, Comunidad de" || fail=1
 # NOTE: dev renders query-inspector chrome ('N records ...') that static
@@ -107,14 +151,13 @@ check_page "/acceso/" 2 "Stock no es acceso" "Por quintil de ingresos" "Hacinami
 check_page "/compra/" 1 "efectivo inicial y cuota" "Supuestos editables" || fail=1
 check_page "/incertidumbre/" 0 "No detectar no es demostrar ausencia" "Tamaño y precisión" || fail=1
 check_page "/stock/" 8 "Qué vivienda existe y dónde" "distribución ponderada" "Capitales andaluzas" "Provincia de Sevilla" || fail=1
-check_page "/reportaje/" 8 "Más viviendas; más hogares todavía" "variaciones netas" "vivienda equivalente" "un dato ausente no es cero" || fail=1
+check_page "/reportaje/" 5 "Más viviendas; más hogares todavía" "Aumento neto de hogares" "Menor renta" "El parque creció. El acceso no se reparte por igual." || fail=1
 check_page "/perfil/" 3 "Tu municipio: qué sabemos y qué falta" "Un dato ausente no es cero" "no es una tasa de sobrecarga" || fail=1
 check_page "/deficit/" 4 "Depende de qué restes" "Una celda ausente no es cero" "cota superior del saldo" "PROH" || fail=1
 check_page "/comparar-municipios/" 1 "Dos municipios, los mismos años" "un dato ausente no es cero" "una instantánea separada" || fail=1
 check_page "/politica/" 5 "zonas tensionadas en Cataluña" "Trayectoria trimestral por ola" "Qué sí y qué no prueban estos datos" || fail=1
 check_page "/microsimulacion/" 2 "Microsimulación distributiva" "Tres hallazgos inmediatos" "Impacto por quintil" || fail=1
 check_page "/afirmaciones/" 0 "Registro de afirmaciones" "Veredicto por afirmación" "Puentes metodológicos" || fail=1
-check_map "/reportaje/" || fail=1
 check_map "/vacancia/" || fail=1
 check_map "/renta-ingresos/" 1500 || fail=1
 exit $fail

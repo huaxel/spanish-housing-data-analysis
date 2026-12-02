@@ -17,9 +17,9 @@ from spanish_housing import manifest  # noqa: E402
 from spanish_housing.data_paths import MANIFEST, MARTS_DB, PROCESSED  # noqa: E402
 
 # Routes whose meta description states the national span, not a narrower window.
-FRONT_DOOR_META = ("index.html", "ccaa/index.html", "reportaje/index.html")
+FRONT_DOOR_META = ("index.html", "nacional/index.html", "ccaa/index.html")
 # Pages whose footers state the national span derived from mart_ccaa_anual.
-FRONT_DOOR_FOOTERS = ("index.md", "ccaa.md", "comparar.md")
+FRONT_DOOR_FOOTERS = ("index.md", "nacional.md", "ccaa.md", "comparar.md")
 
 
 def front_door_span(span: str) -> list[str]:
@@ -30,13 +30,13 @@ def front_door_span(span: str) -> list[str]:
     and they drifted silently the last time a year landed.
     """
     problems = []
-    index = (ROOT / "evidence/pages/index.md").read_text(encoding="utf-8")
+    national = (ROOT / "evidence/pages/nacional.md").read_text(encoding="utf-8")
     for needle in (
         f"## España: precios, stock y población ({span})",
         f'coverage="cobertura nacional {span}"',
     ):
-        if needle not in index:
-            problems.append(f"evidence/pages/index.md: missing {needle!r}")
+        if needle not in national:
+            problems.append(f"evidence/pages/nacional.md: missing {needle!r}")
     for name in FRONT_DOOR_FOOTERS:
         lines = (ROOT / "evidence/pages" / name).read_text(encoding="utf-8").splitlines()
         footers = [line for line in lines if line.startswith("<SnapshotFooter")]

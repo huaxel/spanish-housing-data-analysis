@@ -19,3 +19,6 @@ function merge(under, over) {
 
 // Per-chart settings win over the defaults.
 export const ajusteGrafico = (extra = {}) => merge(base, extra);
+
+export const nombreCortoCcaa = (name) =>
+	name === 'Rioja, La' ? 'La Rioja' : name === 'Balears, Illes' ? 'Illes Balears' : name.split(',')[0];

@@ -10,7 +10,7 @@ title: Vivienda en Europa
 
 En unos países suben más los precios de compra; en otros, más personas viven con
 costes de vivienda excesivos. Son preguntas distintas. Compara los países de la
-UE con las mismas definiciones de Eurostat y vuelve al [detalle de España](/#el-precio-cae-el-stock-por-habitante-no)
+UE con las mismas definiciones de Eurostat y vuelve al <a href="/nacional/#el-precio-cae-el-stock-por-habitante-no" data-sveltekit-reload>detalle de España</a>
 para ver qué oculta la media nacional.
 
 <nav aria-label="Temas de vivienda en Europa">

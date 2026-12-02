@@ -17,9 +17,10 @@ DEFAULT_CARD = "default.png"
 
 DESCRIPTIONS = {
     "index.html": (
-        "Vivienda en España y Europa: compara países con Eurostat y explora en España "
-        "los precios, el parque y los hogares por territorio (2007–2025)."
+        "Vivienda en España y Europa: cómo cambió el parque por habitante en las "
+        "17 comunidades (2007–2025), con datos municipales y comparaciones europeas."
     ),
+    "nacional/index.html": "Precios, parque de viviendas y población en España, 2007–2025.",
     "europa/index.html": (
         "Compara vivienda en la UE con Eurostat: precios de compra, autorizaciones, "
         "hogares y sobrecarga de costes en el alquiler de mercado."
@@ -81,8 +82,8 @@ DESCRIPTIONS = {
         "qué el 30% no principal no es una cartera disponible."
     ),
     "reportaje/index.html": (
-        "Reportaje interactivo: más viviendas; más hogares todavía. "
-        "Precios, stock por habitante y diferencias territoriales 2007–2025."
+        "En España crecieron más los hogares que el parque. En 2025, más de una de cada cuatro "
+        "personas del quinto con menor renta sufría sobrecarga de vivienda."
     ),
     "renta-ingresos/index.html": (
         "Alquiler de firma frente a renta neta municipal (SERPAVI + ADRH, "

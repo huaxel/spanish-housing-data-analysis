@@ -36,7 +36,8 @@ content() { # content <label> <file> <snippet>
 	fi
 }
 
-alive "dev nacional"      "$LOCAL/"
+alive "dev portada"       "$LOCAL/"
+alive "dev nacional"      "$LOCAL/nacional/"
 alive "dev comunidades"   "$LOCAL/ccaa/"
 alive "dev comparar"      "$LOCAL/comparar/"
 alive "dev municipios"    "$LOCAL/municipios/"
@@ -54,7 +55,8 @@ alive "dev prensa"       "$LOCAL/prensa/"
 alive "dev microsimulacion" "$LOCAL/microsimulacion/"
 alive "tailnet comparar"  "http://$TAILNET_IP:3000/comparar/"
 
-content evidence/build/index.html          "build nacional"     "precios, stock y población"
+content evidence/build/index.html          "build portada"      "Más viviendas por habitante en España"
+content evidence/build/nacional/index.html "build nacional"     "precios, stock y población"
 content evidence/build/ccaa/index.html     "build comunidades"  "Comunidades aut"
 content evidence/build/comparar/index.html "build comparar"     "Resumen del periodo"
 content evidence/build/municipios/index.html "build municipios" "la capital se despega"

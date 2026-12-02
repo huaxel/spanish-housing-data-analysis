@@ -55,6 +55,7 @@ COVERED_DOCS = [
     # Component config attributes are stripped by strip_component_config(),
     # which is what had left INE codes and chart sizes looking like results.
     "evidence/pages/index.md",
+    "evidence/pages/nacional.md",
     "evidence/pages/europa.md",
     "evidence/pages/ccaa.md",
     "evidence/pages/comparar.md",
@@ -1420,7 +1421,14 @@ ORIGINS: dict[str, tuple[str, ...]] = {
     "README.md": (ANY,),
     "evidence/pages/reportaje.md": (ANY,),
     "evidence/pages/deficit.md": (ANY,),
-    "evidence/pages/index.md": (ANY,),
+    "evidence/pages/index.md": (
+        "CLAIMS:madrid_vs_valencia",
+        "CLAIMS:municipios",
+        "OCCUPANCY_CLAIMS",
+        "PROH_CLAIMS",
+        "ratio_ccaa",
+    ),
+    "evidence/pages/nacional.md": (ANY,),
     "evidence/pages/ccaa.md": (ANY,),
     "evidence/pages/comparar.md": (
         "CLAIMS:synthesis",

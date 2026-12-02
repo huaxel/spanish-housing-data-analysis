@@ -19,6 +19,7 @@
   $: source = isTable ? "de la tabla" : "del gráfico";
 
   const methods = {
+    index: 'docs/explorations/ratio_ccaa.md',
     reportaje: 'docs/methods.md',
     perfil: 'docs/municipal_profile.md',
     deficit: 'docs/deficit_explainer.md',

@@ -1,125 +1,87 @@
 ---
 title: Más viviendas; más hogares todavía
+hide_title: true
 ---
 
 <script>
-  import { ajusteGrafico } from '../../components/chartOptions.js';
+  import { ajusteGrafico, nombreCortoCcaa } from '../../components/chartOptions.js';
+  import HouseholdStockBalance from '../../components/HouseholdStockBalance.svelte';
+  import IncomeBurden from '../../components/IncomeBurden.svelte';
+  const formatoCociente = new Intl.NumberFormat('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 </script>
 
 # Más viviendas; más hogares todavía
 
-**España no tiene una sola crisis de vivienda.** Entre 2007 y 2013, los precios cayeron mientras el parque por habitante crecía. Desde 2021, el parque también crece, pero los hogares lo hacen más deprisa. Y detrás de la media nacional conviven territorios con menos viviendas por habitante y otros con más stock no principal.
+Entre 2021 y 2024, el número de hogares en España creció más que el de viviendas. En la encuesta de 2025, más de una de cada cuatro personas del quinto con menor renta vivía en un hogar que dedicaba más del 40% de su renta disponible a la vivienda.
 
-La pregunta no es solo cuántas viviendas hay. Es **dónde están, quién puede usarlas y qué hogares las necesitan**. Los datos disponibles describen el desajuste; no permiten calcular cuántas casas habría que construir ni cuánto bajarían los precios.
-
-*Una investigación interactiva sobre precios, población y vivienda en España, 2001–2025. [Explora las fuentes y métodos](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md) · [Consulta el panorama completo](/).*
-
-**El recorrido:** el desplome tras la burbuja, las diferencias territoriales y el crecimiento de hogares desde 2021. Después, qué añaden el registro fiscal y los datos sobre costes de vivienda.
+**Allí donde crecían los hogares, ¿aumentaba también la oferta de viviendas que podían pagar?** El saldo nacional no lo dice: cuenta todas las viviendas, estén o no en el mercado.
 
 ## 1. Tras la burbuja, el parque crecía y los precios se hundieron
 
 Entre 2007 y 2013, el índice de precios de vivienda (IPV) cayó alrededor de un 36%. A la vez, el parque modelado por habitante pasó de 532 a 544 viviendas por cada mil personas. No es una paradoja: contar viviendas no dice dónde están, si se pueden ocupar o quién puede pagarlas.
 
 ```sql ciclo_nacional
-select anyo, ipv_general, viv_por_1000_hab, hip_viv_num
-from housing.mart_ccaa_anual
-where ccaa = 'Nacional' and anyo between 2007 and 2025
-order by anyo
+with niveles as (
+  select anyo, ipv_general, viv_por_1000_hab
+  from housing.mart_ccaa_anual
+  where ccaa = 'Nacional' and anyo between 2007 and 2013
+)
+select anyo, ipv_general, viv_por_1000_hab,
+       ipv_general / nullif(max(ipv_general) filter (where anyo = 2007) over (), 0) - 1 as "Precio de compra (IPV)",
+       viv_por_1000_hab / nullif(max(viv_por_1000_hab) filter (where anyo = 2007) over (), 0) - 1 as "Viviendas por habitante"
+from niveles order by anyo
 ```
 
-<LineChart echartsOptions={ajusteGrafico()} data={ciclo_nacional} x=anyo y=ipv_general
-  xFmt="0" xAxisTitle="Año" yFmt="num0" markers=true handleMissing="gap"
-  title="Precio de la vivienda: IPV nacional (2025 = 100)" />
+<p id="ciclo-precio-parque" class="text-sm font-bold mt-4 mb-1">España · Variación acumulada desde 2007</p>
 
-<EvidencePanel data={ciclo_nacional} chart="reportaje-precios"
-  columns={["anyo", "ipv_general"]}
-  files={["data/raw/ipv_ccaa_anual.json"]}
-  definition="IPV nacional: índice de precios de compraventa con ajuste de calidad, no euros por metro cuadrado."
-  coverage="Medias anuales del periodo mostrado. El cambio de índice no identifica el efecto de crédito o construcción." />
+<LineChart echartsOptions={ajusteGrafico({ legend: { type: 'plain' }, grid: { top: 45 } })}
+  data={ciclo_nacional} x=anyo xType=category legend=true
+  y={['Precio de compra (IPV)', 'Viviendas por habitante']}
+  xFmt="0" yFmt="pct0" markers=true handleMissing="gap" />
 
-<LineChart echartsOptions={ajusteGrafico()} data={ciclo_nacional} x=anyo y=viv_por_1000_hab
-  xFmt="0" xAxisTitle="Año" yFmt="num0" markers=true handleMissing="gap"
-  title="Viviendas por cada 1.000 habitantes" />
+<EvidencePanel data={ciclo_nacional} chart="reportaje-precio-parque"
+  columns={["anyo", "ipv_general", "viv_por_1000_hab", "Precio de compra (IPV)", "Viviendas por habitante"]}
+  files={["data/raw/ipv_ccaa_anual.json", "data/raw/parque_viviendas.csv", "data/raw/padron_provincia.json", "data/raw/padron_ccaa.json"]}
+  definition="Cada serie se divide por su propio nivel de 2007 y se resta uno. El gráfico muestra porcentajes; la descarga conserva las fracciones y ambos niveles originales: IPV y viviendas por mil habitantes."
+  coverage="España, 2007–2013. IPV medio anual de compraventa; parque modelado al cierre de diciembre y población del Padrón al inicio de enero del año indicado. El parque no mide oferta disponible." />
 
-<EvidencePanel data={ciclo_nacional} chart="reportaje-stock-habitante"
-  columns={["anyo", "viv_por_1000_hab"]}
-  files={["data/raw/parque_viviendas.csv", "data/raw/padron_provincia.json", "data/raw/ecp_pob_ccaa.json"]}
-  definition="Parque modelado dividido por población, por mil habitantes; no oferta de viviendas."
-  coverage="Serie nacional por etiquetas anuales. Parque a fin de diciembre y población a principio de enero; no es un cociente de observaciones simultáneas. Se conservan los cambios de fuente poblacional." />
+Las dos líneas parten de cero porque cada una se compara consigo misma en 2007. [Ver las series nacionales completas en sus unidades originales](/nacional/).
 
 El crédito también se desplomó: las hipotecas constituidas sobre viviendas pasaron de 1,238,890 en 2007 a 199,703 en 2013. Ese movimiento coincide con el cambio de precios, pero el recuento no mide las condiciones del préstamo ni demuestra cuánto causó el crédito. La fotografía censal de 2011 registró 768k viviendas construidas entre 2002 y 2011 que estaban vacías entonces. El excedente localizado puede coexistir con falta de vivienda en otros lugares. Fuentes: IPV, INE; parque modelado, MIVAU; hipotecas constituidas, INE; vacancia por antigüedad, Censo de Viviendas 2011.
 
 > **Lo que sí sabemos:** el stock nacional por habitante no cayó durante el desplome. **Lo que no sabemos con esta comparación:** cuánto pesó el crédito frente a la localización, la calidad, el empleo o la demanda.
 
-## 2. La media nacional esconde dos mapas distintos
+<span id="2-la-media-nacional-esconde-dos-mapas-distintos"></span>
 
-Viviendas por habitante y evolución de precios no cuentan la misma historia en todas partes. Madrid y Cataluña parten de un menor stock modelado por habitante; Galicia presenta más vivienda vacía en la medición censal de 2021. Ese contraste es una pista para investigar, no una clasificación de territorios con “demasiadas” o “demasiadas pocas” casas.
+## 2. Madrid y Galicia ganaron viviendas; solo Madrid ganó población
 
-```sql geografia
-select ccaa, anyo, viv_por_1000_hab, ipv_general
-from housing.mart_ccaa_anual
-where ccaa in ('Madrid, Comunidad de', 'Cataluña', 'Galicia', 'Nacional')
-  and anyo in (2007, 2013, 2021, 2025)
-order by ccaa, anyo
-```
+En la Comunidad de Madrid crecieron tanto el parque como la población. Como la población creció más deprisa, **hubo menos viviendas por habitante en 2025 que en 2007**. En Galicia ocurrió lo contrario: aumentó el parque y disminuyó la población. En España crecieron ambos, con el parque por delante.
 
 ```sql stock_geo
-select ccaa, anyo, viv_por_1000_hab
-from housing.mart_ccaa_anual
-where ccaa in ('Madrid, Comunidad de', 'Cataluña', 'Galicia', 'Nacional')
-  and anyo between 2007 and 2025
-order by anyo, ccaa
+select case a.ccaa when 'Nacional' then 'España' when 'Madrid, Comunidad de' then 'Madrid' else a.ccaa end as territorio,
+       a.viviendas_total as parque_2007, b.viviendas_total as parque_2025,
+       a.poblacion as poblacion_2007, b.poblacion as poblacion_2025,
+       b.viviendas_total / nullif(a.viviendas_total, 0) - 1 as "Viviendas",
+       b.poblacion / nullif(a.poblacion, 0) - 1 as "Población"
+from housing.mart_ccaa_anual a
+join housing.mart_ccaa_anual b on a.ccaa = b.ccaa
+where a.anyo = 2007 and b.anyo = 2025
+  and a.ccaa in ('Madrid, Comunidad de', 'Galicia', 'Nacional')
+order by case a.ccaa when 'Madrid, Comunidad de' then 1 when 'Galicia' then 2 else 3 end
 ```
 
-<p class="text-sm font-bold mt-4 mb-1">La vivienda por habitante diverge entre comunidades</p>
+<p id="crecimiento-territorial" class="text-sm font-bold mt-4 mb-1">Variación del parque de viviendas y de la población · 2007–2025</p>
 
-<LineChart echartsOptions={ajusteGrafico()} data={stock_geo} x=anyo y=viv_por_1000_hab series=ccaa
-  xFmt="0" xAxisTitle="Año" yFmt="num0" handleMissing="gap" markers=true />
+<BarChart echartsOptions={ajusteGrafico()} data={stock_geo} x=territorio y={['Viviendas', 'Población']}
+  type="grouped" sort=false labels=true yFmt="pct1" height=255 />
 
 <EvidencePanel data={stock_geo} chart="reportaje-stock-territorios"
-  columns={["anyo", "ccaa", "viv_por_1000_hab"]}
+  columns={["territorio", "parque_2007", "parque_2025", "poblacion_2007", "poblacion_2025", "Viviendas", "Población"]}
   files={["data/raw/parque_viviendas.csv", "data/raw/padron_provincia.json", "data/raw/padron_ccaa.json", "data/raw/ecp_pob_ccaa.json"]}
-  definition="La misma razón de parque por población, separada por comunidad y referencia nacional."
-  coverage="Territorios y años del gráfico, no municipios. Las fechas de parque y población difieren dentro de cada etiqueta anual; no se infiere disponibilidad." />
+  definition="Cada barra compara el nivel de 2025 con el de 2007 de la misma serie y territorio. La descarga incluye ambos niveles y los cambios como fracciones. España se calcula con los totales nacionales."
+  coverage="Dos comunidades como contraste, no como clasificación de las demás. Parque modelado al cierre de diciembre; población al inicio de enero, del Padrón en 2007 y de la ECP en 2025." />
 
-```sql vac_municipios
-select codigo, municipio, vac_pct, vac_pct as "Vacía (%)"
-from housing.vacancy_municipal
-order by vac_pct desc
-```
-
-<AreaMap
-  data={vac_municipios}
-  geoJsonUrl='/geo/municipios.geojson'
-  geoId='CODIGOINE'
-  areaCol=codigo
-  value={'Vacía (%)'}
-  valueFmt=num1
-  basemap={'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}
-  attribution='© OpenStreetMap'
-  title="Vivienda clasificada como vacía por consumo eléctrico, Censo 2021 (%)"
-  height=560
-  startingLat=40.2
-  startingLong=-3.7
-  startingZoom=6
-/>
-
-<EvidencePanel data={vac_municipios} chart="reportaje-vacancia"
-  columns={["codigo", "municipio", "vac_pct"]}
-  files={["data/raw/censo2021_intensidad.csv"]}
-  definition="Porcentaje de viviendas clasificadas como vacías por consumo eléctrico en el Censo."
-  coverage="Una instantánea censal. La consulta incluye agregados Resto que no se cartografían: el CSV conserva esas filas de contexto y no las reparte entre municipios. Consumo bajo no prueba habitabilidad ni disponibilidad." />
-
-El mapa lleva el contraste al territorio municipal, pero retrata una sola medición de 2021: el indicador identifica baja ocupación según consumo eléctrico, no viviendas habitables, disponibles o asequibles. Los registros agregados como «Resto de la provincia» no corresponden a un municipio cartografiable y no aparecen en el mapa. Galicia registra 28,8% y Madrid 6,3%; la diferencia es una invitación a investigar, no un inventario de oferta movilizable. Fuente: INE, Censo 2021; [definición y comparación autonómica](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/explorations/ratio_ccaa.md). Los precios del IPV solo están disponibles aquí a nivel autonómico, no provincial. [Explora el mapa y sus datos completos](/vacancia/).
-
-<DataTable data={geografia} rows=20>
-  <Column id=ccaa title="Territorio" />
-  <Column id=anyo title="Año" fmt="0" />
-  <Column id=viv_por_1000_hab title="Viviendas / 1.000 habitantes" fmt="num1" />
-  <Column id=ipv_general title="IPV (2025 = 100)" fmt="num1" />
-</DataTable>
-
-Para explorar ciudades y barrios —con fuentes y coberturas distintas— consulta [municipios](/municipios/) y [vacancia](/vacancia/). No extrapolamos el dato autonómico a sus municipios.
+[Compara el cambio por habitante en las 17 comunidades](/). El parque cuenta viviendas, no las que se ofrecen para vivir. El [mapa municipal del Censo 2021](/vacancia/) responde a otra pregunta: qué proporción se clasificó como vacía por su consumo eléctrico.
 
 ## 3. Desde 2021, los hogares crecen más deprisa que el parque
 
@@ -133,20 +95,15 @@ from housing.mart_ccaa_anual
 where ccaa = 'Nacional' and anyo between 2020 and 2025
 ```
 
-Durante los años de actividad 2021–2024, el parque modelado aumentó en
-<Value data={balance_nacional} column=parque_neto fmt="num0"/> viviendas netas;
-los hogares ECP aumentaron en <Value data={balance_nacional} column=hogares_netos fmt="num0"/>.
-En todas las comunidades, las adiciones netas de parque fueron menores que el aumento neto de hogares.
+<HouseholdStockBalance data={balance_nacional} />
 
-**Las fechas importan:** el parque se mide al 31 de diciembre y los hogares al
-1 de enero. Para comparar la actividad de 2021–2024, restamos parque al cierre
-de 2020 del parque al cierre de 2024, y hogares al inicio de 2021 de los hogares
-al inicio de 2025. Son límites de año correspondientes, no la misma fecha exacta.
-Comparar las etiquetas 2021 y 2025 de ambas fuentes describiría intervalos distintos.
-La [referencia oficial del parque](https://www.ine.es/dyngs/IOE/fichaProg.htm?cid=1259946014126)
-y el [explorador de déficit](/deficit/) documentan esta convención y la ventana ampliada.
+<EvidencePanel data={balance_nacional} chart="reportaje-balance-nacional"
+  columns={["hogares_netos", "parque_neto"]}
+  files={["data/raw/ecp_hog_ccaa.json", "data/raw/parque_viviendas.csv"]}
+  definition="Diferencia entre el nivel final y el inicial de cada serie nacional, no la suma de altas brutas."
+  coverage="Actividad 2021–2024: hogares ECP entre los eneros de 2021 y 2025; parque modelado entre los cierres de 2020 y 2024. Si falta un extremo, no se calcula la variación." />
 
-Esto es un cambio de ritmo descriptivo, no una estimación causal. Las cifras comparan **variaciones netas** —no viviendas construidas y hogares recién formados— y el parque incluye segundas residencias y viviendas vacías. La serie de hogares cambia de fuente y método en torno a 2021; usamos solo hogares ECP desde ese inicio, sin restar hogares ECH de 2020. Las revisiones y anclajes censales del parque siguen limitando la lectura de sus cambios.
+Son **variaciones netas**, no recuentos de viviendas construidas ni de hogares recién formados. Para comparar el mismo año de actividad, el parque se mide al 31 de diciembre y los hogares al 1 de enero siguiente. Toda la comparación usa hogares ECP, sin restar hogares ECH de 2020.
 
 ```sql aportes_anuales
 with niveles as (
@@ -169,10 +126,10 @@ select anyo, 'Hogares ECP (neto)' as serie, hogares_netos as unidades from cambi
 order by anyo, serie
 ```
 
-<p class="text-sm font-bold mt-4 mb-1">Cambios por año de actividad: hogares y parque neto</p>
+<p id="balance-por-ano" class="text-sm font-bold mt-4 mb-1">El número de hogares creció más que el parque en cada uno de los cuatro años</p>
 
 <BarChart echartsOptions={ajusteGrafico()} data={aportes_anuales} x=anyo y=unidades series=serie
-  xFmt="0" xAxisTitle="Año de actividad" yFmt="num0" />
+  type="grouped" sort=false xType="category" xFmt="0" xAxisTitle="Año de actividad" yFmt="num0" />
 
 <EvidencePanel data={aportes_anuales} chart="reportaje-cambios-anuales"
   columns={["anyo", "serie", "unidades"]}
@@ -180,11 +137,7 @@ order by anyo, serie
   definition="Cambios netos por año de actividad: parque entre diciembres y hogares entre los eneros que delimitan ese año."
   coverage="Solo hogares ECP. Cada extremo ausente mantiene el cambio nulo; no se cruza el empalme con ECH ni se confunden cambios netos y formaciones brutas." />
 
-Cada barra de parque compara cierres de diciembre; cada barra de hogares,
-inicios de enero que delimitan el año indicado. No son viviendas terminadas
-frente a hogares que buscan casa. Si falta un extremo anual, el cambio queda
-vacío, sin saltar a otro año. La primera variación de hogares usa enero de
-2021 y enero de 2022, ambos ECP.
+En 2024 el aumento neto de hogares fue menor que en 2021 y el del parque fue mayor. Aun así, el primero seguía duplicando al segundo. ¿Se observa también esa diferencia al mirar cada comunidad?
 
 ```sql cobertura_ccaa
 with extremos as (
@@ -210,11 +163,21 @@ where ccaa != 'Nacional' and hogares_netos > 0
 order by viv_por_hogar_neto
 ```
 
-<p class="text-sm font-bold mt-4 mb-1">Parque neto por aumento neto de hogares · actividad 2021–2024</p>
+<p id="ranking-hogares-ccaa" class="text-sm mt-4 mb-1">
+  <strong class="block">Parque neto por aumento neto de hogares · actividad 2021–2024</strong>
+  Línea discontinua (1,00): el parque y los hogares aumentan en la misma cantidad.
+</p>
 
 <BarChart data={cobertura_ccaa} x=ccaa y=viv_por_hogar_neto swapXY
   yFmt="num2"
-  echartsOptions={ajusteGrafico()} />
+  echartsOptions={ajusteGrafico({
+    xAxis: { max: ({ max }) => Math.max(1, max), axisLabel: { formatter: formatoCociente.format } },
+    yAxis: { axisLabel: { formatter: nombreCortoCcaa } }
+  })}
+  seriesOptions={{ markLine: {
+    data: [{ xAxis: 1 }], silent: true, symbol: 'none', label: { show: false },
+    lineStyle: { type: 'dashed', color: '#af6836', width: 2 }
+  } }} />
 
 <EvidencePanel data={cobertura_ccaa} chart="reportaje-parque-por-hogar"
   columns={["ccaa", "parque_neto", "hogares_netos", "viv_por_hogar_neto"]}
@@ -236,8 +199,14 @@ order by h.anyo
 
 <p class="text-sm font-bold mt-4 mb-1">Parque al cierre del año anterior / hogares ECP al inicio del año</p>
 
-<LineChart echartsOptions={ajusteGrafico()} data={cierre} x=anyo y=viv_por_hogar
-  xFmt="0" xAxisTitle="Año de los hogares (1 de enero)" yFmt="num2" markers=true handleMissing="gap" />
+<LineChart data={cierre} x=anyo xType="category" y=viv_por_hogar
+  xFmt="0" xAxisTitle="Año de los hogares (1 de enero)" yFmt="num2" markers=true handleMissing="gap"
+  echartsOptions={ajusteGrafico({ grid: { top: 26 }, yAxis: { axisLabel: { formatter: formatoCociente.format } } })}
+  seriesOptions={{ label: {
+    show: true, fontSize: 13,
+    formatter: ({ dataIndex, value }) =>
+      (dataIndex === 0 || dataIndex === $cierre.length - 1) && value[1] != null ? formatoCociente.format(value[1]) : ''
+  } }} />
 
 <EvidencePanel data={cierre} chart="reportaje-parque-hogares"
   columns={["anyo", "anyo_parque", "viviendas_total", "hogares", "viv_por_hogar"]}
@@ -245,13 +214,15 @@ order by h.anyo
   definition="Parque al cierre del año anterior dividido por hogares ECP al inicio del año indicado."
   coverage="El CSV conserva ambos años y ambos niveles. Todo el parque incluye vivienda no principal; la razón no mide vivienda utilizable por hogar." />
 
-La caída de viviendas por hogar después de 2021 refuerza la pregunta sobre disponibilidad, pero el cociente cuenta todo el parque. No dice qué unidades son habitables, dónde se encuentran ni si son asequibles. El gráfico empieza con hogares ECP de enero de 2021 y parque de diciembre de 2020: cada punto usa límites de año correspondientes, no el cociente de dos etiquetas anuales iguales. No se unen fuentes distintas de hogares. En las [series históricas](/), el valor de 2001 es un proxy y 2020–2021 no es un salto anual homogéneo.
+Desde 2021 bajó el número de viviendas por hogar. El cociente incluye todo el parque: no dice qué viviendas son habitables ni quién puede pagarlas. Cada punto compara el parque de diciembre con los hogares del enero siguiente, sin mezclar fuentes de hogares. En la <a href="/nacional/#stock-y-hogares" data-sveltekit-reload>serie histórica de viviendas por hogar</a>, el cambio de fuente impide leer 2020–2021 como una variación anual comparable.
 
 **[¿Por qué hay distintas cifras de déficit?](/deficit/)** Compara las restas, sus fechas y la cobertura de viviendas terminadas.
 
-## Lo que el registro fiscal aclara —y lo que no
+<span id="lo-que-el-registro-fiscal-aclara-y-lo-que-no"></span>
 
-El censo de consumo eléctrico señala viviendas con baja ocupación; otra fuente oficial permite mirar el uso declarado por personas físicas. En 2024, la estadística de la AEAT basada en el IRPF clasificó las viviendas declaradas en el territorio fiscal común como habituales, arrendadas en algún momento del ejercicio o a disposición de sus titulares. Esta última categoría suele incluir segundas residencias, pero también puede incluir viviendas vacías: **no equivale a oferta disponible**.
+## «A disposición del titular» no significa «en el mercado»
+
+En el IRPF de 2024, más de una cuarta parte de la vivienda declarada por personas físicas quedó «a disposición del titular». Puede ser una segunda residencia o una vivienda vacía: esa categoría fiscal **no equivale a oferta disponible**.
 
 ```sql aeat_usos
 with base as (
@@ -269,28 +240,24 @@ union all
 select 'A disposición del titular', 100.0 * disposicion / total from base
 ```
 
-<p class="text-sm font-bold mt-4 mb-1">Uso declarado de viviendas de personas físicas, 2024 (%)</p>
-
-<BarChart data={aeat_usos} x=uso y=porcentaje swapXY
-  yFmt="num1"
-  echartsOptions={ajusteGrafico()} />
-
-<EvidencePanel data={aeat_usos} chart="reportaje-uso-fiscal"
-  columns={["uso", "porcentaje"]}
-  files={["data/raw/aeat_viviendas_uso_2024.html"]}
-  definition="Porcentajes del uso declarado de viviendas equivalentes por personas físicas en IRPF."
-  coverage="Se suman provincias y comunidades uniprovinciales sin duplicar. Fuera del ámbito foral y sin Ceuta/Melilla; ponderación por titularidad y días. A disposición no equivale a disponible." />
+<p id="uso-fiscal" class="text-sm font-bold mt-4 mb-1">Uso declarado en el IRPF · Territorio fiscal común, 2024</p>
 
 <DataTable data={aeat_usos} rows=3>
-  <Column id=uso title="Uso declarado" />
-  <Column id=porcentaje title="Porcentaje del total" fmt="num2" />
+  <Column id=uso title="Uso declarado" wrap=true />
+  <Column id=porcentaje title="% del total" fmt="num1" />
 </DataTable>
 
-La cobertura excluye País Vasco, Navarra, Ceuta y Melilla; los totales se calculan sumando las filas de provincia y comunidad uniprovincial para no duplicar territorios. La unidad publicada es una vivienda equivalente, ponderada por titularidad y días de uso: no es un recuento simple de unidades físicas únicas. El uso fiscal tampoco equivale a ocupación efectiva; “arrendada” puede incluir alquiler de temporada o turístico, mientras “a disposición” no separa segunda vivienda y vacancia. La fuente mejora la descripción de la composición del parque, pero no cuenta casas actualmente habitables, disponibles y asequibles donde crecen los hogares. [Metodología y cobertura AEAT](https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-impuesto/estadistica-viviendas-declaradas-irpf/metodologia/preguntas-frecuentes.html).
+<EvidencePanel data={aeat_usos} chart="reportaje-uso-fiscal" isTable={true}
+  columns={["uso", "porcentaje"]}
+  files={["data/raw/aeat_viviendas_uso_2024.html"]}
+  definition="La unidad es una vivienda equivalente, ponderada por titularidad y días. Arrendada incluye alquileres de temporada o turísticos; a disposición no distingue segunda residencia de vivienda vacía."
+  coverage="AEAT, IRPF 2024: solo personas físicas. Se suman provincias y comunidades uniprovinciales sin duplicar. No se incluyen País Vasco, Navarra, Ceuta ni Melilla." />
+
+La [AEAT](https://sede.agenciatributaria.gob.es/Sede/estadisticas/estadisticas-impuesto/estadistica-viviendas-declaradas-irpf/metodologia/preguntas-frecuentes.html) mide usos, no cuánto cuesta vivir en esas viviendas. Para saber a quién le pesa más ese coste, hay que cambiar de unidad: de las viviendas declaradas a las personas, agrupadas según la renta de su hogar.
 
 ## ¿Quién soporta el coste?
 
-Contar viviendas no basta para describir el acceso. Eurostat mide el porcentaje de personas que viven en hogares donde los costes de vivienda, netos de ayudas, superan el 40% de la renta disponible también neta de ayudas. Incluye suministros, mantenimiento e intereses hipotecarios; excluye la amortización del préstamo. Fuente: [Eurostat, tabla ilc_lvho07b](https://ec.europa.eu/eurostat/databrowser/view/ilc_lvho07b/default/table) y [definición oficial](https://ec.europa.eu/eurostat/statistics-explained/index.php?title=Glossary:Housing_cost_overburden_rate).
+En la encuesta de 2025, **más de una de cada cuatro personas del grupo de menor renta** vivía en un hogar con sobrecarga de vivienda. Eurostat llama así a los hogares cuyos costes de vivienda superan el 40% de su renta disponible, una vez descontadas las ayudas de ambos importes. El porcentaje del gráfico cuenta personas dentro de cada grupo: no es la parte de la renta que gastan.
 
 ```sql carga_por_renta
 select group_code, group_label, survey_year, rate_pct, status
@@ -303,11 +270,7 @@ where breakdown = 'income'
 order by group_code
 ```
 
-<p class="text-sm font-bold mt-4 mb-1">Personas en hogares con sobrecarga de vivienda, por grupo de ingresos (%)</p>
-
-<BarChart data={carga_por_renta} x=group_label y=rate_pct swapXY
-  yFmt="num1"
-  echartsOptions={ajusteGrafico()} />
+<IncomeBurden data={carga_por_renta} />
 
 <EvidencePanel data={carga_por_renta} chart="reportaje-sobrecarga"
   columns={["group_code", "group_label", "survey_year", "rate_pct", "status"]}
@@ -315,32 +278,18 @@ order by group_code
   definition="Personas en hogares con costes de vivienda por encima del umbral de sobrecarga, por grupo de ingresos."
   coverage="Último año publicado del desglose de ingresos; nulos y banderas se conservan. Nacional, por personas, no hogares ni tasas municipales. El total no es un quintil." />
 
-<DataTable data={carga_por_renta} rows=10>
-  <Column id=group_label title="Grupo de ingresos (incluye total)" />
-  <Column id=survey_year title="Año de encuesta" fmt="0" />
-  <Column id=rate_pct title="Personas en hogares sobrecargados (%)" fmt="num1" />
-  <Column id=status title="Bandera de calidad" />
-</DataTable>
+La tasa se calcula por personas, no por hogares. Los grupos se forman con la renta disponible ajustada al tamaño y composición del hogar. La encuesta no mide la carga municipal ni la de quienes no pudieron formar un hogar. La descarga conserva las banderas de calidad: un dato ausente no es cero. [Qué costes se incluyen y cómo varía la carga por edad o tenencia](/acceso/).
 
-Último año de encuesta con dato publicado: <Value data={carga_por_renta} column=survey_year fmt="0"/>. Es un indicador nacional por **personas**, no por hogares; los quintiles son de renta disponible equivalente. El año de encuesta se conserva (los ingresos suelen referirse al año anterior). Las celdas y banderas publicadas se conservan: un dato ausente no es cero y no se rellena con otro año. El total nacional no es un quintil. Las diferencias no son pruebas de significación estadística. La encuesta no identifica la carga local ni mide a hogares que no llegaron a formarse. [Definición, cobertura y desglose por tenencia y edad](/acceso/).
+## El parque creció. El acceso no se reparte por igual.
 
-Por eso estos datos **no permiten afirmar** que construir una cantidad determinada reduciría los precios en una cantidad concreta. Tampoco permiten concluir que movilizar el stock no principal bastaría. Sí muestran por qué una cifra agregada de viviendas no resuelve por sí sola la pregunta de acceso.
+Durante los años de actividad 2021–2024, España ganó viviendas, pero ganó más hogares. En la encuesta de 2025, la sobrecarga era más frecuente entre las personas de menor renta. **Restar los dos aumentos no nos dice cuántas viviendas necesitan esas personas ni qué precio pueden pagar.**
 
-### Qué evidencia cambiaría esta lectura
+<span id="qué-evidencia-cambiaría-esta-lectura"></span>
 
-La hipótesis de escasez de oferta utilizable se debilitaría si, en las mismas zonas y años donde crecen los hogares y la carga económica, los datos mostrasen que aumenta al mismo ritmo la vivienda habitable que realmente se ofrece a precios accesibles. Para estimar efectos sobre precios haría falta, además, comparar mercados semejantes con cambios de oferta distintos, comprobar tendencias previas y medir crédito e ingresos. Esta investigación no dispone de esa combinación de datos ni identifica ese efecto.
+**La pregunta pendiente es local:** allí donde crece el número de hogares, ¿aumenta al mismo ritmo la oferta de viviendas habitables que pueden pagar? Si así fuera incluso donde la sobrecarga es alta, la explicación basada en la escasez perdería fuerza. Las series nacionales no resuelven esa comparación.
 
-### Cómo leer esta investigación
+**[Busca tu municipio](/perfil/)** para ver qué datos de parque, alquiler e ingresos existen allí y de qué año son. Para contrastar la evolución entre comunidades, [compara dos territorios](/comparar/).
 
-- El IPV es un índice de precios, no euros por metro cuadrado; no se empalman bases incompatibles.
-- El valor tasado en euros no es el precio de compraventa.
-- Padrón, ECH, ECP y Censo Anual tienen alcances y metodologías distintos; los cambios de fuente se señalan, no se ocultan.
-- Vivienda no principal y vacancia eléctrica no son sinónimos de oferta disponible.
-- Las correlaciones, tendencias y comparaciones descritas no identifican efectos causales.
-
-[Fuentes, definiciones y cobertura](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/sources.md) · [Métodos y limitaciones](https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md) · [Descargar y explorar datos](/comparar/) · [Análisis de acceso](/acceso/) · [Busca tu municipio](/perfil/).
-
----
-*Las fechas de descarga y versiones fijadas se detallan en los paneles de evidencia. Las comunidades y provincias no son unidades intercambiables; cada cifra conserva su geografía, año y fuente.*
+<p id="cómo-leer-esta-investigación" class="text-sm">Estas comparaciones describen cambios; no identifican efectos causales. <a href="https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md">Métodos y límites de las series</a> · <a href="https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/sources.md">Catálogo de fuentes</a>.</p>
 
 <SnapshotFooter coverage="series nacionales y autonómicas; cada cifra conserva su año y su fuente" doc="docs/sources.md" />
