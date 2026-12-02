@@ -290,6 +290,6 @@ Durante los años de actividad 2021–2024, España ganó viviendas, pero ganó 
 
 **[Busca tu municipio](/perfil/)** para ver qué datos de parque, alquiler e ingresos existen allí y de qué año son. Para contrastar la evolución entre comunidades, [compara dos territorios](/comparar/).
 
-<p id="cómo-leer-esta-investigación" class="text-sm">Estas comparaciones describen cambios; no identifican efectos causales. <a href="https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md">Métodos y límites de las series</a>.</p>
+<p id="cómo-leer-esta-investigación" class="text-sm">Estas comparaciones describen cambios; no identifican efectos causales. <a href="https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/sources.md">Fuentes y cobertura</a> · <a href="https://github.com/huaxel/spanish-housing-data-analysis/blob/main/docs/methods.md">Métodos y límites de las series</a>.</p>
 
 <SnapshotFooter coverage="series nacionales y autonómicas; cada cifra conserva su año y su fuente" doc="docs/sources.md" />

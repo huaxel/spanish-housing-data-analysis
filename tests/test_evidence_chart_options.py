@@ -30,5 +30,12 @@ def test_every_chart_uses_the_shared_options():
             assert tag.count("echartsOptions=") == 1, f"{page.name}: {tag[:80]}"
         if tags:
             path = "../components" if page.stem == "index" else "../../components"
-            assert f"import {{ ajusteGrafico }} from '{path}/chartOptions.js';" in text, page.name
+            named_imports = re.findall(
+                rf"import\s*\{{([^}}]+)\}}\s*from\s*['\"]{re.escape(path)}/chartOptions\.js['\"]",
+                text,
+            )
+            assert any(
+                "ajusteGrafico" in {name.strip() for name in names.split(",")}
+                for names in named_imports
+            ), page.name
     assert total >= 79, "chart tags were no longer detected"
