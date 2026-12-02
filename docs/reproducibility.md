@@ -5,8 +5,11 @@
 ```bash
 uv sync --group dev
 make gates   # lint -> fetch -> build -> analysis -> rental-registers ->
-             # proh-households -> verify -> audit -> test
+             # proh-households -> audit -> verify -> test
 ```
+
+The gate stages run in order even with parallel Make. `audit` regenerates the
+external-claims JSON and DuckDB before `verify` checks them.
 
 - `make fetch` — downloads all pinned sources into `data/raw`
   (+ Parquet mirrors). Re-running re-pins bytes in `data/input_manifest.json`.

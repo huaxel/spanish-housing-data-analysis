@@ -15,5 +15,5 @@ jobs:
       - run: uv sync --group dev
       - run: make lint
       - run: make test
-      # Full gates (fetch -> build -> verify -> audit) need publisher data
+      # Full gates need publisher data
       # in data/ (git-ignored) and stay local: run `make gates` before release.
