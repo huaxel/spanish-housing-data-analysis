@@ -45,9 +45,9 @@ from nombres
 order by etiqueta
 ```
 
-<Dropdown data={municipios_comparables} name=municipio_a value=codigo label=etiqueta
+<MunicipalitySelect data={municipios_comparables} name=municipio_a
   title="Municipio A (nombre, provincia o código)" defaultValue="28079" />
-<Dropdown data={municipios_comparables} name=municipio_b value=codigo label=etiqueta
+<MunicipalitySelect data={municipios_comparables} name=municipio_b
   title="Municipio B (nombre, provincia o código)" defaultValue="08019" />
 
 ```sql metricas_comparables

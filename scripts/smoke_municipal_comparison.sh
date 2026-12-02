@@ -75,6 +75,25 @@ output="$(playwright-cli -s="$SESSION" run-code "async(page)=>{
    await button.click();await page.locator('input[role=combobox]').last().fill(label);
    await page.getByRole('option',{name:label,exact:true}).click();
  };
+ const second=page.getByRole('combobox',{name:/^Municipio B /});
+ const search=page.getByRole('combobox',{name:'Buscar municipio',exact:true});
+ const options=page.getByRole('option');
+ await second.press('Enter');
+ await search.fill('a');
+ await page.getByText('Afina la búsqueda para ver otros resultados.').waitFor();
+ if(await options.count()!==30)throw Error('Broad search must bound the rendered options');
+ await search.fill('sin coincidencias 99999');
+ await page.getByText('No se encontraron municipios.').waitFor();
+ if(await options.count())throw Error('An unmatched search exposed a stale option');
+ await search.press('Escape');
+ await search.waitFor({state:'hidden'});
+ if(!(await second.innerText()).includes(cases[0].bLabel))throw Error('Escape changed the selected municipality');
+ await second.press('Enter');
+ await search.fill('01011 ALAVA');
+ await page.getByRole('option',{name:cases[2].bLabel,exact:true}).waitFor();
+ await search.press('ArrowDown');
+ await search.press('Enter');
+ await second.filter({hasText:cases[2].bLabel}).waitFor();
  const read=async()=>page.locator('article table').evaluateAll(ts=>ts.filter(t=>t.getBoundingClientRect().height>0).map(t=>
    [...t.querySelectorAll('tr')].map(r=>[...r.querySelectorAll('td')].map(c=>c.innerText.trim())).filter(r=>r.length)));
  const same=(a,b)=>a.length===b.length&&b.every((rows,i)=>a[i].length===rows.length&&rows.every((r,j)=>
