@@ -141,7 +141,8 @@ All municipal €/m² are nominal unless stated; Madrid in 2025 euros: capital
 
 ## License
 
-Code license TBD — ask before reusing. Data © their publishers (INE, INE
-Portugal, MIVAU, Diputació de Barcelona, datos.comunidad.madrid, Eurostat,
-ECB, Destatis, CSO Ireland); see [Sources](docs/sources.md) for terms and
-attribution.
+Code in this repository is released under the [MIT License](LICENSE). Data
+retained from third-party publishers (INE, INE Portugal, MIVAU, Diputació de
+Barcelona, datos.comunidad.madrid, Eurostat, ECB, Destatis, CSO Ireland)
+remains © its publishers and is subject to their terms; see
+[Sources](docs/sources.md) for terms and attribution.
