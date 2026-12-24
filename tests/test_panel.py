@@ -325,6 +325,9 @@ def test_wild_ar_ci_covers_truth_and_deterministic():
     r1 = ols_mod.wild_ar_ci(y, d, w, z, cl, lo=0.0, hi=4.0, steps=9, reps=99, seed=11)
     r2 = ols_mod.wild_ar_ci(y, d, w, z, cl, lo=0.0, hi=4.0, steps=9, reps=99, seed=11)
     assert r1 == r2
+    from spanish_housing.wild_fast import wild_ar_ci_fast
+
+    assert wild_ar_ci_fast(y, d, w, z, cl, lo=0.0, hi=4.0, steps=9, reps=99, seed=11) == r1
     assert r1["set"], "calibrated AR set empty under strong IV"
     assert r1["set"][0] <= 2.0 <= r1["set"][1]
     assert len(r1["grid"]) == 9 and len(r1["keep"]) == 9 and len(r1["crit_95"]) == 9
