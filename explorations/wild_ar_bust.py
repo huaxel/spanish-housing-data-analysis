@@ -19,12 +19,11 @@ from iv_migration import build  # noqa: E402
 
 from spanish_housing import ols  # noqa: E402
 from spanish_housing.data_paths import ROOT  # noqa: E402
-from spanish_housing.wild_fast import wild_ar_ci_fast  # noqa: E402
 
 
 def main() -> None:
     y, d, w, z, cl, _rows = build(None, 2002, 2013)
-    out = wild_ar_ci_fast(y, d, w, z, cl, lo=-2.0, hi=5.0, steps=29, reps=299, seed=20261007)
+    out = ols.wild_ar_ci(y, d, w, z, cl, lo=-2.0, hi=5.0, steps=29, reps=299, seed=20261007)
     out["spec"] = "bust_2002_2013"
     out["_meta"] = ols.model_meta(
         __file__,
@@ -33,9 +32,6 @@ def main() -> None:
             "artifacts/bartik_predicted.json",
             "explorations/iv_migration.py",
         ],
-    )
-    out["_meta"]["wild_fast_sha"] = ols.sha_file(
-        str(ROOT / "src" / "spanish_housing" / "wild_fast.py")
     )
     (ROOT / "artifacts" / "wild_ar_bust.json").write_text(
         json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8"

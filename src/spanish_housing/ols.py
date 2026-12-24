@@ -8,6 +8,7 @@ after within-CCAA demeaning), so Gauss-Jordan is plenty.
 from __future__ import annotations
 
 from collections.abc import Callable
+from operator import mul
 
 
 def _copy(m: list[list[float]]) -> list[list[float]]:
@@ -382,6 +383,28 @@ def _wald_sub_design(
         groups.setdefault(g, []).append(i)
     g = len(groups)
     c = (g / (g - 1)) * ((n - 1) / (n - k)) if g > 1 and n > k else 1.0
+
+    if k_sel == 1:
+        # The one-instrument AR Wald only needs the first coefficient's variance:
+        # bread[0] . X row gives one cluster-score weight per observation, so the
+        # k x k meat matrix and its repeated inversion collapse to a dot product.
+        bread0 = bread[0]
+        weights = [sum(map(mul, bread0, row)) for row in x]
+        group_index = {key: gi for gi, key in enumerate(groups)}
+        gidx = [group_index[g] for g in clusters]
+        cols = [tuple(row[m] for row in x) for m in range(k)]
+
+        def statistic_one(y: list[float]) -> float:
+            xty_y = [sum(map(mul, col, y)) for col in cols]
+            beta = [sum(map(mul, row, xty_y)) for row in bread]
+            resid = [yi - sum(map(mul, row, beta)) for yi, row in zip(y, x, strict=True)]
+            scores = [0.0] * g
+            for weight, ri, gi in zip(weights, resid, gidx, strict=True):
+                scores[gi] += weight * ri
+            vz = c * sum(score * score for score in scores)
+            return beta[0] * beta[0] / vz if vz > 1e-24 else 0.0
+
+        return statistic_one
 
     def statistic(y: list[float]) -> float:
         beta = solve(normal, xty(x, y))
