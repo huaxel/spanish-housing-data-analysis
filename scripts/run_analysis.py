@@ -1,8 +1,9 @@
 """Run the deterministic analysis pipeline, parallelising independent scripts.
 
-`make analysis` used to run its 45 estimators serially — measured at ~6 min
-on a 32-core machine, dominated by wild_ar_bust (~2.5 min) and iv_migration
-(~2 min); staging them takes ~3 min. Almost every estimator reads the marts
+`make analysis` used to run its 45 estimators serially, dominated by
+wild_ar_bust and iv_migration; staging them runs independent estimators
+concurrently, and the single-instrument fast AR Wald path makes the
+wild-bootstrap grid a few seconds instead of minutes. Almost every estimator reads the marts
 and writes its own artifact, so they are independent; only a handful of
 artifact edges force an order, and those edges are the stage boundaries
 below:

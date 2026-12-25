@@ -51,9 +51,9 @@ audit-docs:
 # scripts/run_analysis.py runs them in stages: the instrument first, then
 # every marts-reading estimator concurrently, then the artifact consumers,
 # then the ledger (which hashes the producers). Parallelism is a wall-clock
-# change only — the estimators write byte-identical output. Measured
-# 2026-11-28: ~3 min with the default 8 lanes, ~6 min serially (wild_ar_bust
-# ~2.5 min and iv_migration ~2 min dominate). ANALYSIS_JOBS=N overrides lanes.
+# change only — the estimators write byte-identical output. wild_ar_bust and
+# iv_migration dominated before the single-instrument fast AR Wald path;
+# ANALYSIS_JOBS=N overrides lanes.
 analysis:
 	uv run python scripts/run_analysis.py
 

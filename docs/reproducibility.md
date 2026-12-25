@@ -35,10 +35,10 @@ external-claims JSON and DuckDB before `verify` checks them.
   audit freshness-checks). `bartik_predict` runs first: `iv_migration` +
   `panel_saiz` read its instrument. Required on a clean checkout (where
   `artifacts/` is absent) and after every `make build` (see below).
-  Runtime: ~3 min in the default parallel lanes, ~6 min serially
-  (`wild_ar_bust` ~2.5 min and `iv_migration` ~2 min dominate; the
-  `panel_quarterly ~11 min` figure this file carried until 2026-11-28 was
-  stale). Both modes write byte-identical artifacts: the staging in
+  Runtime depends on the host and the parallel lane count. `wild_ar_bust`
+  and `iv_migration` were the historical hotspots; the single-instrument fast
+  AR Wald path cuts the 29 x 299 wild-bootstrap grid from ~11 s to ~2 s on a
+  loaded 32-thread host. Both modes write byte-identical artifacts: the staging in
   `scripts/run_analysis.py` only decides what may run concurrently, and the
   artifact edges it encodes are asserted in `tests/test_run_analysis.py`.
   Each estimator prints its own progress; `make analysis-serial` reruns them

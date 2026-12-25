@@ -329,6 +329,10 @@ def test_wild_ar_ci_covers_truth_and_deterministic():
     assert r1["set"][0] <= 2.0 <= r1["set"][1]
     assert len(r1["grid"]) == 9 and len(r1["keep"]) == 9 and len(r1["crit_95"]) == 9
     assert all(c > 0 for c in r1["crit_95"])
+    # Recorded with the full-sandwich implementation and these draws; the
+    # single-instrument fast path must not change them.
+    assert r1["crit_95"] == [7.693, 6.435, 7.44, 7.518, 3.027, 6.848, 13.483, 5.938, 8.804]
+    assert r1["keep"] == [False, False, False, False, True, False, False, False, False]
 
 
 def test_wild_ar_preserves_multi_instrument_reference():
