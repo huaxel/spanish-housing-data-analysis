@@ -4,8 +4,19 @@
 the amount of housing stock built and to population / household growth —
 nationally and by CCAA/provincia, 2001–2025?
 
-The required deliverable is an Evidence-based explorer (DuckDB + Parquet),
-a reproducible pipeline, and an evidence-backed account of coverage and
+**What the data shows.** Prices fell 36% in 2007–13 while the housing stock
+grew in every region; they recovered through 2013–19 while the 20–34 cohort
+shrank from 9.0M to 7.6M; and in 2021–25 they rose ~36% against rising rates
+while households grew faster than dwellings in every region (0.23–0.90 net
+dwellings per net new household). Households outran dwellings at the end of
+the period — but both counts are net, and the dwellings-per-household ratio
+includes second homes and vacant units, so it describes stock, not usable or
+available homes. Everything here is descriptive; no causal claim is retained
+(a commissioned design was withdrawn after independent review).
+
+**Live explorer:** [vivienda.juanbenjumea.me](https://vivienda.juanbenjumea.me/).
+The repository holds the Evidence explorer (DuckDB + Parquet), a reproducible
+pipeline with pinned inputs, and an evidence-backed account of coverage and
 limitations. Causal estimation and price forecasting are extensions, not v1.
 
 ## Start here
