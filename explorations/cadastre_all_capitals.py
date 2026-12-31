@@ -85,6 +85,11 @@ def summarise(rows: list[dict]) -> dict:
             "no intra-city allocation is claimed.",
             "gross_floor_m2 includes all uses in a housing-bearing record; it is "
             "not residential-only floor area.",
+            "Not covered: provinces 01, 20, 31 and 48 (the Basque foral diputaciones "
+            "and Navarra), which run their own cadastres outside the DGC INSPIRE "
+            "Buildings service.",
+            "Ceuta and Melilla feeds contain no capital entry; they remain failures, "
+            "not not-covered.",
         ],
     }
 
