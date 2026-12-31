@@ -348,7 +348,8 @@ def test_cli_check_exit_codes(tmp_path):
 # ------------------------------------------------------------- make wiring
 #
 # The wiring tests copy the production Makefile and receipt script into a
-# fixture repo and put stub uv/npm/npx/curl/cp binaries on PATH. No real
+# fixture repo and put stub uv/npm/curl/cp binaries on PATH plus a local
+# evidence/node_modules/.bin/wrangler stub. No real
 # network, credential check, npm install, build or publication happens.
 
 UV_STUB = """#!/bin/sh
@@ -378,9 +379,9 @@ fi
 exit 0
 """
 
-NPX_STUB = """#!/bin/sh
-echo "npx $*" >> "$STUB_LOG"
-if [ "$2" = "whoami" ]; then
+WRANGLER_STUB = """#!/bin/sh
+echo "wrangler $*" >> "$STUB_LOG"
+if [ "$1" = "whoami" ]; then
   if [ -n "$NO_SCOPE" ]; then
     echo "Account: token without the Workers Scripts scope"
   else
@@ -388,7 +389,7 @@ if [ "$2" = "whoami" ]; then
   fi
   exit 0
 fi
-if [ "$2" = "deploy" ]; then
+if [ "$1" = "deploy" ]; then
   if [ -n "$FAIL_DEPLOY" ]; then echo "stub deploy failing" >&2; exit 1; fi
   touch deploy-ran.marker
 fi
@@ -434,13 +435,16 @@ def make_wiring_repo(tmp_path: Path) -> Path:
     for name, body in [
         ("uv", UV_STUB),
         ("npm", NPM_STUB),
-        ("npx", NPX_STUB),
         ("curl", CURL_STUB),
         ("cp", CP_STUB),
     ]:
         stub = bin_dir / name
         stub.write_text(body)
         stub.chmod(stub.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    wrangler = root / "evidence/node_modules/.bin/wrangler"
+    wrangler.parent.mkdir(parents=True)
+    wrangler.write_text(WRANGLER_STUB)
+    wrangler.chmod(wrangler.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
     return root
 
 
@@ -493,6 +497,28 @@ def test_make_build_then_deploy_sequential_under_lock(tmp_path):
     staging = root / "evidence/build-cf"
     assert (staging / "index.html").is_file()
     assert not list(staging.glob("_app/immutable/assets/*.wasm"))
+
+
+def test_make_deploy_missing_wrangler_refused_with_install_message(tmp_path):
+    root = make_wiring_repo(tmp_path)
+    assert _run_make(root, "evidence-build").returncode == 0
+    sentinel = _write(root, "evidence/build-cf/sentinel.txt", "do not touch\n")
+    (root / "evidence/node_modules/.bin/wrangler").unlink()
+
+    result = _run_make(root, "evidence-deploy")
+    assert result.returncode != 0
+    output = result.stdout + result.stderr
+    assert "make evidence-install" in output
+    assert "workers_scripts" not in output
+    assert "CLOUDFLARE_API_TOKEN" not in output
+    # The install check runs before staging: the sentinel is preserved and no
+    # deploy command ran.
+    assert sentinel.is_file()
+    assert not (root / "evidence/deploy-ran.marker").exists()
+    log = _stub_log(root)
+    assert not any("wrangler whoami" in line for line in log)
+    assert not any(line.startswith("cp -r evidence/build") for line in log)
+    assert not any("wrangler deploy" in line for line in log)
 
 
 def test_make_deploy_credential_failure_preserves_staging(tmp_path):
