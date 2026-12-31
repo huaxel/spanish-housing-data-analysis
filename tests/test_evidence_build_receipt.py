@@ -415,9 +415,10 @@ else
 fi
 """
 
-CP_STUB = """#!/bin/sh
+REAL_CP = shutil.which("cp") or "/bin/cp"
+CP_STUB = f"""#!/bin/sh
 echo "cp $*" >> "$STUB_LOG"
-exec /usr/bin/cp "$@"
+exec {REAL_CP} "$@"
 """
 
 
