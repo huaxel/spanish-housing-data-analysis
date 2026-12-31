@@ -79,6 +79,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "Total x Total margin only; thousands -> units",
         },
+        derived=True,
     )
     yrs = sorted({r["anyo"] for r in out})
     print(f"ECH hogares: {n} rows, {yrs[0]}-{yrs[-1]}")

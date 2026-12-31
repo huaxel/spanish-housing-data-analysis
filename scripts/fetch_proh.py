@@ -164,6 +164,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "Derived from pinned proh_54562.json by fetch_proh.py",
         },
+        derived=True,
     )
     nat = [r for r in rows if r["territorio"] == "Total Nacional" and r["medida"] == "Total"]
     first = next(r for r in nat if r["anyo"] == FIRST_YEAR)

@@ -255,6 +255,7 @@ def main() -> None:
             "accessed": ACCESSED,
             "note": "long melt: provincia x anyo x medida; populated cells only",
         },
+        derived=True,
     )
     manifest.record(
         "data/raw/parquet/serpavi_distritos.parquet",
@@ -265,6 +266,7 @@ def main() -> None:
             "note": "long melt: distrito x anyo x medida; populated cells only; "
             "district names unpublished (codes only); secciones skipped",
         },
+        derived=True,
     )
     manifest.record(
         "data/raw/parquet/serpavi_municipal.parquet",
@@ -274,6 +276,7 @@ def main() -> None:
             "accessed": ACCESSED,
             "note": "long melt: municipio x anyo x medida; populated cells only",
         },
+        derived=True,
     )
     print(
         f"serpavi: {len(rows)} cells, {len({r['codigo'] for r in rows})} municipios, "

@@ -278,6 +278,7 @@ def main():
                     "50a,50c,50d,08a,08b}_ES.json by fetch_housing_conditions.py"
                 ),
             },
+            derived=True,
         )
     print(f"housing conditions: {len(rows)} cells; sidecar {DATABASE.relative_to(ROOT)}")
 

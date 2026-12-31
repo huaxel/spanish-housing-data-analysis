@@ -132,6 +132,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "all tipo x banda cells; anchor uses Total x Total",
         },
+        derived=True,
     )
     print(f"censo2021: {n} cells")
 

@@ -101,6 +101,7 @@ def main() -> None:
                 "accessed": date.today().isoformat(),
                 "note": "Viviendas only; annual sums/means + n_months",
             },
+            derived=True,
         )
         print(f"hipotecas {kind}: {len(rows)} annual rows; skipped {len(skipped)}")
 

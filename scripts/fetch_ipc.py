@@ -70,6 +70,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "general index levels only; base 2021",
         },
+        derived=True,
     )
     print(f"ipc: {len(rows)} monthly rows; skipped {len(skipped)} series")
 

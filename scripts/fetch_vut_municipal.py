@@ -186,6 +186,7 @@ def main() -> None:
                 "accessed": date.today().isoformat(),
                 "note": "JAXI CSV with official municipality codes and explicit geographic levels",
             },
+            derived=args.offline,
         )
     PARQUET.parent.mkdir(parents=True, exist_ok=True)
     tmp = PARQUET.with_suffix(".tmp")
@@ -198,6 +199,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "Derived from pinned municipality-coded JAXI CSVs",
         },
+        derived=True,
     )
     print(f"vut: {len(rows)} cells | municipality-coded observations reconciled")
 

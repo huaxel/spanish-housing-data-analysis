@@ -71,6 +71,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "missing cells dropped",
         },
+        derived=True,
     )
     print(f"tenencia: {n} valued rows ({len(out) - n} missing)")
 

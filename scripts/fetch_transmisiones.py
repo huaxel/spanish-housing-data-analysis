@@ -81,6 +81,7 @@ def main() -> None:
             "operation": "Transmisiones",
             "accessed": date.today().isoformat(),
         },
+        derived=True,
     )
     print(f"transmisiones: {n} rows; skipped {len(set(skipped))} categories")
 

@@ -262,6 +262,7 @@ def write_parquet(rows: list[dict], rel: str, note: str, urls: list[str]) -> Non
             "accessed": date.today().isoformat(),
             "note": note,
         },
+        derived=True,
     )
 
 

@@ -157,6 +157,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "suppressed (<15 cases) cells stay null",
         },
+        derived=True,
     )
     years = sorted({r["anyo"] for r in rows})
     print(

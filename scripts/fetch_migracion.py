@@ -80,6 +80,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "Ambos sexos, Total edad; annual (FK_Periodo 28) only",
         },
+        derived=True,
     )
     yrs = sorted({r["anyo"] for r in rows})
     print(f"migracion: {len(rows)} rows, {yrs[0]}-{yrs[-1]}; skipped {len(skipped)}")

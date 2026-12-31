@@ -343,6 +343,7 @@ def main() -> None:
             "operation": "RMDVP",
             "months": f"{min(months)}..{max(months)}",
         },
+        derived=True,
     )
     print(f"rmdvp inscripciones: {n} rows -> {RAW_PARQUET}")
 

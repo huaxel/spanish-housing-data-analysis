@@ -178,7 +178,7 @@ def test_exact_storage_and_repinned_tamper_fail(tmp_path, monkeypatch):
         def load(self):
             return {"sha256": self.pins}
 
-        def record(self, rel, source):
+        def record(self, rel, source, *, derived=False):
             self.pins[rel] = hashlib.sha256((tmp_path / rel).read_bytes()).hexdigest()
 
         def check(self, expected):

@@ -270,6 +270,7 @@ def record_outputs(note: str) -> None:
                 "accessed": date.today().isoformat(),
                 "note": note,
             },
+            derived=True,
         )
 
 

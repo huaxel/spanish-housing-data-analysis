@@ -154,6 +154,7 @@ def main() -> None:
                 "accessed": date.today().isoformat(),
                 "note": "1-Jan (FK_Periodo 19) rows only",
             },
+            derived=True,
         )
         print(f"ecp {kind}: {len(rows)} 1-Jan rows; skipped {len(skipped)} series")
 

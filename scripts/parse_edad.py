@@ -109,6 +109,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "1-Jan age bands parsed from pinned ecp_pob_ccaa.json",
         },
+        derived=True,
     )
     n_terr = len({t for (t, _a, _b) in buckets})
     print(f"edad: {len(rows)} rows, {n_terr} territorios; skipped {len(skipped)} series")

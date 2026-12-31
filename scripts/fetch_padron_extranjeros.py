@@ -87,6 +87,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "TOTAL EXTRANJEROS x Ambos sexos only; full detail in raw CSV",
         },
+        derived=True,
     )
     manifest.record(
         "data/raw/parquet/padron_extranjeros_origen.parquet",
@@ -97,6 +98,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "all 137 nacionalidades x sexo (rollups duplicate leaves)",
         },
+        derived=True,
     )
     yrs = sorted({r["anyo"] for r in out})
     print(f"padron_extranjeros: {n} margin + {nd} detail rows, {yrs[0]}-{yrs[-1]}")

@@ -374,6 +374,7 @@ def main() -> None:
             "operation": "IRPFVIV",
             "accessed": date.today().isoformat(),
         },
+        derived=True,
     )
     print(f"aeat viviendas uso: {n} rows -> {RAW_PARQUET}")
 

@@ -79,6 +79,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "parsed index levels only",
         },
+        derived=True,
     )
     print(
         f"ipv: {len(rows)} rows, {len(set(r['territorio'] for r in rows))} territorios; "

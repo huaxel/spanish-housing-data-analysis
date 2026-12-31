@@ -85,6 +85,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "published values only; '-' dropped, counted in print",
         },
+        derived=True,
     )
     print(f"municipios madrid: {n} valued rows ({len(rows) - n} unpublished '-')")
 
