@@ -16,8 +16,8 @@ boom–bust–tightening arc per country (`artifacts/eurostat_comparison.json`).
 | Layer | Dataset | Verified dimensions |
 | --- | --- | --- |
 | House price index | `prc_hpi_a` | `purchase=TOTAL`, `unit=I15_A_AVG`; national only |
-| Building permits (dwellings) | `sts_cobp_a` | `indic_bt=BPRM_DW`, `cpa2_1=CPA_F41001`, `s_adj=NSA`, `unit=NR` |
-| Population, 1 January | `demo_r_d2jan` | `unit=NR`, `age=TOTAL`, `sex=T`; NUTS-2 |
+| Building permits (dwellings) | `sts_cobp_a` | `indic_bt=BPRM_DW`, `cpa2_1=CPA_F41001_X_410014`, `s_adj=NSA`, `unit=THS` (thousands of dwellings, scaled to dwellings in the comparison) |
+| Population, 1 January | `demo_r_d2jan` | `unit=NR`, `age=TOTAL`, `sex=T`; NUTS-2, one vintage per year (Portugal: NUTS 2024 from 2014, NUTS 2021 before) |
 
 ## Provisional comparison (2026-11-29, live API, not manifest-pinned)
 
@@ -86,9 +86,11 @@ figures should be replaced, not cited.
 ## Verified against the live API (2026-11)
 
 The dimension codes were checked against the API rather than assumed, and
-three guesses were wrong: building permits need `CPA_F41001` (not `F41001`),
-the HPI unit is `I15_A_AVG` (not `I15`), and `prc_hpi_a` carries a
-`purchase` dimension. Greece's geo code is `EL`, and **Greece reports no HPI
+three guesses were wrong: building permits need `CPA_F41001_X_410014`
+(residential buildings except residences for communities; plain
+`CPA_F41001` returns no cells) with `unit=THS` (thousands of dwellings), the
+HPI unit is `I15_A_AVG` (not `I15`), and `prc_hpi_a` carries a `purchase`
+dimension. Greece's geo code is `EL`, and **Greece reports no HPI
 to Eurostat at all** (both `EL` and `GR` return an empty category), so the
 price leg covers ES/PT/IE and Greece enters only through permits and
 population. A `geo=ES` filter returns only the country aggregate, so the
@@ -96,9 +98,12 @@ fetch drops geo filters and the analysis keeps ES/PT/IE/EL prefixes.
 
 ## Comparability rules
 
-- NUTS-2 rows are summed per country/year; 2-character country rows are used
-  only where the dataset publishes no regional detail (`prc_hpi_a`). Summing
-  both levels would double count, and a unit test pins that.
+- NUTS-2 rows are summed per country/year from one complete NUTS vintage
+  (Portugal: NUTS 2024 preferred, NUTS 2021 before 2014); each sum must equal
+  the published national total or the comparison fails loudly. 2-character
+  country rows are used only where the dataset publishes no complete regional
+  detail (`prc_hpi_a`, early years). Summing both levels or overlapping
+  vintages would double count, and unit tests pin both guards.
 - Indices are rebased to 2010 = 100 (falling back to the earliest available
   year when 2010 is absent), so levels are never compared across different
   index definitions.

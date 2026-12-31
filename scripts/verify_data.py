@@ -98,6 +98,42 @@ def description_windows(window_dbs: dict[str, Path]) -> list[str]:
     return problems
 
 
+def bcn_compra_coverage_error(rows) -> str | None:
+    """Return a coverage error for Barcelona sales (codi, anyo, trimestre) rows."""
+    keys = [(str(codi), int(anyo), int(trimestre)) for codi, anyo, trimestre in rows]
+    if len(keys) != len(set(keys)):
+        return f"duplicate area-quarter rows: {len(keys) - len(set(keys))}"
+    by_year: dict[int, list[tuple[str, int]]] = {}
+    for codi, anyo, trimestre in keys:
+        by_year.setdefault(anyo, []).append((codi, trimestre))
+    full_years = {2018, 2019, 2021, 2022, 2023, 2024, 2025}
+    if set(by_year) != full_years | {2026}:
+        return f"year set changed: {sorted(by_year)}"
+    for anyo in sorted(full_years):
+        entries = by_year[anyo]
+        quarters = {q for _, q in entries}
+        if quarters != {1, 2, 3, 4}:
+            return f"{anyo} quarter set incomplete or has gaps: {sorted(quarters)}"
+        if any(sum(1 for _, q in entries if q == quarter) != 84 for quarter in quarters):
+            return f"{anyo} area-quarter coverage incomplete"
+    entries = by_year[2026]
+    quarters = {q for _, q in entries}
+    if not quarters or quarters != set(range(1, max(quarters) + 1)) or max(quarters) > 4:
+        return f"2026 quarter set incomplete or has gaps: {sorted(quarters)}"
+    if any(sum(1 for _, q in entries if q == quarter) != 84 for quarter in quarters):
+        return "2026 area-quarter coverage incomplete"
+    return None
+
+
+def check_bcn_compra_q2_nulls(con) -> None:
+    got = con.execute(
+        "SELECT COUNT(*) FROM barrios_bcn_compraventes "
+        "WHERE eur_m2_total IS NULL "
+        "AND (anyo < 2026 OR (anyo = 2026 AND trimestre <= 2))"
+    ).fetchone()[0]
+    assert got == 128, f"Barcelona compravendes null prices through 2026Q2 drifted: {got}"
+
+
 def run(data_dir: Path | None = None) -> int:
     """Verify against live data/, or against a staged candidate via data_dir.
 
@@ -398,14 +434,12 @@ def run(data_dir: Path | None = None) -> int:
         "Barcelona INCASÒL: city+10 districts 2000–, 73 barris (annual 2013–, "
         "quarterly 2014–); filed contracts, <6-contract cells null"
     )
-    bcn_compra = con.execute(
-        "SELECT COUNT(*), COUNT(DISTINCT codi), MIN(anyo), MAX(anyo), "
-        "COUNT(*) FILTER (WHERE eur_m2_total IS NULL) "
-        "FROM barrios_bcn_compraventes"
-    ).fetchone()
-    assert bcn_compra == (2520, 84, 2018, 2026, 128), (
-        f"Barcelona compravendes coverage drifted: {bcn_compra}"
-    )
+    bcn_compra_rows = con.execute(
+        "SELECT codi, anyo, trimestre FROM barrios_bcn_compraventes"
+    ).fetchall()
+    bcn_compra_error = bcn_compra_coverage_error(bcn_compra_rows)
+    assert bcn_compra_error is None, f"Barcelona compravendes coverage drifted: {bcn_compra_error}"
+    check_bcn_compra_q2_nulls(con)
     bcn_compra_anchor = con.execute(
         "SELECT trx_total, eur_m2_total FROM barrios_bcn_compraventes "
         "WHERE codi='BCN' AND anyo=2024 AND trimestre=4"

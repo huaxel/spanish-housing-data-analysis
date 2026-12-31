@@ -167,8 +167,9 @@ INCASÒL deposits, not asking prices.
 `barrios_bcn_compraventes` (`ambit`, `codi`, `nom`, `anyo`, `trimestre`):
 `trx_nou_lliure`, `trx_nou_protegit`, `trx_usat`, `trx_total`; `sup_*` mean
 areas; `preu_nou/usat/total` mean prices (thousands of €); `eur_m2_*` mean
-prices per built m²; 2026-only `eur_m2_{nou,usat}_{max,min}`. 2,520 rows
-(84 areas × 30 quarters: 2018–2019 + 2021–2025 full, 2026 partial). Zero
+prices per built m²; 2026-only `eur_m2_{nou,usat}_{max,min}`. 84 areas ×
+published quarters: 2018–2019 + 2021–2025 full, 2026 partial (2,520 rows with
+2026Q1–Q2; 2,604 with 2026Q3). Zero
 prices/areas are stored null (suppressed below 3 contracts); transaction
 counts keep real zeros. City total includes non-geolocated records.
 

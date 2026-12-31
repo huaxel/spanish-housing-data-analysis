@@ -449,7 +449,7 @@ countries with the most similar cycles.
 | Layer | Source | Grain | Status |
 |-------|--------|-------|--------|
 | House price index | Eurostat `prc_hpi_a` (`purchase=TOTAL`, `unit=I15_A_AVG`, annual) | national only | Not fetched |
-| Building permits (dwellings) | Eurostat `sts_cobp_a` (`indic_bt=BPRM_DW`, `cpa2_1=CPA_F41001`, `s_adj=NSA`, `unit=NR`) | country + NUTS-2 | Not fetched |
+| Building permits (dwellings) | Eurostat `sts_cobp_a` (`indic_bt=BPRM_DW`, `cpa2_1=CPA_F41001_X_410014`, `s_adj=NSA`, `unit=THS`) | country + NUTS-2 | Not fetched |
 | Population | Eurostat `demo_r_d2jan` (`unit=NR`, `age=TOTAL`, `sex=T`) | NUTS-2 | Not fetched |
 
 All three are on the Eurostat JSON-stat API — the same pattern the repo

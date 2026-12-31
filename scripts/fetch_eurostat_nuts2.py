@@ -2,10 +2,12 @@
 
 Datasets (JSON-stat API, same pattern as fetch_housing_conditions.py):
 - prc_hpi_a:   house price index, annual (2015=100)
-- sts_cobp_a:  building permits, annual, dwellings (indic_bt=BPRM_DW, CPA F41001)
+- sts_cobp_a:  building permits, annual, thousands of dwellings (indic_bt=BPRM_DW,
+               cpa2_1=CPA_F41001_X_410014, unit=THS)
 - demo_r_d2jan: population on 1 January by NUTS-2 (age=TOTAL, sex=T, unit=NR)
 
-Countries: ES, PT, IE, GR. Grain: NUTS-2 (geo codes as published, NUTS 2021).
+Countries: ES, PT, IE, GR. Grain: NUTS-2 (geo codes as published; NUTS 2021 and
+2024 vintages are reconciled by the comparison).
 Cells melt to long form; the mirror retains the dimensions used in the comparison.
 
 Writes data/raw/parquet/eurostat_nuts2.parquet:
@@ -41,7 +43,8 @@ COUNTRIES = ("ES", "PT", "IE", "EL")
 # dataset -> query suffix (filters) and dims expected besides freq/geo/time.
 # Codes verified against the live API 2026-11:
 #   prc_hpi_a   purchase in {TOTAL,DW_NEW,DW_EXST}; unit I15_A_AVG/I25_A_AVG/RCH_A_AVG
-#   sts_cobp_a  indic_bt=BPRM_DW; cpa2_1=CPA_F41001 (dwellings); s_adj=NSA; unit NR/I15/I21
+#   sts_cobp_a  indic_bt=BPRM_DW; cpa2_1=CPA_F41001_X_410014 (residential buildings,
+#               except residences for communities); s_adj=NSA; unit=THS (thousand dwellings)
 #   demo_r_d2jan unit=NR, age=TOTAL, sex=T
 DATASETS = {
     "prc_hpi_a": {
@@ -49,7 +52,7 @@ DATASETS = {
         "extra_dims": {"purchase", "unit"},
     },
     "sts_cobp_a": {
-        "query": "freq=A&indic_bt=BPRM_DW&cpa2_1=CPA_F41001&s_adj=NSA&unit=NR",
+        "query": "freq=A&indic_bt=BPRM_DW&cpa2_1=CPA_F41001_X_410014&s_adj=NSA&unit=THS",
         "extra_dims": {"indic_bt", "cpa2_1", "s_adj", "unit"},
     },
     "demo_r_d2jan": {
@@ -80,12 +83,15 @@ def url(code: str) -> str:
     return f"{BASE}{code}?lang=EN&{DATASETS[code]['query']}"
 
 
-def fetch(code: str) -> Path:
-    CACHE.mkdir(parents=True, exist_ok=True)
-    dest = CACHE / f"{code}.json"
+def download(code: str) -> bytes:
     req = urllib.request.Request(url(code), headers={"User-Agent": "housing-data-analysis/1.0"})
     with urllib.request.urlopen(req, timeout=300) as resp:  # noqa: S310
-        payload = resp.read()
+        return resp.read()
+
+
+def store(code: str, payload: bytes) -> Path:
+    CACHE.mkdir(parents=True, exist_ok=True)
+    dest = CACHE / f"{code}.json"
     dest.write_bytes(payload)
     manifest.record(
         dest.relative_to(ROOT).as_posix(),
@@ -166,11 +172,13 @@ def main() -> None:
         if missing or changed:
             raise SystemExit(f"Eurostat: missing or changed pins: {missing + changed}")
 
+    if args.offline or args.check:
+        payloads = {code: (CACHE / f"{code}.json").read_bytes() for code in DATASETS}
+    else:
+        payloads = {code: download(code) for code in DATASETS}
     all_rows: list[dict] = []
     for code in DATASETS:
-        path = CACHE / f"{code}.json" if args.offline or args.check else fetch(code)
-        rows = parse(json.loads(path.read_text()), code)
-        all_rows.extend(rows)
+        all_rows.extend(parse(json.loads(payloads[code]), code))
     sanity(all_rows)
     table = pa.Table.from_pylist(all_rows, schema=SCHEMA)
     if args.check:
@@ -180,6 +188,9 @@ def main() -> None:
             raise SystemExit("Eurostat: parquet schema or rows differ from pinned JSON")
         print(f"Eurostat: {table.num_rows} cells; input pins and mirror verified")
         return
+    if not args.offline:
+        for code in DATASETS:
+            store(code, payloads[code])
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(table, OUT)

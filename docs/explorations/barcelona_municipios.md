@@ -88,8 +88,9 @@ barrio cell that year.
 
 Added 2026-10-08. Quarterly workbooks from Colegio de Registradores
 records: transactions split new-free / new-protected / used, mean area,
-mean total price and mean price per built m² (`barrios_bcn_compraventes`,
-2,520 rows). City + 10 districts + 73 barris for 2018–2019 and 2021–2026
+mean total price and mean price per built m² (`barrios_bcn_compraventes`;
+84 areas × published quarters, 2,520 rows through 2026Q2 and 2,604 through
+2026Q3). City + 10 districts + 73 barris for 2018–2019 and 2021–2026
 (the 2017 series had not started; the 2020 file URL returns not-found,
 a publication gap, not a market gap). Prices are unpublished below 3 contracts and appear as zero
 in the workbooks: stored as null, never zero. The city total includes

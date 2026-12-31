@@ -130,9 +130,9 @@ def eurostat_data():
             time=["2021"],
             freq=["A"],
             indic_bt=["BPRM_DW"],
-            cpa2_1=["CPA_F41001"],
+            cpa2_1=["CPA_F41001_X_410014"],
             s_adj=["NSA"],
-            unit=["NR"],
+            unit=["THS"],
         ),
         "demo_r_d2jan": json_stat(
             {str(i): 1973 + 11 * i for i in range(19)},
@@ -158,7 +158,7 @@ def eurostat_data():
         ("prc_hpi_a", "ES", "2010", 71.25, "TOTAL", "I15_A_AVG"),
         ("prc_hpi_a", "ES", "2023", 124.75, "TOTAL", "I15_A_AVG"),
         ("prc_hpi_a", "PT", "2010", 93.5, "TOTAL", "I15_A_AVG"),
-        ("sts_cobp_a", "IE04", "2021", 47.0, None, "NR"),
+        ("sts_cobp_a", "IE04", "2021", 47.0, None, "THS"),
         *(
             ("demo_r_d2jan", geo, "2014", 1973 + i * 11, None, "NR")
             for i, geo in enumerate(regions)
@@ -204,6 +204,36 @@ def test_eurostat_live_offline_and_read_only_check(workspace, eurostat_data, mon
     files = file_state(root, MANIFEST, MIRROR, *EUROSTAT_INPUTS)
     run(EUROSTAT, "--check")
     assert file_state(root, MANIFEST, MIRROR, *EUROSTAT_INPUTS) == files
+
+
+def test_eurostat_live_validates_all_payloads_before_replacing_files(
+    workspace, eurostat_data, monkeypatch
+):
+    root, run = workspace
+    payloads, _expected = eurostat_data
+    for rel in EUROSTAT_INPUTS:
+        write_bytes(root, rel, f"old:{rel}".encode())
+    write_pins(root, *EUROSTAT_INPUTS)
+    bad = dict(payloads)
+    bad["demo_r_d2jan"] = json_stat(
+        {},
+        time=["2014"],
+        geo=[f"ES{i:02}" for i in range(1, 20)],
+        freq=["A"],
+        unit=["NR"],
+        age=["TOTAL"],
+        sex=["T"],
+    )
+
+    def fetch(request, *, timeout):
+        code = request.full_url.split("/data/")[1].split("?")[0]
+        return io.BytesIO(bad[code])
+
+    monkeypatch.setattr(urllib.request, "urlopen", fetch)
+    before = file_state(root, MANIFEST, MIRROR, *EUROSTAT_INPUTS)
+    with pytest.raises((ValueError, SystemExit), match="demo_r_d2jan"):
+        run(EUROSTAT)
+    assert file_state(root, MANIFEST, MIRROR, *EUROSTAT_INPUTS) == before
 
 
 @pytest.mark.parametrize("mode", ["--offline", "--check"])

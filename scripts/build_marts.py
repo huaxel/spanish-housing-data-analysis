@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import duckdb  # noqa: E402
 import pyarrow as pa  # noqa: E402
@@ -35,6 +36,7 @@ import pyarrow.parquet as pq  # noqa: E402
 from spanish_housing import ine_api, manifest  # noqa: E402
 from spanish_housing.data_paths import MARTS_DB, PROCESSED, RAW  # noqa: E402
 from spanish_housing.mart_inputs import REQUIRED_RAW  # noqa: E402
+from verify_data import bcn_compra_coverage_error  # noqa: E402
 
 N = ine_api.norm_name
 
@@ -1063,17 +1065,11 @@ def main() -> None:
         "CREATE OR REPLACE TABLE barrios_bcn_lloguer_trimestral AS SELECT * FROM bcn_trim_df"
     )
     bcn_compra_rows = load_parquet("barrios_bcn_compraventes.parquet")
-    if len(bcn_compra_rows) != 2520 or {r["anyo"] for r in bcn_compra_rows} != {
-        2018,
-        2019,
-        2021,
-        2022,
-        2023,
-        2024,
-        2025,
-        2026,
-    }:
-        raise SystemExit("Barcelona compravendes coverage changed")
+    bcn_compra_error = bcn_compra_coverage_error(
+        (r["codi"], r["anyo"], r["trimestre"]) for r in bcn_compra_rows
+    )
+    if bcn_compra_error:
+        raise SystemExit(f"Barcelona compravendes coverage changed: {bcn_compra_error}")
     if {r["codi"] for r in bcn_compra_rows if r["ambit"] == "barri"} != {
         f"B{i:02d}" for i in range(1, 74)
     }:
