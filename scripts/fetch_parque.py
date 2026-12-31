@@ -38,11 +38,17 @@ COLUMNS = {
     "CATEGORIA_PARQUE": "Tipo_Vivienda",
     "NUM_VIVIENDAS": "Valor",
 }
+# Keyed by category_key(): MIVAU has published both "No_Principal" and
+# "No principal" for the same category.
 TIPOS = {
-    "Principal": "Vivienda_Principal",
-    "No_Principal": "Vivienda_No_Principal",
-    "Totales": "Viviendas_Totales",
+    "principal": "Vivienda_Principal",
+    "no principal": "Vivienda_No_Principal",
+    "totales": "Viviendas_Totales",
 }
+
+
+def category_key(label: str) -> str:
+    return label.replace("_", " ").casefold()
 
 
 def parse(text: str) -> list[dict]:
@@ -57,9 +63,10 @@ def parse(text: str) -> list[dict]:
         if len(record) != len(COLUMNS):
             raise ValueError(f"parque: ragged row {record}")
         row = dict(zip(COLUMNS.values(), record, strict=True))
-        if row["Tipo_Vivienda"] not in TIPOS:
+        tipo = TIPOS.get(category_key(row["Tipo_Vivienda"]))
+        if tipo is None:
             raise ValueError(f"parque: unknown category {row['Tipo_Vivienda']!r}")
-        row["Tipo_Vivienda"] = TIPOS[row["Tipo_Vivienda"]]
+        row["Tipo_Vivienda"] = tipo
         for code in ("CODAUTO", "CPRO"):
             # Blank CPRO marks the Ceuta y Melilla aggregate; keep it blank.
             if row[code]:

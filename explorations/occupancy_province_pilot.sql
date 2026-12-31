@@ -3,7 +3,7 @@ with stock as (
     select lpad(COD_PROV, 2, '0') cpro, NOM_PROV provincia, ANIO::int anyo,
            sum(NUM_VIVIENDAS::bigint) filter (where CATEGORIA_PARQUE='Totales') total,
            sum(NUM_VIVIENDAS::bigint) filter (where CATEGORIA_PARQUE='Principal') principal,
-           sum(NUM_VIVIENDAS::bigint) filter (where CATEGORIA_PARQUE='No_Principal') nonprincipal
+           sum(NUM_VIVIENDAS::bigint) filter (where lower(replace(CATEGORIA_PARQUE,'_',' '))='no principal') nonprincipal
     from read_csv('data/raw/parque_viviendas.csv', delim=';', all_varchar=true)
     where lpad(COD_PROV, 2, '0') in ('03','08','28','46') and ANIO in ('2023','2024','2025')
     group by 1,2,3

@@ -29,11 +29,12 @@ def parque_csv(*rows: str, header: str = PARQUE_HEADER) -> str:
     return "\r\n".join([header, *rows]) + "\r\n"
 
 
-def test_parque_new_layout_feeds_build_marts():
+@pytest.mark.parametrize("no_principal", ["No_Principal", "No principal"])
+def test_parque_new_layout_feeds_build_marts(no_principal):
     text = parque_csv(
         *(
             f"09;Cataluña;08;Barcelona;2025;{tipo};{value}"
-            for tipo, value in (("Principal", 70), ("No_Principal", 30), ("Totales", 100))
+            for tipo, value in (("Principal", 70), (no_principal, 30), ("Totales", 100))
         )
     )
     rows = fetch_parque.parse(text)
