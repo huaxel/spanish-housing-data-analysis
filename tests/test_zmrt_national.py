@@ -149,7 +149,8 @@ def test_eurostat_real_dimension_specs_are_consistent():
         "s_adj",
         "unit",
     }
-    assert "CPA_F41001" in eurostat.DATASETS["sts_cobp_a"]["query"]
+    assert "cpa2_1=CPA_F41001_X_410014" in eurostat.DATASETS["sts_cobp_a"]["query"]
+    assert "unit=THS" in eurostat.DATASETS["sts_cobp_a"]["query"]
     assert "purchase=TOTAL" in eurostat.DATASETS["prc_hpi_a"]["query"]
     assert "I15_A_AVG" in eurostat.DATASETS["prc_hpi_a"]["query"]
 

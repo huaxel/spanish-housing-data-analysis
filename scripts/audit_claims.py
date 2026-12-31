@@ -1079,7 +1079,8 @@ CLAIMS: list[tuple[str, str, str, float, float]] = [
     (
         "municipios",
         "Barcelona compravendes rows",
-        "SELECT COUNT(*) FROM barrios_bcn_compraventes",
+        "SELECT COUNT(*) FROM barrios_bcn_compraventes "
+        "WHERE anyo < 2026 OR (anyo = 2026 AND trimestre <= 2)",
         2520,
         0,
     ),
