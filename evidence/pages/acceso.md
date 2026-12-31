@@ -47,7 +47,10 @@ order by provincia, anyo
   <Column id=viv_por_hogar title="Total / hogar" fmt="num3"/>
 </DataTable>
 
-Fuente: MIVAU parque modelado + hogares ECP. No principal incluye usos
+Fuente: MIVAU parque modelado + hogares ECP. Desde 2021, Total / hogar
+empareja el parque al 31 de diciembre del año anterior con los hogares al 1 de
+enero del año indicado; 2011 y 2014–2020 conservan sus propias fechas de
+referencia. No principal incluye usos
 secundarios y vivienda vacía; **no equivale a oferta disponible**. El stock
 principal mide uso, no anuncios ni viviendas accesibles para un hogar nuevo.
 No restamos vivienda turística: registros turísticos y clasificaciones de

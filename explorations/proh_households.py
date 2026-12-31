@@ -16,10 +16,11 @@ Two things are computed:
 
 1. The projected path: national and CCAA growth 2026→2040, and how concentrated
    it is (top-4 CCAA share).
-2. The pairing with current stock: dwellings per household in 2025 against
-   projected growth. If the two-group pattern were fading, the CCAA with the
-   fattest stock per household would be the ones projected to grow; the sign of
-   that relationship is the answer.
+2. The pairing with current stock: dwellings per household for 2025 households
+   (paired with stock at 31 December 2024) against projected growth. If the
+   two-group pattern were fading, the CCAA with the fattest stock per household
+   would be the ones projected to grow; the sign of that relationship is the
+   answer.
 
 Dwellings implied by the projection are reported as an **identity** (projected
 households × today's dwellings per household), never as a need estimate — the
@@ -81,16 +82,19 @@ def load_stock() -> dict[str, dict[str, float]]:
     try:
         rows = con.execute(
             """
-            select ccaa, anyo, viviendas_total, hogares
+            select ccaa,
+                   max(case when anyo = 2024 then viviendas_total end) as viviendas_2024,
+                   max(case when anyo = 2025 then hogares end) as hogares_2025
             from mart_ccaa_anual
-            where ccaa != 'Nacional' and anyo = 2025
+            where ccaa != 'Nacional' and anyo in (2024, 2025)
+            group by ccaa
             """
         ).fetchall()
     finally:
         con.close()
     return {
-        ccaa: {"viviendas_total": float(viv), "hogares": float(hog)}
-        for ccaa, _anyo, viv, hog in rows
+        ccaa: {"viviendas_2024": float(viv), "hogares_2025": float(hog)}
+        for ccaa, viv, hog in rows
         if viv and hog
     }
 
@@ -121,7 +125,7 @@ def build() -> dict:
         if first is None or last is None:
             continue
         s = stock[ccaa]
-        ratio = s["viviendas_total"] / s["hogares"]
+        ratio = s["viviendas_2024"] / s["hogares_2025"]
         ccaa_rows.append(
             {
                 "ccaa": ccaa,

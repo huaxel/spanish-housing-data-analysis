@@ -41,7 +41,10 @@
 - **Hogares (INE ECP, 2021–; Censo 2011; proxy 2001):** households in family
   dwellings, CCAA (60131) and provincia (60133), 1-January. Enables
   `viv_por_hogar` — dwellings per household, the closest observable to
-  shortage. 2014–2020 is ECH annual survey (Total×Total margin, thousands→units;
+  shortage. From 2021 the ratio pairs stock at 31 December of Y−1 with ECP
+  households at 1 January of Y, keeping the household year as the label; the
+  2011 census and 2014–2020 ECH rows keep their own reference dates. 2014–2020
+  is ECH annual survey (Total×Total margin, thousands→units;
   this serie starts 2014, no 2013). The ECH→ECP step (18.69M in 2020 →
   18.54M in 2021) mixes definition change with real change — read across
   2020/21 as a seam, not a fall. 2011 is exact census
@@ -139,8 +142,10 @@
 - `share_no_principal` — second homes + vacant; high values change what
   "shortage" means (stock exists but is not primary housing).
 - Dwellings-per-*household* (`viv_por_hogar`, in both marts since the
-  households layer landed: ECP 2021+, ECH 2014–20, 2011 exact census):
-  dwellings can exceed households while households still face shortage
+  households layer landed: ECP 2021+, ECH 2014–20, 2011 exact census): from
+  2021 it pairs stock at 31 December of the previous year with 1-January
+  households; earlier rows keep their own reference dates. Dwellings can
+  exceed households while households still face shortage
   (second homes, vacant, mismatch).
 
 ## 3. Join rules enforced in code
@@ -162,7 +167,7 @@ fell ~36% while dwellings per 1,000 inhabitants *rose* (stock outlived demand
 and kept being finished). After ~2014, prices recovered while per-capita
 stock plateaued — and since 2021 the screw turned further: dwellings per
 1,000 inhabitants *fell* (565→552) while dwellings per household fell
-1.44→1.39, as household formation outpaced construction. These are
+1.44→1.38, as household formation outpaced construction. These are
 descriptive co-movements. Composition (what got built, where), credit
 conditions, and household formation all confound any causal reading —
 this project does not attempt one.

@@ -320,8 +320,8 @@ order by cambio desc, ccaa
 <EvidencePanel data={proh_ccaa} chart="deficit-proh-ccaa"
   columns={["ccaa", "hogares_2026", "hogares_2040", "cambio", "cambio_pct", "viv_por_hogar_2025"]}
   files={["data/raw/proh_54562.json"]}
-  definition="Cambio acumulado de hogares proyectados por comunidad autónoma (PROH) junto a la ratio observada de viviendas por hogar."
-  coverage="Diecisiete comunidades autónomas (2026–2040, INE PROH) emparejadas con el stock residencial observado de 2025." />
+  definition="Cambio acumulado de hogares proyectados por comunidad autónoma (PROH) junto a la ratio observada de viviendas por hogar (parque al 31 de diciembre de 2024 / hogares al 1 de enero de 2025)."
+  coverage="Diecisiete comunidades autónomas (2026–2040, INE PROH) emparejadas con el stock residencial observado al 31 de diciembre de 2024 y los hogares ECP al 1 de enero de 2025." />
 
 ## Lo que ninguna resta resuelve
 

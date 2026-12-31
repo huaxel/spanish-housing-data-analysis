@@ -81,7 +81,7 @@ def database():
                     "hogares_2040": 3129021.0,
                     "cambio": 379306.0,
                     "cambio_pct": 13.79,
-                    "viv_por_hogar_2025": 1.128,
+                    "viv_por_hogar_2025": 1.121,
                 }
             ],
             schema=ep.CCAA_SCHEMA,

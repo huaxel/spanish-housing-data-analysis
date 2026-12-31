@@ -6,8 +6,9 @@ presentation sidecar (`data/processed/proh_households.duckdb`):
   - `proh_nacional_serie`: annual national household projection and mean
     household size (2026–2040), cross-checked against the audited artifact.
   - `proh_ccaa_resumen`: regional 2026–2040 household change and 2025
-    dwellings-per-household baseline for the 17 CCAA, checked to add up to the
-    national projection (Ceuta and Melilla excluded).
+    dwellings-per-household baseline (31-Dec-2024 stock / 1-Jan-2025 households)
+    for the 17 CCAA, checked to add up to the national projection (Ceuta and
+    Melilla excluded).
 
 --check verifies exact rows and input/exporter hashes without writing.
 """
