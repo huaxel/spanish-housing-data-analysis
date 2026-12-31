@@ -129,6 +129,10 @@ ECP. La transición 2020–2021 no debe leerse como un cambio anual homogéneo.
   title="Viviendas por hogar (censo 2011, ECH, ECP)"
 />
 
+Desde 2021 el cociente empareja el parque al 31 de diciembre del año anterior
+con los hogares ECP al 1 de enero del año indicado; 2011 y 2014–2020 conservan
+sus propias fechas de referencia.
+
 ## Valor tasado y esfuerzo de renta
 
 El valor tasado no es un precio de compraventa. El esfuerzo expresa años de

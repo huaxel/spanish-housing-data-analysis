@@ -179,7 +179,8 @@ was performed for this correction. This is not a new full-pipeline reproduction.
 The decade-ahead section reads INE's *Proyección de Hogares* (table 54562)
 through `data/processed/proh_households.duckdb`: national households and mean
 household size 2026–2040, plus 2026–2040 change and a 2025
-dwellings-per-household baseline for the 17 CCAA. Because the regions exclude
+dwellings-per-household baseline for the 17 CCAA, pairing 31 December 2024
+stock with 1 January 2025 households. Because the regions exclude
 Ceuta and Melilla they add up just under the national projection, and the
 exporter fails if they stop doing so. Projected households are INE's
 demographic scenario: not a forecast from this project and not a count of homes

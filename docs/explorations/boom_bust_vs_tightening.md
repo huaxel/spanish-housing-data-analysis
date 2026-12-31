@@ -11,8 +11,8 @@ co-movements only — no causal claims.
 | 2007 | 83.2 | 2,056 | 531.7 | — |
 | 2013 | 53.5 | 1,495 | 543.6 | — |
 | 2019 | 69.3 | 1,641 | 562.7 | — |
-| 2021 | 73.3 | 1,658 | 563.9 | 1.441 |
-| 2025 | 100.0 | 2,128 | 551.6 | 1.388 |
+| 2021 | 73.3 | 1,658 | 563.9 | 1.436 |
+| 2025 | 100.0 | 2,128 | 551.6 | 1.383 |
 
 ## Regime 1 — bust (2007–2013): prices fall, stock doesn't
 
@@ -35,7 +35,9 @@ Murcia (0.24), Comunitat Valenciana (0.25), Canarias (0.25), Cataluña (0.30) �
 ties, not rankings (ECP household noise plus modelled stock flows swamp
 second decimals). Loosest: Asturias
 (0.87, on a small household increase). Nationally viv/hogar fell
-1.44→1.39 and viv/1000 fell 564→552 while IPV rose ~36%.
+1.44→1.38 and viv/1000 fell 564→552 while IPV rose ~36%. From 2021 each
+viv/hogar point pairs stock at 31 December of the previous year with 1-January
+households; 2011 and 2014–2020 keep their own reference dates.
 
 The cross-section is suggestive but not mechanical: Balears (+€1,147/m²) and
 Madrid (+€1,009) combined mid-range absorption (0.51/0.50) with high demand;

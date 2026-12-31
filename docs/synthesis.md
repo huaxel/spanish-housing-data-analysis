@@ -15,7 +15,7 @@ spine, then the split. For access rather than stock alone, see the
 | 2007 | 83 | 2,056 | 532 | — | 6.4 | 1,239k |
 | 2013 | 54 | 1,495 | 544 | — | 5.2 | 200k |
 | 2021 | 74 | 1,658 | 564 | 1.44 | 4.6 | 418k |
-| 2025 | 100 | 2,128 | 552 | 1.39 | 4.4† | 498k |
+| 2025 | 100 | 2,128 | 552 | 1.38 | 4.4† | 498k |
 
 †2024 income year (ECV lag). Source: `mart_ccaa_anual`, ccaa = Nacional.
 
@@ -53,12 +53,14 @@ evidence can show.
 
 The long arc in dwellings per household: 1.48 (2001, proxy —
 viviendas_total/viviendas_principales, not measured households) → 1.40
-(2011) → 1.41 (2014) → 1.42 (2020) → 1.44 (2021) → 1.39 (2025).
-The ratio fell from 1.48 to 1.40 in the 2000s, rose to 1.44 by 2021,
-then fell to 1.39 by 2025. The 2001 point is a proxy with its own
+(2011) → 1.41 (2014) → 1.42 (2020) → 1.44 (2021) → 1.38 (2025).
+From 2021 each point pairs stock at 31 December of the previous year with
+households at 1 January; the 2011 and 2014–2020 points keep their own
+reference dates. The ratio fell from 1.48 to 1.40 in the 2000s, rose to 1.44
+by 2021, then fell to 1.38 by 2025. The 2001 point is a proxy with its own
 tolerance (worst 2011 disagreement 2.11%); the 2021 ECH→ECP seam makes
 the 2020→2021 step non-comparable. Read the measured 2011→2025 movement
-(1.40→1.44→1.39) as the comparable arc, not the proxy-anchored endpoints.
+(1.40→1.44→1.38) as the comparable arc, not the proxy-anchored endpoints.
 
 ## Rental registers: activity, not availability
 

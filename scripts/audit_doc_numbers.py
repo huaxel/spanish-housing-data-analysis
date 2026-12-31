@@ -695,7 +695,7 @@ ALLOW = {
         (1120000.0, "display share input, verified 2026-10-07 (Valencia non-primary 2025)"),
         (29000.0, "display tourist level, verified 2026-10-07 (Balears 2020)"),
         (37.0, "display share, bulk-verified 2026-10-07 (Gandia secundaria)"),
-        (1.13, "display ratio, bulk-verified 2026-10-07 (Madrid viv/hogar 2025)"),
+        (1.12, "display ratio, bulk-verified 2026-10-07 (Madrid viv/hogar 2025, aligned dates)"),
         (614.0, "display ratio, bulk-verified 2026-10-07 (Valencia 2025)"),
     ],
     "docs/explorations/serpavi.md": [

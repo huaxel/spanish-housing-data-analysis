@@ -85,6 +85,10 @@ como un cambio solo real.
   markers=true
   yFmt="num2" />
 
+Desde 2021 el cociente empareja el parque al 31 de diciembre del año anterior
+con los hogares ECP al 1 de enero del año indicado; 2011 y 2014–2020 conservan
+sus propias fechas de referencia.
+
 <p class="text-sm font-bold mt-4 mb-1">Hogares proyectados: dónde crece la presión (INE, 2026–2040)</p>
 
 La proyección oficial de hogares del INE (**no un pronóstico de este proyecto**)

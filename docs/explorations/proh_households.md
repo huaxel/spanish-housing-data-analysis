@@ -28,8 +28,9 @@ ECP; only the trajectory is used here.
 
 ## The split persists, not fades
 
-Pairing each CCAA's projected growth with the stock it already has (2025
-dwellings per household):
+Pairing each CCAA's projected growth with the stock it already has
+(dwellings per household for 2025 households, pairing end-2024 stock with
+start-2025 ECP households):
 
 | Group | Median projected growth 2026→2040 |
 | --- | ---: |
@@ -37,7 +38,7 @@ dwellings per household):
 | Fat stock (upper half) | **+7.7%** |
 
 Across the 17 CCAA the correlation between current dwellings per household and
-projected growth is **−0.316**: markets that are already tight per household are
+projected growth is **−0.318**: markets that are already tight per household are
 projected to add households fastest, and the overhang regions grow slowest. So
 the two-group pattern is not a transient of the observed window — INE's own
 projection reproduces its direction. With 17 units the coefficient is

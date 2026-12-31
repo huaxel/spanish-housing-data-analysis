@@ -98,6 +98,8 @@ AFFORD_M2 = 90
 # Population splice: Padrón (Revisión) through 2021, ECP from 2022.
 # Same reference point (1 January), different methodology — never blended.
 POP_SPLICE_YEAR = 2022
+# ECP households start in 2021 and are dated 1 January.
+ECP_HOUSEHOLD_START = 2021
 # Provinces with no direct valor-tasado rows; filled from their (identical)
 # CCAA aggregate and flagged via vt_source.
 VT_CCAA_FILL = {
@@ -156,6 +158,25 @@ def pivot_parque(parque: list[dict]) -> dict[tuple[str, int], dict]:
         if cell["principal"] + cell["no_principal"] != cell["total"]:
             raise SystemExit(f"parque additive check failed {key}: {cell}")
     return out
+
+
+def aligned_viv_por_hogar(
+    anyo: int, hogar: int | None, stock: dict[tuple[str, int], dict], cpros: list[str]
+) -> float | None:
+    """Dwellings per household on matching reference dates.
+
+    ECP households (2021+) are dated 1 January, so pair them with stock at
+    31 December of the previous year. Earlier household rows keep their own
+    reference dates and same-year stock.
+    """
+    if not hogar:
+        return None
+    numerator_year = anyo - 1 if anyo >= ECP_HOUSEHOLD_START else anyo
+    cells = [stock.get((cpro, numerator_year)) for cpro in cpros]
+    if any(cell is None for cell in cells):
+        return None
+    total = sum(cell["total"] for cell in cells if cell is not None)
+    return round(total / hogar, 3)
 
 
 def padron_by_name(rows: list[dict]) -> dict[tuple[str, int], int]:
@@ -759,7 +780,7 @@ def main() -> None:
                     "hogares_2001_proxy": (cell["principal"] if anyo == 2001 else None),
                     "viv_por_1000_hab": round(cell["total"] / pop * 1000, 2),
                     "share_no_principal": round(cell["no_principal"] / cell["total"], 4),
-                    "viv_por_hogar": round(cell["total"] / hogar, 3) if hogar else None,
+                    "viv_por_hogar": aligned_viv_por_hogar(anyo, hogar, stock, [d["cpro"]]),
                     "viv_por_hogar_2001_proxy": (
                         round(cell["total"] / cell["principal"], 3) if anyo == 2001 else None
                     ),
@@ -862,7 +883,9 @@ def main() -> None:
                     "hog_1persona": (h1 := ccaa_hog1(ccaa, anyo)),
                     "share_1persona": round(h1 / hogar, 4) if hogar and h1 else None,
                     "viv_por_1000_hab": round(tot / pop * 1000, 2),
-                    "viv_por_hogar": round(tot / hogar, 3) if hogar else None,
+                    "viv_por_hogar": aligned_viv_por_hogar(
+                        anyo, hogar, stock, [p["cpro"] for p in provs]
+                    ),
                     "eur_m2_libre": eur_m2,
                     "eur_m2_n_trim": eur_trim,
                     "vt_source": eur_src,
@@ -1761,7 +1784,8 @@ def main() -> None:
         "pop_seam_2021_censo_anual_vs_padron_pct": prov_overlap,
         "pop_source_rule": "padron <=2021, ecp (CCAA) / censo anual (prov) >=2022 (1-January both)",
         "hogares_window": "2021+ (ECP, 1-January); 2014-2020 ECH annual survey;"
-        " 2011 exact (censo tenencia totals, 51 provincias); viv_por_hogar NULL otherwise",
+        " 2011 exact (censo tenencia totals, 51 provincias); viv_por_hogar 2021+ pairs"
+        " stock 31-Dec of Y-1 with households 1-Jan of Y; earlier rows keep own reference dates",
         "censo2021_anchor": "provincial totals vs parque 2021, worst gap <1.0% (tipo split"
         " diverges definitionally, unchecked)",
         "censo0111_anchor": "provincial totals vs parque 2001/2011, worst gaps 1.28%/0.51%"

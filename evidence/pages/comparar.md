@@ -182,6 +182,9 @@ base **2025 = 100**. Una línea más alta no significa que comprar allí sea má
 
 Hogares: Censo 2011, ECH en 2014–2020 y ECP desde 2021. El tramo 2020–2021
 cambia de fuente y de definición: no leas ese salto como un cambio solo real.
+Desde 2021, viviendas por hogar empareja el parque al cierre del año anterior
+con los hogares ECP al inicio del año indicado; 2011 y 2014–2020 conservan sus
+propias fechas de referencia.
 
 ```sql hogares_disponibles
 select * from ${comparacion}

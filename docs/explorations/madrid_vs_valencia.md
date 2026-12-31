@@ -57,7 +57,7 @@ freezes. The queued distinction is now sharper: *second homes vs vacant*
 ## The policy moral the data supports
 
 National ratios mislead in opposite directions: Madrid looks "average" on
-dwellings-per-household (1.13) while being absolutely scarcest; Valencia
+dwellings-per-household (1.12, end-2024 stock / 1-Jan-2025 households) while being absolutely scarcest; Valencia
 looks abundant per capita (614) while being among the tightest per new household.
 Neither "build everywhere" nor "there are enough homes" survives contact
 with the provinces. The policy hypotheses differ by market: evaluate new usable supply in
