@@ -2,15 +2,14 @@
 
 Two Ministry open-data CSVs, following the definition in the Observatorio de
 Vivienda y Suelo annual bulletin 2024, table 1.2:
-- free-market starts and completions: VDP005_01;
+- free-market starts and completions: VDP005_01; its Protegida rows are
+  explicitly excluded so they cannot double count with VDP007_01;
 - protected completions: final approvals ("calificación definitiva") in
-  VDP007_01.
+  VDP007_01, accepting both TIPO_VIVIENDA and TIPOLOGIA_VIVIENDA headers.
 
-Until 2026-10 VDP005_01 also carried protected rows. Their completions fell far
-short of the bulletin (2024: 1,134 against 14,371), and the layout seen
-2026-11-26 has none. Protected starts are NOT included: VDP007_01 publishes two
-unlabelled provisional entries per province-month and their sum matches the
-bulletin in no year. Visados proper (CSCAE) are not fetched here.
+Protected starts are NOT included: VDP007_01 publishes two unlabelled
+provisional entries per province-month and their sum matches the bulletin in no
+year. Visados proper (CSCAE) are not fetched here.
 
 Blank cells are kept null, never zero-filled. The final-approval block has no
 blanks, but its zeros may include non-reporting: for Canarias, July-December
@@ -52,13 +51,26 @@ HEADER_PROTECTED = [
     "ESTADO_TRAMITACION",
     "NUM_VIVIENDAS",
 ]
+HEADER_PROTECTED_TIPOLOGIA = [
+    *TERRITORY,
+    "TIPOLOGIA_VIVIENDA",
+    "TIPO_TRAMITE",
+    "ESTADO_TRAMITACION",
+    "NUM_VIVIENDAS",
+]
+HEADER_PROTECTED_VARIANTS = (HEADER_PROTECTED, HEADER_PROTECTED_TIPOLOGIA)
 # The publisher spells the free regime two ways, one per construction state.
 FREE_REGIMES = ("Libre", "Libres")
 FREE_ESTADOS = {"Iniciada": "Iniciadas", "Terminada": "Terminadas"}
 FINAL_APPROVAL = ("Protegida", "Calificación", "Definitiva")
-# Other published blocks, deliberately unused.
+# Other published blocks, deliberately unused (including both tramite spellings
+# across the old and live layouts).
 UNUSED_BLOCKS = {
     ("Protegida", "Calificación", "Provisional"),
+    ("Protegida", "Solicitud", "Provisional"),
+    ("Rehabilitación", "Solicitud", "Provisional"),
+    ("Rehabilitación", "Aprobación", "Provisional"),
+    ("Rehabilitación", "Aprobación", "Definitiva"),
     ("Rehabilitación", "Solicitudes", "Provisional"),
     ("Rehabilitación", "Aprobaciones", "Provisional"),
     ("Rehabilitación", "Aprobaciones", "Definitiva"),
@@ -110,17 +122,19 @@ def parse_number(text: str, label: str):
     return int(text)
 
 
-def records(text: str, header: list[str]):
+def records(text: str, header):
+    variants = [header] if isinstance(header[0], str) else list(header)
     reader = csv.reader(text.lstrip("\ufeff").splitlines(), delimiter=";")
     found = next(reader, [])
-    if found != header:
+    if found not in variants:
         raise ValueError(f"terminadas: unexpected header {found}")
+    canonical = variants[0]
     for record in reader:
         if not any(cell.strip() for cell in record):
             continue
-        if len(record) != len(header):
+        if len(record) != len(canonical):
             raise ValueError(f"terminadas: ragged row {record}")
-        yield dict(zip(header, record, strict=True))
+        yield dict(zip(canonical, record, strict=True))
 
 
 def cell(rec: dict, tipo: str, estado: str, seen: set) -> dict:
@@ -162,8 +176,11 @@ def require_values(rows: list[dict]) -> list[dict]:
 def parse_free(text: str) -> list[dict]:
     rows, seen = [], set()
     for rec in records(text, HEADER_FREE):
-        if rec["REGIMEN_VIVIENDA"] not in FREE_REGIMES:
-            raise ValueError(f"terminadas: unknown regimen {rec['REGIMEN_VIVIENDA']!r}")
+        regimen = rec["REGIMEN_VIVIENDA"]
+        if regimen == "Protegida":
+            continue
+        if regimen not in FREE_REGIMES:
+            raise ValueError(f"terminadas: unknown regimen {regimen!r}")
         estado = FREE_ESTADOS.get(rec["ESTADO_CONSTRUCCION"])
         if estado is None:
             raise ValueError(f"terminadas: unknown estado {rec['ESTADO_CONSTRUCCION']!r}")
@@ -174,7 +191,7 @@ def parse_free(text: str) -> list[dict]:
 def parse_protected(text: str) -> list[dict]:
     """Protected completions only: the final-approval block of VDP007_01."""
     rows, seen = [], set()
-    for rec in records(text, HEADER_PROTECTED):
+    for rec in records(text, HEADER_PROTECTED_VARIANTS):
         block = (rec["TIPO_VIVIENDA"], rec["TIPO_TRAMITE"], rec["ESTADO_TRAMITACION"])
         if block == FINAL_APPROVAL:
             rows.append(cell(rec, "Protegida", "Terminadas", seen))
