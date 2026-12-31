@@ -274,6 +274,63 @@ test("non-WASM immutable path keeps existing ASSETS passthrough and caching", as
   assert.equal(s.assetsCalls.length, 1, "second hit served from cache");
 });
 
+// not_found_handling = "single-page-application" answers a missing file with
+// index.html and status 200, or 304 when the validator matches index.html.
+function spaStubs() {
+  const s = makeStubs();
+  const state = { present: false };
+  const assetsFetch = async (request) => {
+    if (state.present) {
+      return new Response("export {}", { headers: { "content-type": "text/javascript" } });
+    }
+    if (request.headers.get("if-none-match") === '"index"') return new Response(null, { status: 304 });
+    return new Response("<html>", {
+      headers: { "content-type": "text/html; charset=utf-8", etag: '"index"' },
+    });
+  };
+  const handler = createFetchHandler({
+    wasmPaths: WASM_PATHS, cdn: CDN, cache: s.cache, fetchImpl: s.fetchImpl, assetsFetch,
+  });
+  return { ...s, handler, state };
+}
+
+test("missing immutable asset: SPA HTML becomes an uncached 404, then the real file is served", async () => {
+  const s = spaStubs();
+  const path = "/_app/immutable/chunks/missing.js";
+  const res = await s.handler(req(path), {}, s.ctx);
+  assert.equal(res.status, 404);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  await Promise.all(s.waited);
+  assert.equal(s.cacheStore.size, 0);
+
+  s.state.present = true;
+  const later = await s.handler(req(path), {}, s.ctx);
+  assert.equal(later.status, 200);
+  assert.equal(await later.text(), "export {}");
+});
+
+test("HTML already cached under an immutable path is ignored and replaced", async () => {
+  const s = spaStubs();
+  const path = "/_app/immutable/chunks/poisoned.js";
+  const key = `https://site.example${path}`;
+  s.cacheStore.set(key, new Response("<html>", { headers: { "content-type": "text/html" } }));
+  assert.equal((await s.handler(req(path), {}, s.ctx)).status, 404);
+
+  s.state.present = true;
+  const res = await s.handler(req(path), {}, s.ctx);
+  assert.equal(await res.text(), "export {}");
+  await Promise.all(s.waited);
+  assert.equal(s.cacheStore.get(key).headers.get("content-type"), "text/javascript");
+});
+
+test("a browser holding the SPA HTML cannot revalidate it under an immutable path", async () => {
+  const s = spaStubs();
+  const stale = new Request("https://site.example/_app/immutable/chunks/held.js", {
+    headers: { "if-none-match": '"index"' },
+  });
+  assert.equal((await s.handler(stale, {}, s.ctx)).status, 404);
+});
+
 test("ordinary route passes through to ASSETS untouched", async () => {
   const s = makeStubs();
   const res = await s.handler(req("/reportaje/"), {}, s.ctx);

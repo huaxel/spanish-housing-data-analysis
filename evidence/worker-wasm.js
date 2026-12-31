@@ -52,6 +52,10 @@ const WASM_HEADERS = {
   "cache-control": "public, max-age=31536000, immutable",
 };
 
+function isHtml(res) {
+  return (res.headers.get("content-type") ?? "").toLowerCase().startsWith("text/html");
+}
+
 function error502(message) {
   // Pre-stream upstream errors are never cached.
   return new Response(message, {
@@ -140,11 +144,24 @@ export function createFetchHandler({ wasmPaths, cdn, cache, fetchImpl, assetsFet
       ctx.waitUntil(cacheStore.put(cacheKey, res.clone()));
       return res;
     }
-    // Content-hashed build files never change bytes under the same name.
+    // Content-hashed build files never change bytes under the same name. No
+    // build file here is HTML: an HTML reply is the SPA fallback standing in
+    // for a missing file, so it is a 404, and a cached one is ignored.
     if (url.pathname.startsWith(IMMUTABLE_PREFIX)) {
-      const cached = await cacheStore.match(req);
-      if (cached) return cached;
-      const res = await assetsFetch(req, env);
+      // Without validators, a browser holding the fallback HTML gets a full
+      // reply to check rather than a 304 confirming its copy.
+      const assetReq = new Request(req);
+      assetReq.headers.delete("if-none-match");
+      assetReq.headers.delete("if-modified-since");
+      const cached = await cacheStore.match(assetReq);
+      if (cached && !isHtml(cached)) return cached;
+      const res = await assetsFetch(assetReq, env);
+      if (res.ok && isHtml(res)) {
+        return new Response("unknown asset path", {
+          status: 404,
+          headers: { "cache-control": "no-store" },
+        });
+      }
       if (res.ok) {
         const fixed = new Response(res.body, {
           status: res.status,
@@ -153,7 +170,7 @@ export function createFetchHandler({ wasmPaths, cdn, cache, fetchImpl, assetsFet
             "cache-control": "public, max-age=31536000, immutable",
           },
         });
-        ctx.waitUntil(cacheStore.put(req, fixed.clone()));
+        ctx.waitUntil(cacheStore.put(assetReq, fixed.clone()));
         return fixed;
       }
       return res;
