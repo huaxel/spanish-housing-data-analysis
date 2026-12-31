@@ -295,7 +295,15 @@ push or deployment occurred for this panel implementation.
 
 `make evidence-deploy` publishes `evidence/build/` to the
 `vivienda-explorer` worker (`evidence/wrangler.toml` + `worker.js`).
-Three subtleties, all load-bearing:
+Four subtleties, all load-bearing:
+
+- Wrangler: `evidence/package.json` pins an exact wrangler version in
+  `devDependencies`, and `make evidence-install` (`npm ci` in
+  `evidence/`) installs it. The install check and both deploy calls run
+  `./node_modules/.bin/wrangler` directly with no npx, so a missing
+  install cannot download a current release or fall back to a cached
+  one; `evidence-deploy` checks it first and tells you to run
+  `make evidence-install`.
 
 - Credentials: wrangler prefers `CLOUDFLARE_API_TOKEN` over the OAuth
   login stored by `wrangler login`. The account token in this setup can
@@ -321,8 +329,8 @@ Three subtleties, all load-bearing:
   receipt with `make evidence-build` — there is no backfill that certifies
   old outputs. `evidence-deploy` runs one locked, strictly sequential
   pipeline (a single shell recipe, so `make -j` cannot reorder it):
-  receipt freshness → `wasm-verify` → wrangler credential preflight →
-  `build-cf` staging copy → `wrangler deploy`. `BUILD_LOCK` is held through
+  receipt freshness → `wasm-verify` → wrangler install check →
+  credential preflight → `build-cf` staging copy → `wrangler deploy`. `BUILD_LOCK` is held through
   the upload (no recursive lock: the steps invoked inside are the lock-free
   targets themselves), so a second build cannot swap `evidence/build`
   between the wasm check and the staging copy — the exact wasm verified is

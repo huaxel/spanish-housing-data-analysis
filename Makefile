@@ -246,14 +246,16 @@ evidence-deploy:
 	@flock -w 30 -E 75 $(BUILD_LOCK) sh -c \
 	  '$(MAKE) --no-print-directory evidence-build-current && \
 	   $(MAKE) --no-print-directory wasm-verify && \
-	   cd evidence && { npx wrangler whoami 2>/dev/null | grep -q "workers_scripts" \
+	   cd evidence && { ./node_modules/.bin/wrangler --version >/dev/null 2>&1 \
+	     || { echo "Refusing: wrangler is not installed. Run make evidence-install."; exit 1; }; } && \
+	   { ./node_modules/.bin/wrangler whoami 2>/dev/null | grep -q "workers_scripts" \
 	     || { echo "Refusing: the credentials wrangler will use lack workers_scripts."; \
 	          echo "CLOUDFLARE_API_TOKEN overrides the OAuth login; either unset it"; \
 	          echo "(env -u CLOUDFLARE_API_TOKEN make evidence-deploy) or grant the token"; \
 	          echo "the Workers Scripts:Edit permission."; exit 1; }; } && \
 	   cd .. && rm -rf evidence/build-cf && cp -r evidence/build evidence/build-cf && \
 	   rm -f evidence/build-cf/_app/immutable/assets/*.wasm && \
-	   cd evidence && npx wrangler deploy'; \
+	   cd evidence && ./node_modules/.bin/wrangler deploy'; \
 	  rc=$$?; \
 	  if [ $$rc -eq 75 ]; then \
 	    echo "Refusing: another evidence build/deploy holds $(BUILD_LOCK)."; \
