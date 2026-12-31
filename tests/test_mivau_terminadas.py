@@ -71,9 +71,8 @@ def test_bad_or_previous_header_fails(parse):
 def test_unknown_categories_fail():
     with pytest.raises(ValueError, match="estado"):
         ft.parse_free(text(line(estado="Reformada")))
-    # Protected rows reappearing in VDP005 would double count with VDP007.
     with pytest.raises(ValueError, match="regimen"):
-        ft.parse_free(text(line(regimen="Protegida")))
+        ft.parse_free(text(line(regimen="Otro")))
     with pytest.raises(ValueError, match="CPRO"):
         ft.parse_free(text(line(cpro="99")))
     with pytest.raises(ValueError, match="approval block"):
