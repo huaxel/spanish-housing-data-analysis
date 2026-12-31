@@ -119,6 +119,7 @@ def main() -> None:
             "accessed": ACCESSED,
             "note": "municipio grain; named + Resto aggregates; 18 measures",
         },
+        derived=True,
     )
     print(
         f"intensidad: {len(rows)} rows, {n_munis} municipios ({n_resto} Resto), "

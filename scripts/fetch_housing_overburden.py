@@ -281,6 +281,7 @@ def main():
                     "by fetch_housing_overburden.py"
                 ),
             },
+            derived=True,
         )
     print(f"housing overburden: {len(rows)} cells; sidecar {DATABASE.relative_to(ROOT)}")
 

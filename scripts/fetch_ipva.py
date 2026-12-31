@@ -145,6 +145,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "Derived from pinned JAXI ipva_municipal_59060.csv",
         },
+        derived=True,
     )
     print(f"ipva: {len(rows)} coded and aggregate cells; latest index year {max(national)}")
 

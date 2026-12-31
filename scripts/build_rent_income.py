@@ -148,6 +148,7 @@ def main():
                 "(table rent_income); other tables in this sidecar unchanged"
             ),
         },
+        derived=True,
     )
     print(
         f"rent_income: {n} municipio-year rows, {len(ratios)} with ratio "

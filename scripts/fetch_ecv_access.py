@@ -462,6 +462,7 @@ def main():
                 "accessed": date.today().isoformat(),
                 "note": "Derived from pinned ecv_access_79621..79645.csv by fetch_ecv_access.py",
             },
+            derived=True,
         )
     print(f"ecv access: {len(rows)} cells; sidecar {DATABASE.relative_to(ROOT)}")
 

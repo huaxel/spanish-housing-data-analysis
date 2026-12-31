@@ -77,6 +77,7 @@ def main() -> None:
             "operation": "CENSOPV",
             "accessed": date.today().isoformat(),
         },
+        derived=True,
     )
     munis = len({r["municipio"] for r in rows})
     print(f"censo2011: {len(rows)} rows, {munis} municipios; skipped {len(skipped)}")

@@ -90,6 +90,7 @@ def main() -> None:
                     "accessed": date.today().isoformat(),
                     "note": f"tb_{code} ({label})",
                 },
+                derived=True,
             )
             print(f"diba {code} ({label}): {n} rows")
 

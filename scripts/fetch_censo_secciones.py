@@ -180,6 +180,7 @@ def main() -> None:
             "operation": "CENSO2021SEC",
             "accessed": date.today().isoformat(),
         },
+        derived=True,
     )
     print(f"censo secciones: {n} rows -> {RAW_PARQUET}")
 

@@ -76,6 +76,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "'..' suppressed kept missing",
         },
+        derived=True,
     )
     print(f"vintage: {n} rows; skipped types {sorted(set(skipped))}")
 

@@ -54,6 +54,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "raw quarterly rows; empty Valor = unpublished",
         },
+        derived=True,
     )
     print(f"valor tasado: {n} rows -> {RAW_PARQUET}")
 

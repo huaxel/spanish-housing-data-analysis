@@ -305,6 +305,7 @@ def main() -> None:
                     "reference limitations documented"
                 ),
             },
+            derived=True,
         )
         print(f"Sevilla SIM {name}: {len(rows)} rows")
     print(

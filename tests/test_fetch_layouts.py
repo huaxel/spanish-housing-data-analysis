@@ -146,7 +146,7 @@ def test_census_viewer_export_preserves_accented_fields(tmp_path, monkeypatch, e
     monkeypatch.setattr(fetch_censo2021, "JS", "%OUT%")
     monkeypatch.setattr(fetch_censo2021.shutil, "which", lambda _: "/usr/bin/playwright-cli")
     monkeypatch.setattr(fetch_censo2021.subprocess, "run", browser)
-    monkeypatch.setattr(fetch_censo2021.manifest, "record", lambda *args: None)
+    monkeypatch.setattr(fetch_censo2021.manifest, "record", lambda *args, **kwargs: None)
 
     fetch_censo2021.main()
 

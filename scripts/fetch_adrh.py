@@ -228,6 +228,7 @@ def main():
             "accessed": date.today().isoformat(),
             "note": "Derived from pinned adrh_renta_municipal.csv by fetch_adrh.py",
         },
+        derived=True,
     )
     hidden = sum(1 for r in rows if r["renta_eur"] is None)
     codes = len({r["codigo"] for r in rows})

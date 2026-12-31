@@ -95,6 +95,7 @@ def main() -> None:
                 "accessed": date.today().isoformat(),
                 "note": "December snapshot per year",
             },
+            derived=True,
         )
         print(f"turisticas {tag}: {len(rows)} rows; skipped {len(skipped)}")
 

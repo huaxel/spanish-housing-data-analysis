@@ -197,6 +197,7 @@ def main() -> None:
             "note": "quarterly launches (2013Q1–) + foreclosure filings (2007Q1–); "
             "annual totals and Evolución blocks skipped; service-common figures excluded",
         },
+        derived=True,
     )
     print(
         "nulls:",

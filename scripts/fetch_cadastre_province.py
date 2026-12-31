@@ -337,6 +337,7 @@ def build_offline(mapping: list[dict]) -> dict:
                 "accessed": date.today().isoformat(),
                 "note": "Sevilla-province BU pilot, municipal grain",
             },
+            derived=True,
         )
     manifest.record(
         str(DATABASE.relative_to(ROOT)),
@@ -345,6 +346,7 @@ def build_offline(mapping: list[dict]) -> dict:
             "accessed": date.today().isoformat(),
             "note": "Sevilla-province BU pilot, municipal grain",
         },
+        derived=True,
     )
     return metadata(pins, mapping)
 

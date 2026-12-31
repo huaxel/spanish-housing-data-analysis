@@ -109,6 +109,7 @@ def main() -> None:
             "operation": "DPOP",
             "accessed": date.today().isoformat(),
         },
+        derived=True,
     )
     print(
         f"padron municipal vlc: {len(rows)} rows, "

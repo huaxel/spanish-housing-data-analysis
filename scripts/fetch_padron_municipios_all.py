@@ -142,6 +142,7 @@ def main() -> None:
     manifest.record(
         "data/raw/parquet/padron_municipios_all.parquet",
         {"derived": "52 DPOP municipal tables", "accessed": date.today().isoformat()},
+        derived=True,
     )
     munis = {(r["provincia_tabla"], r["territorio"]) for r in all_rows}
     print(

@@ -372,6 +372,7 @@ def save(rows, metadata):
                 "accessed": date.today().isoformat(),
                 "note": "Own poverty-age-tenure; project suppression; no design intervals",
             },
+            derived=True,
         )
 
 

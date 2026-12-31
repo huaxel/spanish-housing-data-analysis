@@ -242,6 +242,7 @@ def main() -> None:
             "note": "Registradores quarterly sales; zero prices/areas stored as null "
             "(suppressed <3 contracts); city total includes non-geolocated records",
         },
+        derived=True,
     )
     full = [r for r in all_rows if r["anyo"] in FULL_YEARS]
     print(f"Barcelona compravendes: {len(all_rows)} rows")

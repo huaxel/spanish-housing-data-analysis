@@ -187,9 +187,10 @@ external-claims artifact and sidecar before verify checks them.
 The wrapper logs the Git revision, reference digest, installed package
 versions and any seed digests. It checks working manifest metadata after
 each stage and rehashes input and seed bytes after build and at the end. Only
-build may change `snapshot_date` and the hash/source entries for
-`housing_access.duckdb`, `data/raw/parquet/ecv_joint_burden.parquet` and
-`data/processed/ecv_joint_burden.duckdb`; it verifies their updated pins against
+build may change the hash/source entries for `housing_access.duckdb`,
+`data/raw/parquet/ecv_joint_burden.parquet` and
+`data/processed/ecv_joint_burden.duckdb` (it does not move `snapshot_date`,
+since it fetches no publisher data); it verifies their updated pins against
 scratch bytes. The existing checks verify logical contents and proofs;
 physical DuckDB bytes are not expected to be deterministic. Keep the log,
 stage outcomes, derived-pin delta, network-isolation evidence and test skip

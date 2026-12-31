@@ -55,6 +55,7 @@ def main() -> None:
             "operation": "CENSOPV",
             "accessed": date.today().isoformat(),
         },
+        derived=True,
     )
     print(f"censo viviendas: {n} rows -> {RAW_PARQUET}")
 

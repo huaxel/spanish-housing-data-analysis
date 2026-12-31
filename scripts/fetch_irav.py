@@ -133,6 +133,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "Derived from pinned irav_72975.json by fetch_irav.py",
         },
+        derived=True,
     )
     last = rows[-1]
     print(

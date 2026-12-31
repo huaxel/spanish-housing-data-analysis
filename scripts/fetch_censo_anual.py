@@ -126,6 +126,7 @@ def main() -> None:
             "accessed": ACCESSED,
             "note": "Total × Todas las edades × Total margin only; 2021-2025",
         },
+        derived=True,
     )
     n_prov = sum(1 for r in rows if r["granularity"] == "provincia")
     print(f"censo anual: {len(rows)} margin rows ({n_prov} province × 5 years)")

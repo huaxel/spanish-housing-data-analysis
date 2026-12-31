@@ -375,6 +375,7 @@ def build_offline() -> dict:
                 "accessed": date.today().isoformat(),
                 "note": "Capital BU pilot; Malaga barrio join, rest municipal grain",
             },
+            derived=True,
         )
     manifest.record(
         str(DATABASE.relative_to(ROOT)),
@@ -383,6 +384,7 @@ def build_offline() -> dict:
             "accessed": date.today().isoformat(),
             "note": "Capital BU pilot; Malaga barrio join, rest municipal grain",
         },
+        derived=True,
     )
     return metadata(pins, snapshots)
 

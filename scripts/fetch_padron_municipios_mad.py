@@ -100,6 +100,7 @@ def main() -> None:
             "operation": "DPOP",
             "accessed": date.today().isoformat(),
         },
+        derived=True,
     )
     terrs = sorted({r["territorio"] for r in rows})
     print(

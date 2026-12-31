@@ -129,6 +129,7 @@ def main() -> None:
                     "not transaction prices"
                 ),
             },
+            derived=rel.endswith(".parquet"),
         )
     print(f"Sevilla offer prices: {len(rows)} provider-area-month rows; {counts_summary(rows)}")
 

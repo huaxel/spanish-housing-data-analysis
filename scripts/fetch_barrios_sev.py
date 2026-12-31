@@ -93,6 +93,7 @@ def main() -> None:
                 "accessed": date.today().isoformat(),
                 "note": "IPRA 2016-2022; rolling 3-year windows; metadata last edited 2023-02-12",
             },
+            derived=rel.endswith(".parquet"),
         )
     print(
         f"barrios Sevilla IPRA: {len(rows)} rows, {len(features)} barrios, "
@@ -146,6 +147,7 @@ def main() -> None:
                     "service last edited 2023-02-12"
                 ),
             },
+            derived=rel.endswith(".parquet"),
         )
     missing_uni = sum(r["compra_unifamiliar_eur_m2"] is None for r in price_rows)
     print(

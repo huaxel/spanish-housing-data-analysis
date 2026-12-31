@@ -528,6 +528,7 @@ def main():
                     "see cadastre_stock.md"
                 ),
             },
+            derived=True,
         )
     verify()
     with duckdb.connect(str(DATABASE), read_only=True) as con:

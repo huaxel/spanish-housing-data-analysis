@@ -84,6 +84,7 @@ def main() -> None:
             "accessed": date.today().isoformat(),
             "note": "renta_anyo = encuesta_anyo - 1",
         },
+        derived=True,
     )
 
 

@@ -75,6 +75,7 @@ def fetch_one(table_id: int, grain: str) -> None:
             "accessed": date.today().isoformat(),
             "note": "sexo=Total only",
         },
+        derived=True,
     )
     print(f"padron {grain}: {len(totals)} rows; skipped {len(skipped)} series")
 
