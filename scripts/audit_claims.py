@@ -158,6 +158,18 @@ _VC_BAND_2024 = (
 )
 
 
+# Net dwellings per net new household, activity 2021-24. The parque is dated 31
+# December and ECP households 1 January, so households at the start of year Y
+# pair with the stock labelled Y-1.
+ABSORPTION_CTE = (
+    "WITH d AS (SELECT h1.ccaa, s1.viviendas_total-s0.viviendas_total AS d_viv, "
+    "h1.hogares-h0.hogares AS d_hog FROM mart_ccaa_anual h1 "
+    "JOIN mart_ccaa_anual h0 ON h0.ccaa=h1.ccaa AND h0.anyo=2021 "
+    "JOIN mart_ccaa_anual s0 ON s0.ccaa=h1.ccaa AND s0.anyo=2020 "
+    "JOIN mart_ccaa_anual s1 ON s1.ccaa=h1.ccaa AND s1.anyo=2024 "
+    "WHERE h1.anyo=2025) "
+)
+
 CLAIMS: list[tuple[str, str, str, float, float]] = [
     (
         "deficit",
@@ -1882,23 +1894,33 @@ CLAIMS: list[tuple[str, str, str, float, float]] = [
     ),
     (
         "synthesis",
-        "absorption min 2021-25",
-        "WITH a AS (SELECT * FROM mart_ccaa_anual WHERE anyo=2021), "
-        "b AS (SELECT * FROM mart_ccaa_anual WHERE anyo=2025) "
-        "SELECT ROUND(MIN((b.viviendas_total-a.viviendas_total)*1.0/(b.hogares-a.hogares)),3) "
-        "FROM a JOIN b ON a.ccaa=b.ccaa WHERE b.ccaa!='Nacional' AND b.hogares>a.hogares",
-        0.234,
-        0.005,
+        "absorption min 2021-24",
+        ABSORPTION_CTE + "SELECT ROUND(MIN(d_viv*1.0/d_hog),3) FROM d "
+        "WHERE ccaa!='Nacional' AND d_hog>0",
+        0.237,
+        0.0005,
     ),
     (
         "synthesis",
-        "absorption max 2021-25",
-        "WITH a AS (SELECT * FROM mart_ccaa_anual WHERE anyo=2021), "
-        "b AS (SELECT * FROM mart_ccaa_anual WHERE anyo=2025) "
-        "SELECT ROUND(MAX((b.viviendas_total-a.viviendas_total)*1.0/(b.hogares-a.hogares)),3) "
-        "FROM a JOIN b ON a.ccaa=b.ccaa WHERE b.ccaa!='Nacional' AND b.hogares>a.hogares",
-        0.899,
-        0.005,
+        "absorption max 2021-24",
+        ABSORPTION_CTE + "SELECT ROUND(MAX(d_viv*1.0/d_hog),3) FROM d "
+        "WHERE ccaa!='Nacional' AND d_hog>0",
+        0.872,
+        0.0005,
+    ),
+    (
+        "synthesis",
+        "absorption national net stock 2021-24",
+        ABSORPTION_CTE + "SELECT d_viv FROM d WHERE ccaa='Nacional'",
+        381057,
+        0,
+    ),
+    (
+        "synthesis",
+        "absorption national net households 2021-24",
+        ABSORPTION_CTE + "SELECT d_hog FROM d WHERE ccaa='Nacional'",
+        981528,
+        0,
     ),
     (
         "synthesis",

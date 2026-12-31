@@ -7,8 +7,8 @@ nationally and by CCAA/provincia, 2001–2025?
 **What the data shows.** Prices fell 36% in 2007–13 while the housing stock
 grew in every region; they recovered through 2013–19 while the 20–34 cohort
 shrank from 9.0M to 7.6M; and in 2021–25 they rose ~36% against rising rates
-while households grew faster than dwellings in every region (0.23–0.90 net
-dwellings per net new household). Households outran dwellings at the end of
+while households grew faster than dwellings in every region (0.24–0.87 net
+dwellings per net new household over 2021–24). Households outran dwellings at the end of
 the period — but both counts are net, and the dwellings-per-household ratio
 includes second homes and vacant units, so it describes stock, not usable or
 available homes. Everything here is descriptive; no causal claim is retained

@@ -26,7 +26,8 @@ affordability — País Vasco was lower on stock and non-primary share in
 
 ## Valencia: tight statistics on top of abundant bricks
 
-The CCAA built 0.23 dwellings per new household 2021–25 (tightest in Spain)
+The CCAA added 0.25 net dwellings per net new household over 2021–24 (among
+the tightest in Spain, level with Murcia and Canarias)
 — yet Alicante holds 676 dwellings per 1,000 people and Castellón 717
 (vs Madrid's 429), because **44–46% of those dwellings weren't primary
 residences in 2020**. Registered tourist
@@ -57,7 +58,7 @@ freezes. The queued distinction is now sharper: *second homes vs vacant*
 
 National ratios mislead in opposite directions: Madrid looks "average" on
 dwellings-per-household (1.13) while being absolutely scarcest; Valencia
-looks abundant per capita (614) while being tightest per new household.
+looks abundant per capita (614) while being among the tightest per new household.
 Neither "build everywhere" nor "there are enough homes" survives contact
 with the provinces. The policy hypotheses differ by market: evaluate new usable supply in
 Madrid and mobilization alongside construction on the Valencian coast.

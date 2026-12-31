@@ -28,17 +28,18 @@ markets (Cataluña, Aragón, Madrid, −42 to −46%); thinnest falls the interi
 
 ## Regime 2 — tightening (2021–2025): households outrun construction
 
-**Every CCAA built fewer dwellings than the households it added**
-(0.23–0.90 dwellings per new household). Tightest: Comunitat Valenciana
-(0.23), Canarias (0.25), Murcia (0.27), Cataluña (0.31) — gaps this small are
+**Every CCAA added fewer net dwellings than net households**
+(0.24–0.87 net dwellings per net new household over 2021–24: stock from
+end-2020 to end-2024, households from start-2021 to start-2025). Tightest:
+Murcia (0.24), Comunitat Valenciana (0.25), Canarias (0.25), Cataluña (0.30) — gaps this small are
 ties, not rankings (ECP household noise plus modelled stock flows swamp
 second decimals). Loosest: Asturias
-(0.90, still shrinking its household base slowly). Nationally viv/hogar fell
+(0.87, on a small household increase). Nationally viv/hogar fell
 1.44→1.39 and viv/1000 fell 564→552 while IPV rose ~36%.
 
 The cross-section is suggestive but not mechanical: Balears (+€1,147/m²) and
-Madrid (+€1,009) combined mid-range absorption (0.5/0.47) with high demand;
-Extremadura (+€76) barely moved despite 0.59. Prices reflect *who wants to
+Madrid (+€1,009) combined mid-range absorption (0.51/0.50) with high demand;
+Extremadura (+€76) barely moved despite 0.60. Prices reflect *who wants to
 live where and with what credit*, not just unit counts — the next layer is
 household size/age structure (ECP age detail is already fetched in raw JSON)
 and, for levels-vs-incomes, household incomes (ECV, now in the CCAA mart —
@@ -71,7 +72,7 @@ why it fits every CCAA at once.
 
 ## Limits of this cut
 
-- 2021–2025 absorption uses ECP households (resident, family dwellings) vs
+- 2021–2024 absorption uses ECP households (resident, family dwellings) vs
   MIVAU stock (all dwellings incl. second/vacant): ratio <1 partly reflects
   household shrinkage (fewer people per home), not pure shortage.
 - CCAA grain hides Madrid-city vs Meseta, coast vs interior dynamics.

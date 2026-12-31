@@ -10,7 +10,7 @@
 | poblacion | inhabitants (1-Jan) | Padrón ≤2021, ECP ≥2022 (CCAA rows); Nacional: padrón sum / ECP direct |
 | pop_source | `padron` or `ecp` — never compare across the seam without the overlap note | methods §1 |
 | hogares | households in family dwellings (2021+ ECP; 2014–20 ECH; 2011 exact census; NULL otherwise) | ECP / ECH / Censo 2011 tenencia |
-| viv_por_hogar | dwellings per household (2021+, 2011) | derived |
+| viv_por_hogar | dwellings per household (2021+, 2011); same-label ratio, so from 2021 the stock (31-Dec) is dated a year after the households (1-Jan). To compare changes, pair households of year Y with stock of Y−1 | derived |
 | hogares_2001_proxy / viv_por_hogar_2001_proxy | 2001 principales-as-households (provincia mart only; ±2.1% tolerance) | derived, flagged |
 | viv_por_1000_hab | dwellings per 1,000 inhabitants | derived |
 | ipv_general / ipv_nueva / ipv_segunda_mano | quality-adjusted price index, base 2025 | INE IPV rows (never averaged) |

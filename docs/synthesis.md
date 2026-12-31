@@ -36,9 +36,11 @@ Three regimes, three different patterns of price and housing-market change:
    describes the national ratio; it does not establish that homes were
    usable, available, or located where demand was growing.
 3. **Tightening (2021–25): households outrun everything.** Stock still grows
-   (+380k net modeled additions), but households grow faster (+982k net
-   ECP additions): 0.23–0.90 net dwellings per net new household in
-   *every* CCAA. **Terminology correction 2026-10-06 (independent
+   (+381k net modeled additions over 2021–24), but households grow faster
+   (+982k net ECP additions over the same four years): 0.24–0.87 net
+   dwellings per net new household in *every* CCAA. Stock is dated 31
+   December and households 1 January, so the window pairs end-2020 to
+   end-2024 stock with start-2021 to start-2025 households. **Terminology correction 2026-10-06 (independent
    review):** both counts are *net* — MIVAU-modeled stock change (not
 gross dwellings built) over net ECP household change (not gross
    formations) — and `viv/hogar` counts all dwellings including second

@@ -33,15 +33,20 @@ nacional = rows(
     "WHERE ccaa = 'Nacional' AND anyo IN (2007, 2013, 2019, 2021, 2025) ORDER BY anyo"
 )
 
-# Absorption 2021-2025 by CCAA: new dwellings vs new households (both observed).
+# Absorption over activity 2021-2024 by CCAA: net stock change vs net household
+# change. The parque is dated 31 December and ECP households 1 January, so
+# households at the start of year Y pair with the stock labelled Y-1. Prices are
+# annual means, 2021 to 2025.
 absorption = rows(
     """WITH a AS (SELECT * FROM mart_ccaa_anual WHERE anyo = 2021),
             b AS (SELECT * FROM mart_ccaa_anual WHERE anyo = 2025)
-     SELECT b.ccaa, b.viviendas_total - a.viviendas_total AS d_viv,
+     SELECT b.ccaa, s1.viviendas_total - s0.viviendas_total AS d_viv,
             b.hogares - a.hogares AS d_hog,
             b.eur_m2_libre - a.eur_m2_libre AS d_eur_m2,
             b.ipv_general - a.ipv_general AS d_ipv
      FROM a JOIN b ON a.ccaa = b.ccaa
+     JOIN mart_ccaa_anual s0 ON s0.ccaa = b.ccaa AND s0.anyo = 2020
+     JOIN mart_ccaa_anual s1 ON s1.ccaa = b.ccaa AND s1.anyo = 2024
      WHERE b.ccaa != 'Nacional' AND a.hogares IS NOT NULL AND b.hogares IS NOT NULL
      ORDER BY b.ccaa"""
 )
@@ -61,7 +66,7 @@ bust = rows(
      WHERE b.ccaa != 'Nacional' ORDER BY ipv_pct"""
 )
 
-out = {"nacional_snapshots": nacional, "absorption_2021_2025": absorption, "bust_2007_2013": bust}
+out = {"nacional_snapshots": nacional, "absorption_2021_2024": absorption, "bust_2007_2013": bust}
 from spanish_housing.data_paths import ROOT  # noqa: E402
 
 (inews := ROOT / "artifacts").mkdir(exist_ok=True)
@@ -75,7 +80,7 @@ for r in nacional:
         f"{r['anyo']}: ipv={r['ipv_general']} eur/m2={r['eur_m2_libre']} "
         f"viv/1000={r['viv_por_1000_hab']} viv/hogar={r['viv_por_hogar']}"
     )
-print("\n== ABSORPTION 2021-2025 (dwellings built per new household) ==")
+print("\n== ABSORPTION 2021-2024 (net dwellings per net new household) ==")
 for r in sorted(absorption, key=lambda x: (x["viv_per_new_hogar"] is None, x["viv_per_new_hogar"])):
     print(
         f"{r['ccaa']}: d_viv={r['d_viv']} d_hog={r['d_hog']} "

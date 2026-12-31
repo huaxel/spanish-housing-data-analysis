@@ -1,4 +1,4 @@
-"""Deep cut: Madrid (magnet) vs Comunitat Valenciana (tightest absorption).
+"""Deep cut: Madrid (magnet) vs Comunitat Valenciana (among the tightest absorption).
 
 CCAA trajectories 2007-2025 + provincial detail (valor tasado has provinces;
 IPV does not). Descriptive. Writes artifacts/deepcut_mad_val.json.
