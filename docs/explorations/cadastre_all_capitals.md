@@ -1,10 +1,11 @@
 # All-provincial-capitals cadastral stock (roadmap 4a)
 
-Status: **pilot-scale verified offline (4 Andalusian capitals).** This note
-covers the coverage/validation layer; the Sevilla pilot's record semantics
+Status: **46 of the 48 in-scope capitals fetched and parsed live
+(2026-12-31, 1,053,617 records); inputs not yet pinned.** This note covers the
+coverage/validation layer; the Sevilla pilot's record semantics
 (`docs/cadastre_stock.md`) apply unchanged.
 
-Coverage is 48 of the 52 provincial capitals: provinces 01 (Álava), 20
+Scope is 48 of the 52 provincial capitals: provinces 01 (Álava), 20
 (Gipuzkoa), 31 (Navarra) and 48 (Bizkaia) are **not covered** because the
 Basque foral diputaciones and Navarra run their own cadastres outside the
 Directorate General for Cadastre's INSPIRE Buildings service (the DGC states
@@ -13,15 +14,7 @@ Navarra", and its INSPIRE Buildings metadata excludes both). The fetch
 reports these four separately from failures and excludes them from the
 kill-criterion denominator; it does not silently drop them.
 
-Of the 48 in-scope provinces, 46 have a capital entry in the provincial feed,
-including explicit verified CAT-code overrides for Palma (07→07040), Girona
-(17→17085), Huesca (22→22901), Murcia (30→30030) and Las Palmas de Gran
-Canaria (35→35017). Live archive checks parsed Huesca (5,191 records, INE
-22125) and Murcia (81,608 records, INE 30030); Palma, Girona and Las Palmas
-resolve to the right capital archive but their footprints are in EPSG:25831
-or EPSG:32628, which the shared Sevilla parser currently rejects (it expects
-EPSG:25830), so they remain failures until that parser handles other zones.
-Ceuta (51) and Melilla (52) remain failures, not not-covered: their feeds
+Ceuta (51) and Melilla (52) are the two failures, not not-covered: their feeds
 contain no capital entry (51 lists Cartagena, Fuente Álamo de Murcia and La
 Unión; 52 lists Carreño, Colunga, Gijón, Gozón and Villaviciosa).
 
@@ -45,10 +38,20 @@ residential share, condition mix, and the snapshot date.
 ## Identification and validation rules
 
 - **Capital lookup.** Catastro assigns provincial capitals `xx900`, with
-  verified overrides for 07/17/22/30/35 and `xx001` for the
+  verified overrides for Palma (07040), Girona (17085), Huesca (22901),
+  Murcia (30030) and Las Palmas (35017), and `xx001` for the
   single-municipality cities (Ceuta 51001, Melilla 52001). The archive URL is
   taken from the feed entry's own enclosure link, never constructed from a
   name.
+- **Map zones.** Each archive must be in the UTM zone listed for its capital in
+  `CAPITAL_EPSG`: 25830 for most, 25829 for eight western capitals, 25831 for
+  Barcelona, Girona, Lleida, Tarragona and Palma, and 32628 for the two Canary
+  capitals. Footprint areas are measured in that zone and are comparable.
+  Centroids are kept only for 25830, because coordinates from different zones
+  cannot share a column.
+- **Malformed references.** Catastro publishes a few references that are not 14
+  characters (1 of 124,396 in Madrid, 28 of 9,516 in Salamanca). They stay in
+  the totals exactly as published; a capital with more than 1% fails.
 - **Hard guard.** After parsing, every record's INE municipality must equal
   the expected capital; a mismatch raises rather than publishing. This exists
   because an earlier draft accepted either `xx900` or `xx001` and silently

@@ -104,9 +104,17 @@ def snapshot_for(feed: Path, title: str) -> str:
     raise ValueError(f"Feed entry missing: {title}")
 
 
-def record(element, snapshot: str, cat: str, ine: str, barrios=()) -> dict:
+def record(
+    element,
+    snapshot: str,
+    cat: str,
+    ine: str,
+    barrios=(),
+    crs: str = sev.CRS_25830,
+    strict_refcat=True,
+) -> dict:
     """Sevilla record semantics; barrio join only where polygons are given."""
-    row = sev.building(element, snapshot, list(barrios))
+    row = sev.building(element, snapshot, list(barrios), crs, strict_refcat)
     row["cat_municipality"] = cat
     row["ine_municipality"] = ine
     if not barrios:
@@ -115,11 +123,20 @@ def record(element, snapshot: str, cat: str, ine: str, barrios=()) -> dict:
     return row
 
 
-def parse_archive(archive: Path, snapshot: str, cat: str, ine: str, barrios=()) -> list[dict]:
+def parse_archive(
+    archive: Path,
+    snapshot: str,
+    cat: str,
+    ine: str,
+    barrios=(),
+    crs: str = sev.CRS_25830,
+    max_gml_bytes: int = 400 * 1024 * 1024,
+    strict_refcat: bool = True,
+) -> list[dict]:
     rows, seen = [], set()
     with zipfile.ZipFile(archive) as zf:
         files = [f for f in zf.infolist() if f.filename.lower().endswith(".building.gml")]
-        if len(files) != 1 or files[0].file_size > 400 * 1024 * 1024:
+        if len(files) != 1 or files[0].file_size > max_gml_bytes:
             raise ValueError("Missing, duplicated or oversized building GML")
         with zf.open(files[0]) as stream:
             if b"<!DOCTYPE" in stream.read(16384).upper():
@@ -135,7 +152,7 @@ def parse_archive(archive: Path, snapshot: str, cat: str, ine: str, barrios=()) 
                     candidates = [child for child in element if child.tag.endswith("}Building")]
                     if len(candidates) != 1:
                         raise ValueError("Expected one Building per featureMember")
-                    row = record(candidates[0], snapshot, cat, ine, barrios)
+                    row = record(candidates[0], snapshot, cat, ine, barrios, crs, strict_refcat)
                     if row["refcat"] in seen:
                         raise ValueError("Duplicate cadastral parcel record")
                     seen.add(row["refcat"])

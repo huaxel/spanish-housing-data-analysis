@@ -523,7 +523,7 @@ pinned Andalusian feeds: 168,305 records, 4/4 capitals, 0% failures, dwelling
 counts in the census-consistent range. **A bug this verification caught:**
 an earlier draft accepted `xx900` or `xx001` as the capital code and silently
 parsed 14001 Adamuz as Córdoba — the guard above exists because of it. The
-other 48 capitals need `make fetch`; the >30% kill criterion is printed by
+other in-scope capitals need `make fetch`; the >30% kill criterion is printed by
 the script itself.
 
 **Kill criterion:** if more than ~30% of capital feeds fail validation

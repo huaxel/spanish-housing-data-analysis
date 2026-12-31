@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
@@ -255,6 +256,20 @@ CAPITAL_CAT_CODES = {
 }
 
 
+# UTM zone each capital's archive is published in; EPSG:25830 where not listed.
+# An archive in any other zone fails rather than being measured in the wrong one.
+CAPITAL_EPSG = {
+    **dict.fromkeys(("06", "10", "11", "15", "21", "27", "32", "36"), 25829),
+    **dict.fromkeys(("07", "08", "17", "25", "43"), 25831),
+    **dict.fromkeys(("35", "38"), 32628),
+}
+# Madrid's building GML is about 612 MB uncompressed.
+MAX_GML_BYTES = 1024 * 1024 * 1024
+# The publisher issues a few malformed cadastral references (Madrid, Salamanca).
+# They stay in the municipal totals as published; more than this share fails.
+MAX_MALFORMED_REFCATS = 0.01
+
+
 def capital_cat_code(cc: str) -> str:
     if cc in CAPITAL_CAT_CODES:
         return CAPITAL_CAT_CODES[cc]
@@ -288,6 +303,8 @@ def fetch_province(cc: str, ine: str, offline: bool) -> tuple[list[dict], str]:
             },
         )
     snapshot, zip_url, cat = feed_entry(feed, cat_candidates)
+    # Enclosure links carry municipality names with raw spaces and accents.
+    zip_url = urllib.parse.quote(zip_url, safe=":/%")
     if not offline:
         if not _pinned_valid(zip_path, _validate_zip):
             download(zip_url, zip_path, _validate_zip)
@@ -304,7 +321,25 @@ def fetch_province(cc: str, ine: str, offline: bool) -> tuple[list[dict], str]:
         raise SystemExit(f"offline: province {cc} zip not pinned")
     else:
         _validate_zip(zip_path)
-    rows = cap.parse_archive(zip_path, snapshot, cat, ine)
+    epsg = CAPITAL_EPSG.get(cc, 25830)
+    rows = cap.parse_archive(
+        zip_path,
+        snapshot,
+        cat,
+        ine,
+        crs=f"urn:ogc:def:crs:EPSG::{epsg}",
+        max_gml_bytes=MAX_GML_BYTES,
+        strict_refcat=False,
+    )
+    malformed = sum(not cap.sev.REFCAT.fullmatch(r["refcat"]) for r in rows)
+    if malformed > MAX_MALFORMED_REFCATS * len(rows):
+        raise ValueError(f"province {cc}: {malformed} of {len(rows)} references malformed")
+    if malformed:
+        print(f"{cc}: {malformed} malformed references kept as published")
+    if epsg != 25830:
+        # Footprint areas are comparable across zones; coordinates are not.
+        for row in rows:
+            row["centroid_x"] = row["centroid_y"] = None
     # A feed whose capital entry is missing would silently hand back another
     # municipality (e.g. the first alphabetical one); refuse that outright.
     wrong = {r["ine_municipality"] for r in rows} - {ine}

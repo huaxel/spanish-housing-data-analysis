@@ -241,6 +241,17 @@ GML = "{http://www.opengis.net/gml/3.2}"
 NIL = "{http://www.w3.org/2001/XMLSchema-instance}nil"
 
 
+CRS_25830 = "urn:ogc:def:crs:EPSG::25830"
+REFCAT = re.compile(r"[A-Z0-9]{14}")
+
+
+def raw_refcat(element):
+    """The published reference, including any padding, or None when blank."""
+    found = element.find(".//{*}localId")
+    value = found.text if found is not None else None
+    return value if value and value.strip() else None
+
+
 def nil_geometry(element):
     if element.get(NIL) == "true":
         if len(element) or (element.text and element.text.strip()):
@@ -249,8 +260,11 @@ def nil_geometry(element):
     return False
 
 
-def building_polygons(element):
-    """Consume the entire supported DGC footprint profile, never a subset."""
+def building_polygons(element, crs=CRS_25830):
+    """Consume the entire supported DGC footprint profile, never a subset.
+
+    Every surface must be in `crs`, a metric UTM zone, so areas are square metres.
+    """
     properties = element.findall("{*}geometry")
     polygons, missing = [], False
     for prop in properties:
@@ -283,8 +297,8 @@ def building_polygons(element):
         if not surfaces or any(surface.tag != GML + "Surface" for surface in surfaces):
             raise ValueError("Unsupported building geometry type")
         for surface in surfaces:
-            if surface.get("srsName") != "urn:ogc:def:crs:EPSG::25830":
-                raise ValueError("Building geometry is not EPSG:25830")
+            if surface.get("srsName") != crs:
+                raise ValueError(f"Building geometry is not {crs.replace('urn:ogc:def:crs:', '')}")
             patches_properties = list(surface)
             if len(patches_properties) != 1 or patches_properties[0].tag != GML + "patches":
                 raise ValueError("Unsupported Surface component")
@@ -330,9 +344,13 @@ def building_polygons(element):
     return polygons
 
 
-def building(element, snapshot, barrios):
-    refcat = text(element, ".//{*}localId")
-    if not refcat or not re.fullmatch(r"[A-Z0-9]{14}", refcat):
+def building(element, snapshot, barrios, crs=CRS_25830, strict_refcat=True):
+    """One record. With strict_refcat=False a malformed reference is kept exactly
+    as published, provided the building ID repeats it."""
+    if barrios and crs != CRS_25830:
+        raise ValueError("Neighbourhood polygons are EPSG:25830; cannot match another zone")
+    refcat = text(element, ".//{*}localId") if strict_refcat else raw_refcat(element)
+    if not refcat or (strict_refcat and not REFCAT.fullmatch(refcat)):
         raise ValueError("Invalid cadastral parcel reference")
     gml_id = element.get("{http://www.opengis.net/gml/3.2}id")
     if gml_id != "ES.SDGC.BU." + refcat:
@@ -364,7 +382,7 @@ def building(element, snapshot, barrios):
             or floor < 0
         ):
             raise ValueError("Unexpected cadastral area definition/unit/value")
-    polygons = building_polygons(element)
+    polygons = building_polygons(element, crs)
     area = cx = cy = barrio_id = None
     status = "missing_geometry"
     if polygons:
