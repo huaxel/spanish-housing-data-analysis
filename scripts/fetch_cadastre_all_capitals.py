@@ -1,15 +1,19 @@
 """All-52-provincial-capitals INSPIRE buildings fetch (roadmap direction 4a).
 
 Extends the Andalusian pilot (fetch_cadastre_capitals.py) to every province:
-capital CAT code is f"{cc}900" by Catastro convention; the INE code is
-resolved from the pinned SERPAVI reference by matching the capital's name
-within the province. Feed and archive URLs follow the pilot's pattern; the
-same GML record parser is reused, municipal grain only (barrio_id NULL,
-match_status "municipal_only").
+capital CAT code is f"{cc}900" by Catastro convention, with verified overrides
+in CAPITAL_CAT_CODES; the INE code is resolved from the pinned SERPAVI
+reference by matching the capital's name within the province. Feed and archive
+URLs follow the pilot's pattern; the same GML record parser is reused,
+municipal grain only (barrio_id NULL, match_status "municipal_only").
 
 Writes data/raw/parquet/cadastre_all_capitals.parquet and prints a coverage
 table (records per capital) — the kill-criterion evidence for roadmap 4a:
-if more than ~30% of capitals fail, fall back to a bulk national download.
+if more than ~30% of attempted capitals fail, fall back to a bulk national
+download. Provinces 01, 20, 31 and 48 are not covered: the Basque foral
+diputaciones and Navarra run their own cadastres outside the DGC INSPIRE
+service, so they are reported separately and excluded from the kill-criterion
+denominator.
 
 Use --offline to rebuild from pinned raw files; --check to verify only.
 """
@@ -19,6 +23,8 @@ from __future__ import annotations
 import argparse
 import sys
 import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 from datetime import date
 from pathlib import Path
 
@@ -30,12 +36,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import fetch_cadastre_capitals as cap  # noqa: E402
 from spanish_housing import manifest  # noqa: E402
-from spanish_housing.data_paths import RAW  # noqa: E402
+from spanish_housing.data_paths import RAW, ROOT  # noqa: E402
 from spanish_housing.muni_names import muni_key  # noqa: E402
 
 OUT = RAW / "parquet" / "cadastre_all_capitals.parquet"
 FEED_DIR = RAW / "cadastre_feeds"
 ZIP_DIR = RAW / "cadastre_capitals"
+
+# Foral cadastres outside the national DGC INSPIRE Buildings service.
+NOT_COVERED = {
+    "01": "País Vasco foral cadastre (Diputación Foral de Álava)",
+    "20": "País Vasco foral cadastre (Diputación Foral de Gipuzkoa)",
+    "31": "Navarra foral cadastre (Registro de la Riqueza Territorial)",
+    "48": "País Vasco foral cadastre (Diputación Foral de Bizkaia)",
+}
 
 # Province code -> capital name (official provincial capitals).
 PROVINCE_CAPITALS = {
@@ -128,22 +142,69 @@ def capital_ine_codes() -> dict[str, str]:
     return out
 
 
-def download(url: str, dest: Path) -> None:
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=600) as resp, dest.open("wb") as fh:  # noqa: S310
-        while True:
-            chunk = resp.read(1 << 20)
-            if not chunk:
-                break
-            fh.write(chunk)
+def _validate_feed(path: Path) -> None:
+    try:
+        root = ET.fromstring(path.read_bytes())
+    except ET.ParseError as exc:
+        raise ValueError(f"{path.name}: not a valid XML feed") from exc
+    if root.tag != "{http://www.w3.org/2005/Atom}feed":
+        raise ValueError(f"{path.name}: not an Atom feed")
+
+
+def _validate_zip(path: Path) -> None:
+    if not zipfile.is_zipfile(path):
+        raise ValueError(f"{path.name}: not a zip archive")
+    try:
+        with zipfile.ZipFile(path) as zf:
+            if zf.testzip() is not None:
+                raise ValueError(f"{path.name}: corrupt zip archive")
+            if not zf.namelist():
+                raise ValueError(f"{path.name}: empty zip archive")
+    except zipfile.BadZipFile as exc:
+        raise ValueError(f"{path.name}: not a zip archive") from exc
+
+
+def _valid(path: Path, validator) -> bool:
+    if not path.exists():
+        return False
+    try:
+        validator(path)
+    except (ValueError, OSError, EOFError):
+        return False
+    return True
+
+
+def _pinned_valid(path: Path, validator) -> bool:
+    if not _valid(path, validator):
+        return False
+    rel = str(path.relative_to(ROOT))
+    pin = manifest.load().get("sha256", {}).get(rel)
+    return pin is not None and manifest.sha256(path) == pin
+
+
+def download(url: str, dest: Path, validator) -> None:
+    tmp = dest.with_name(dest.name + ".tmp")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=600) as resp, tmp.open("wb") as fh:  # noqa: S310
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                fh.write(chunk)
+        validator(tmp)
+        tmp.replace(dest)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
 
 
 def feed_entry(feed: Path, cats: str | list[str]) -> tuple[str, str, str]:
     """(snapshot date, enclosure zip URL, matched CAT code) of the capital.
 
-    Candidates cover the usual Catastro capital convention (xx900) and the
+    Candidates cover the usual Catastro capital convention (xx900), the
     single-municipality cities where the capital is the only municipality
-    (Ceuta/Melilla: xx001).
+    (Ceuta/Melilla: xx001), and the verified overrides in CAPITAL_CAT_CODES.
     """
     import xml.etree.ElementTree as ET
 
@@ -184,39 +245,65 @@ PILOT_RAW = {
 # cities (Ceuta, Melilla), where the capital is the province's only municipality.
 SINGLE_MUNICIPALITY_PROVINCES = {"51", "52"}
 
+# Verified capital CAT codes where the provincial feed does not use xx900.
+CAPITAL_CAT_CODES = {
+    "07": "07040",
+    "17": "17085",
+    "22": "22901",
+    "30": "30030",
+    "35": "35017",
+}
+
+
+def capital_cat_code(cc: str) -> str:
+    if cc in CAPITAL_CAT_CODES:
+        return CAPITAL_CAT_CODES[cc]
+    if cc in SINGLE_MUNICIPALITY_PROVINCES:
+        return f"{cc}001"
+    return f"{cc}900"
+
 
 def fetch_province(cc: str, ine: str, offline: bool) -> tuple[list[dict], str]:
-    cat_candidates = [f"{cc}001"] if cc in SINGLE_MUNICIPALITY_PROVINCES else [f"{cc}900"]
-    cat = cat_candidates[0]
+    cat = capital_cat_code(cc)
+    cat_candidates = [cat]
     feed = FEED_DIR / f"ES.SDGC.bu.atom_{cc}.xml"
-    zip_path = ZIP_DIR / f"{cc}900_buildings.zip"
-    if offline and cc in PILOT_RAW:
-        feed = RAW / PILOT_RAW[cc][0]
-        zip_path = RAW / PILOT_RAW[cc][1]
-    if not offline:
+    zip_path = ZIP_DIR / f"{cat}_buildings.zip"
+    if offline:
+        if cc in PILOT_RAW:
+            feed = RAW / PILOT_RAW[cc][0]
+            zip_path = RAW / PILOT_RAW[cc][1]
         if not feed.exists():
-            download(cap.feed_url(cc), feed)
-            manifest.pin(
-                feed,
-                url=cap.feed_url(cc),
-                publisher="Dirección General del Catastro",
-                accessed=date.today().isoformat(),
-                note=f"INSPIRE buildings atom feed, province {cc}",
-            )
-    elif not feed.exists():
-        raise SystemExit(f"offline: province {cc} feed not pinned")
-    snapshot, zip_url, cat = feed_entry(feed, cat_candidates)
-    if not offline and not zip_path.exists():
-        download(zip_url, zip_path)
-        manifest.pin(
-            zip_path,
-            url=zip_url,
-            publisher="Dirección General del Catastro",
-            accessed=date.today().isoformat(),
-            note=f"INSPIRE buildings archive, capital {cat}",
+            raise SystemExit(f"offline: province {cc} feed not pinned")
+        _validate_feed(feed)
+    elif not _pinned_valid(feed, _validate_feed):
+        url = cap.feed_url(cc)
+        download(url, feed, _validate_feed)
+        manifest.record(
+            str(feed.relative_to(ROOT)),
+            {
+                "url": url,
+                "publisher": "Dirección General del Catastro",
+                "accessed": date.today().isoformat(),
+                "note": f"INSPIRE buildings atom feed, province {cc}",
+            },
         )
+    snapshot, zip_url, cat = feed_entry(feed, cat_candidates)
+    if not offline:
+        if not _pinned_valid(zip_path, _validate_zip):
+            download(zip_url, zip_path, _validate_zip)
+            manifest.record(
+                str(zip_path.relative_to(ROOT)),
+                {
+                    "url": zip_url,
+                    "publisher": "Dirección General del Catastro",
+                    "accessed": date.today().isoformat(),
+                    "note": f"INSPIRE buildings archive, capital {cat}",
+                },
+            )
     elif not zip_path.exists():
         raise SystemExit(f"offline: province {cc} zip not pinned")
+    else:
+        _validate_zip(zip_path)
     rows = cap.parse_archive(zip_path, snapshot, cat, ine)
     # A feed whose capital entry is missing would silently hand back another
     # municipality (e.g. the first alphabetical one); refuse that outright.
@@ -240,7 +327,12 @@ def main() -> None:
     all_rows: list[dict] = []
     coverage: dict[str, int] = {}
     failures: list[str] = []
+    not_covered: list[str] = []
     for cc in sorted(PROVINCE_CAPITALS):
+        if cc in NOT_COVERED:
+            not_covered.append(cc)
+            print(f"{cc} {PROVINCE_CAPITALS[cc]}: NOT COVERED — {NOT_COVERED[cc]}")
+            continue
         try:
             rows, snap = fetch_province(cc, codes[cc], args.offline)
             all_rows.extend(rows)
@@ -259,6 +351,10 @@ def main() -> None:
         raise SystemExit("no records — run make fetch first")
     attempted = len(coverage) + len(failures)
     fail_rate = len(failures) / attempted if attempted else 1.0
+    print(
+        f"not covered: {len(not_covered)} provinces "
+        f"({', '.join(not_covered)}) — foral cadastres outside DGC INSPIRE"
+    )
     print(
         f"coverage: {len(coverage)}/{attempted} attempted capitals OK, failure rate {fail_rate:.0%}"
     )

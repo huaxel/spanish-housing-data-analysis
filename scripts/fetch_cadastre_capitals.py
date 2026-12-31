@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import urllib.request
 import xml.etree.ElementTree as ET
 import zipfile
 from datetime import date
@@ -284,6 +285,67 @@ def granada_districts() -> list[dict]:
     return items
 
 
+def fetch_granada_districts() -> str:
+    """Keep or adopt the pinned Granada district archive.
+
+    A failed or changed download never replaces or deletes an existing good
+    file. Returns "adopted" when a verified download matching the manifest
+    pin is adopted, or "kept" when the existing pinned local file is kept
+    with its manifest entry untouched.
+    """
+    rel = str(GRA_DISTRITOS.relative_to(ROOT))
+    pin = manifest.load().get("sha256", {}).get(rel)
+    tmp = GRA_DISTRITOS.with_name(GRA_DISTRITOS.name + ".download")
+    download_error = None
+    try:
+        req = urllib.request.Request(
+            GRA_DISTRITOS_URL, headers={"User-Agent": "housing-data-analysis/1.0"}
+        )
+        with urllib.request.urlopen(req, timeout=180) as response:  # noqa: S310
+            data = response.read(10 * 1024 * 1024 + 1)
+        if len(data) > 10 * 1024 * 1024:
+            raise ValueError("Granada district download exceeds size bound")
+        tmp.write_bytes(data)
+        if not zipfile.is_zipfile(tmp):
+            raise ValueError("Granada district download is not a zip archive")
+        with zipfile.ZipFile(tmp) as zf:
+            if zf.testzip() is not None:
+                raise ValueError("Granada district download is a corrupt zip archive")
+        digest = manifest.sha256(tmp)
+        if pin is not None and digest == pin:
+            tmp.replace(GRA_DISTRITOS)
+            manifest.record(
+                rel,
+                {
+                    "url": GRA_DISTRITOS_URL,
+                    "publisher": "Ayuntamiento de Granada (opendata.granada.org)",
+                    "accessed": date.today().isoformat(),
+                    "note": "District polygons CC-BY, ED50/UTM30 reprojected via EPSG:1632",
+                },
+            )
+            print(f"Granada districts: adopted verified download matching pin {digest[:12]}…")
+            return "adopted"
+        print(
+            f"Granada districts: official download hash {digest[:12]}… differs from "
+            f"manifest pin {(pin or 'missing')[:12]}…; not adopting it"
+        )
+    except (OSError, ValueError, zipfile.BadZipFile) as error:
+        download_error = error
+        print(f"Granada districts: download unavailable ({error}); not replacing local file")
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+    if pin is not None and GRA_DISTRITOS.is_file() and manifest.sha256(GRA_DISTRITOS) == pin:
+        print(
+            f"Granada districts: keeping pinned local file {rel} "
+            f"(sha256 {pin[:12]}…); manifest entry left untouched"
+        )
+        return "kept"
+    state = "missing" if not GRA_DISTRITOS.is_file() else "does not match its pin"
+    reason = f": {download_error}" if download_error else ""
+    raise ValueError(f"Granada districts {state} at {rel}{reason}; restore it from backup")
+
+
 def raw_pins() -> dict:
     pins = manifest.load()["sha256"]
     expected = {}
@@ -449,11 +511,6 @@ def main():
             MLG_BARRIOS,
             10 * 1024 * 1024,
         )
-        sev.download(
-            GRA_DISTRITOS_URL,
-            GRA_DISTRITOS,
-            10 * 1024 * 1024,
-        )
         manifest.record(
             str(MLG_BARRIOS.relative_to(ROOT)),
             {
@@ -463,15 +520,7 @@ def main():
                 "note": "Official barrio polygons CC BY-SA 4.0; share-alike applies to derivatives",
             },
         )
-        manifest.record(
-            str(GRA_DISTRITOS.relative_to(ROOT)),
-            {
-                "url": GRA_DISTRITOS_URL,
-                "publisher": "Ayuntamiento de Granada (opendata.granada.org)",
-                "accessed": date.today().isoformat(),
-                "note": "District polygons CC-BY, ED50/UTM30 reprojected via EPSG:1632",
-            },
-        )
+        fetch_granada_districts()
     build_offline()
     verify()
 
