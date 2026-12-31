@@ -70,7 +70,7 @@ def write_manifest_pins(man_path: Path, digests: dict[str, str]) -> None:
     )
 
 
-def setup_all_caps(tmp_path, monkeypatch):
+def setup_all_caps(tmp_path, monkeypatch, stub_parser=True):
     raw = tmp_path / "data/raw"
     feed_dir = raw / "cadastre_feeds"
     zip_dir = raw / "cadastre_capitals"
@@ -82,11 +82,14 @@ def setup_all_caps(tmp_path, monkeypatch):
     monkeypatch.setattr(all_caps, "ZIP_DIR", zip_dir)
     monkeypatch.setattr(all_caps, "OUT", raw / "parquet" / "cadastre_all_capitals.parquet")
     monkeypatch.setattr(all_caps.cap, "feed_url", lambda cc: f"https://example.test/{cc}/feed.xml")
-    monkeypatch.setattr(
-        all_caps.cap,
-        "parse_archive",
-        lambda archive, snapshot, cat, ine: [{"ine_municipality": ine, "cat": cat}],
-    )
+    if stub_parser:
+        monkeypatch.setattr(
+            all_caps.cap,
+            "parse_archive",
+            lambda archive, snapshot, cat, ine, **_: [
+                {"ine_municipality": ine, "cat": cat, "refcat": "000200600TG33D"}
+            ],
+        )
     return raw, feed_dir, zip_dir
 
 
@@ -540,3 +543,107 @@ def test_granada_identical_download_is_adopted(caps_env, monkeypatch):
     man = manifest.load()
     assert man["sha256"][rel] == digest
     assert man["sources"][rel]["url"] == "https://example.test/granada.zip"
+
+
+def building_archive(path: Path, epsg: int, refcats=("000200600TG33D",)) -> Path:
+    members = "".join(
+        f"""<gml:featureMember><bu:Building gml:id="ES.SDGC.BU.{ref}">
+        <bu:localId>{ref}</bu:localId>
+        <bu:geometry><bu:BuildingGeometry><bu:geometry>
+          <gml:Surface srsName="urn:ogc:def:crs:EPSG::{epsg}"><gml:patches><gml:PolygonPatch>
+            <gml:exterior><gml:LinearRing><gml:posList srsDimension="2">
+              0 0 10 0 10 10 0 10 0 0
+            </gml:posList></gml:LinearRing></gml:exterior>
+          </gml:PolygonPatch></gml:patches></gml:Surface></bu:geometry>
+          <bu:horizontalGeometryReference>footPrint</bu:horizontalGeometryReference>
+        </bu:BuildingGeometry></bu:geometry>
+      </bu:Building></gml:featureMember>"""
+        for ref in refcats
+    )
+    gml = (
+        '<gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:bu="urn:bu">'
+        f"{members}</gml:FeatureCollection>"
+    )
+    path.write_bytes(zip_bytes("x.building.gml", gml.encode()))
+    return path
+
+
+@pytest.mark.parametrize(
+    "cc,epsg", [("28", 25830), ("08", 25831), ("15", 25829), ("35", 32628), ("38", 32628)]
+)
+def test_capital_is_measured_in_its_own_zone(tmp_path, monkeypatch, cc, epsg):
+    _, feed_dir, zip_dir = setup_all_caps(tmp_path, monkeypatch, stub_parser=False)
+    cat = all_caps.capital_cat_code(cc)
+    (feed_dir / f"ES.SDGC.bu.atom_{cc}.xml").write_bytes(atom_feed(cc, cat))
+    building_archive(zip_dir / f"{cat}_buildings.zip", epsg)
+    (row,), _ = all_caps.fetch_province(cc, "99999", offline=True)
+    assert row["footprint_m2"] == 100
+    # Coordinates from different zones must never share a column.
+    assert (row["centroid_x"], row["centroid_y"]) == ((5, 5) if epsg == 25830 else (None, None))
+
+
+@pytest.mark.parametrize("cc,wrong", [("28", 25831), ("08", 25830), ("35", 25830), ("15", 4326)])
+def test_capital_in_an_unexpected_zone_fails(tmp_path, monkeypatch, cc, wrong):
+    _, feed_dir, zip_dir = setup_all_caps(tmp_path, monkeypatch, stub_parser=False)
+    cat = all_caps.capital_cat_code(cc)
+    (feed_dir / f"ES.SDGC.bu.atom_{cc}.xml").write_bytes(atom_feed(cc, cat))
+    building_archive(zip_dir / f"{cat}_buildings.zip", wrong)
+    with pytest.raises(ValueError, match="Building geometry is not EPSG"):
+        all_caps.fetch_province(cc, "99999", offline=True)
+
+
+def test_neighbourhood_matching_refuses_other_zones(tmp_path):
+    archive = building_archive(tmp_path / "b.zip", 25831)
+    with pytest.raises(ValueError, match="cannot match another zone"):
+        caps.parse_archive(
+            archive, "2026-08-21", "x", "y", [{"idg": "A"}], crs="urn:ogc:def:crs:EPSG::25831"
+        )
+
+
+def test_gml_size_limit_still_applies(tmp_path):
+    archive = building_archive(tmp_path / "b.zip", 25830)
+    with pytest.raises(ValueError, match="oversized"):
+        caps.parse_archive(archive, "2026-08-21", "x", "y", max_gml_bytes=10)
+
+
+@pytest.mark.parametrize("bad", ["  VK4700H", "A001A1TL7388C"])
+def test_few_malformed_references_are_kept_and_reported(tmp_path, monkeypatch, capsys, bad):
+    _, feed_dir, zip_dir = setup_all_caps(tmp_path, monkeypatch, stub_parser=False)
+    (feed_dir / "ES.SDGC.bu.atom_28.xml").write_bytes(atom_feed("28", "28900"))
+    good = [f"{i:014d}" for i in range(120)]
+    building_archive(zip_dir / "28900_buildings.zip", 25830, [*good, bad])
+    rows, _ = all_caps.fetch_province("28", "28079", offline=True)
+    assert len(rows) == 121 and rows[-1]["refcat"] == bad
+    assert "1 malformed" in capsys.readouterr().out
+
+
+def test_many_malformed_references_fail(tmp_path, monkeypatch):
+    _, feed_dir, zip_dir = setup_all_caps(tmp_path, monkeypatch, stub_parser=False)
+    (feed_dir / "ES.SDGC.bu.atom_28.xml").write_bytes(atom_feed("28", "28900"))
+    building_archive(
+        zip_dir / "28900_buildings.zip", 25830, [f"{i:014d}" for i in range(20)] + ["X"]
+    )
+    with pytest.raises(ValueError, match="1 of 21 references malformed"):
+        all_caps.fetch_province("28", "28079", offline=True)
+
+
+def test_pilot_parser_still_rejects_malformed_references(tmp_path):
+    archive = building_archive(tmp_path / "b.zip", 25830, ["A001A1TL7388C"])
+    with pytest.raises(ValueError, match="Invalid cadastral parcel reference"):
+        caps.parse_archive(archive, "2026-08-21", "x", "y")
+
+
+def test_archive_url_with_spaces_and_accents_is_encoded(temp_manifest, monkeypatch):
+    tmp_path, _ = temp_manifest
+    _, _, zip_dir = setup_all_caps(tmp_path, monkeypatch)
+    feed = atom_feed("26", "26900").replace(b"/26900.zip", "/26900-LOGROÑO LA/26900.zip".encode())
+    urls = []
+
+    def fake_urlopen(request, **_):
+        urls.append(request.full_url)
+        return io.BytesIO(feed if request.full_url.endswith("feed.xml") else zip_bytes())
+
+    monkeypatch.setattr(all_caps.urllib.request, "urlopen", fake_urlopen)
+    all_caps.fetch_province("26", "26089", offline=False)
+    assert urls[-1] == "https://example.test/26/26900-LOGRO%C3%91O%20LA/26900.zip"
+    assert (zip_dir / "26900_buildings.zip").exists()
